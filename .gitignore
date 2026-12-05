@@ -48,3 +48,6 @@ app-example
 .vscode/
 .env*
 .build_version
+google-services.json
+
+google-services.json

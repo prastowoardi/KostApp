@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     Image,
     Modal,
     ScrollView,
@@ -17,6 +16,7 @@ import {
     View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import GlobalAlert from '../../../components/GlobalAlert';
 import api, { clearAuthSession } from '../../../helpers/api';
 import { formatDate, getStorageUrl, getFallbackStorageUrl } from '../../../helpers/formatters';
 import styles from '../../../styles/adminComplaintDetail.styles';
@@ -31,6 +31,7 @@ const STATUS_OPTIONS = [
 export default function AdminComplaintDetail() {
     const insets = useSafeAreaInsets();
     const { id } = useLocalSearchParams();
+    const complaintId = Array.isArray(id) ? id[0] : id;
     const router = useRouter();
 
     const [complaint, setComplaint] = useState(null);
@@ -39,10 +40,37 @@ export default function AdminComplaintDetail() {
     const [adminResponse, setAdminResponse] = useState('');
     const [modalVisible, setModalVisible] = useState(false);
     const [selectedImg, setSelectedImg] = useState(null);
+    const [alertConfig, setAlertConfig] = useState({
+        visible: false,
+        title: '',
+        message: '',
+        type: 'success',
+        onConfirm: () => {},
+        onClose: null,
+    });
+
+    const showAlert = useCallback((title, message, type = 'success', afterAck = null) => {
+        const closeAndAck = () => {
+            setAlertConfig((prev) => ({ ...prev, visible: false }));
+            if (afterAck) afterAck();
+        };
+        setAlertConfig({
+            visible: true,
+            title,
+            message,
+            type,
+            onConfirm: closeAndAck,
+            onClose: closeAndAck,
+        });
+    }, []);
 
     const fetchDetail = useCallback(async () => {
+        if (!complaintId || complaintId === 'undefined') {
+            setLoading(false);
+            return;
+        }
         try {
-            const res = await api.get(`/admin/complaints/${id}`);
+            const res = await api.get(`/admin/complaints/${complaintId}`);
             if (res.data?.data) {
                 setComplaint(res.data.data);
                 setAdminResponse(res.data.data.response || '');
@@ -54,11 +82,11 @@ export default function AdminComplaintDetail() {
                 router.replace('/');
                 return;
             }
-            Alert.alert('Error', 'Gagal memuat detail laporan.');
+            showAlert('Error', e.response?.data?.message || 'Gagal memuat detail laporan.', 'error');
         } finally {
             setLoading(false);
         }
-    }, [id, router]);
+    }, [complaintId, router, showAlert]);
 
     useEffect(() => {
         fetchDetail();
@@ -67,16 +95,21 @@ export default function AdminComplaintDetail() {
     const handleUpdate = async (newStatus) => {
         setUpdating(true);
         try {
-            await api.post(`/admin/complaints/${id}/respond`, {
+            await api.post(`/admin/complaints/${complaintId}/respond`, {
                 status: newStatus,
                 response: adminResponse,
             });
 
-            Alert.alert('Berhasil', 'Status laporan telah diperbarui.');
-            fetchDetail();
+            await fetchDetail();
+            showAlert('Berhasil', 'Status laporan telah diperbarui.', 'success');
         } catch (e) {
             console.log('Update Complaint Error:', e.response?.data || e.message);
-            Alert.alert('Gagal', e.response?.data?.message || 'Gagal memperbarui laporan.');
+            if (e.response?.status === 401) {
+                await clearAuthSession();
+                router.replace('/');
+                return;
+            }
+            showAlert('Gagal', e.response?.data?.message || 'Gagal memperbarui laporan.', 'error');
         } finally {
             setUpdating(false);
         }
@@ -292,6 +325,15 @@ export default function AdminComplaintDetail() {
                     ) : null}
                 </View>
             </ScrollView>
+
+            <GlobalAlert
+                visible={alertConfig.visible}
+                title={alertConfig.title}
+                message={alertConfig.message}
+                type={alertConfig.type}
+                onClose={alertConfig.onClose || (() => setAlertConfig((prev) => ({ ...prev, visible: false })))}
+                onConfirm={alertConfig.onConfirm}
+            />
         </View>
     );
 }

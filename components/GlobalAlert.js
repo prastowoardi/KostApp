@@ -141,8 +141,10 @@ const GlobalAlert = ({
                     easing: Easing.in(Easing.cubic),
                     useNativeDriver: true,
                 }),
-            ]).start(() => {
-                setShowModal(false);
+            ]).start(({ finished }) => {
+                if (finished) {
+                    setShowModal(false);
+                }
             });
         }
     }, [visible, backdropAnim, iconScaleAnim, scaleAnim, showModal, theme.haptic, translateYAnim, type]);

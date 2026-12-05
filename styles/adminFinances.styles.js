@@ -180,9 +180,15 @@ export default StyleSheet.create({
     },
     cardEditBtn: {
         padding: 6,
-        marginLeft: 8,
+        marginLeft: 6,
         borderRadius: 8,
         backgroundColor: '#f1f5f9',
+    },
+    cardDeleteBtn: {
+        padding: 6,
+        marginLeft: 6,
+        borderRadius: 8,
+        backgroundColor: '#fef2f2',
     },
     emptyContainer: {
         alignItems: 'center',

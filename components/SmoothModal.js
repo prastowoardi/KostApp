@@ -99,8 +99,10 @@ export default function SmoothModal({
                         easing: Easing.in(Easing.cubic),
                         useNativeDriver: true,
                     }),
-                ]).start(() => {
-                    setShowModal(false);
+                ]).start(({ finished }) => {
+                    if (finished) {
+                        setShowModal(false);
+                    }
                 });
             } else {
                 Animated.parallel([
@@ -122,8 +124,10 @@ export default function SmoothModal({
                         easing: Easing.in(Easing.cubic),
                         useNativeDriver: true,
                     }),
-                ]).start(() => {
-                    setShowModal(false);
+                ]).start(({ finished }) => {
+                    if (finished) {
+                        setShowModal(false);
+                    }
                 });
             }
         }

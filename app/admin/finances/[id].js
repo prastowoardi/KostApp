@@ -4,7 +4,6 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     Image,
     Linking,
     Modal,
@@ -18,7 +17,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../../components/GlobalAlert';
 import LoadingScreen from '../../../components/LoadingScreen';
-import api from '../../../helpers/api';
+import api, { clearAuthSession } from '../../../helpers/api';
+import { deleteFinanceTransaction } from '../../../helpers/financeApi';
 import { formatRupiah, formatDate, getStorageUrl, getFallbackStorageUrl } from '../../../helpers/formatters';
 import styles from '../../../styles/adminFinanceDetail.styles';
 
@@ -26,8 +26,10 @@ export default function FinanceDetail() {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const { id } = useLocalSearchParams();
+    const financeId = Array.isArray(id) ? id[0] : id;
 
     const [loading, setLoading] = useState(true);
+    const [deleting, setDeleting] = useState(false);
     const [item, setItem] = useState(null);
     const [isImageModalVisible, setImageModalVisible] = useState(false);
     const [imageLoading, setImageLoading] = useState(false);
@@ -44,30 +46,61 @@ export default function FinanceDetail() {
         confirmText: 'OK',
         cancelText: 'Batal',
         onConfirm: () => {},
+        onClose: null,
     });
 
+    const navigateBackToList = useCallback(() => {
+        if (router.canGoBack()) {
+            router.back();
+        } else {
+            router.replace('/admin/finances');
+        }
+    }, [router]);
+
+    const showAlert = useCallback((title, message, type = 'success', afterAck = null) => {
+        const closeAndAck = () => {
+            setAlertConfig((prev) => ({ ...prev, visible: false }));
+            if (afterAck) afterAck();
+        };
+        setAlertConfig({
+            visible: true,
+            title,
+            message,
+            type,
+            isConfirmation: false,
+            confirmText: 'OK',
+            cancelText: 'Batal',
+            onConfirm: closeAndAck,
+            onClose: closeAndAck,
+        });
+    }, []);
+
     const fetchDetail = useCallback(async () => {
-        if (!id || id === 'undefined') return;
+        if (!financeId || financeId === 'undefined') return;
         try {
             setLoading(true);
             setImageError(false);
             setUseFallbackUri(false);
             setImageLoading(false);
-            const response = await api.get(`/admin/finances/${id}`);
+            const response = await api.get(`/admin/finances/${financeId}`);
             setItem(response.data?.data || response.data);
         } catch (error) {
             console.log('Error fetch finance detail:', error.response?.data || error.message);
-            Alert.alert('Error', 'Data transaksi tidak ditemukan.');
-            router.back();
+            if (error.response?.status === 401) {
+                await clearAuthSession();
+                router.replace('/');
+                return;
+            }
+            showAlert('Error', 'Data transaksi tidak ditemukan.', 'error', navigateBackToList);
         } finally {
             setLoading(false);
         }
-    }, [id, router]);
+    }, [financeId, navigateBackToList, router, showAlert]);
 
     useEffect(() => {
         setImageError(false);
         setImageLoading(false);
-    }, [id]);
+    }, [financeId]);
 
     useFocusEffect(
         useCallback(() => {
@@ -76,6 +109,11 @@ export default function FinanceDetail() {
     );
 
     const handleDelete = () => {
+        const targetId = item?.uuid || item?.id_finance || item?.id || financeId;
+        if (!targetId) {
+            return showAlert('Gagal', 'ID transaksi tidak valid.', 'error');
+        }
+
         setAlertConfig({
             visible: true,
             title: 'Hapus Transaksi',
@@ -84,13 +122,24 @@ export default function FinanceDetail() {
             isConfirmation: true,
             confirmText: 'Ya, Hapus',
             cancelText: 'Batal',
+            onClose: () => setAlertConfig((prev) => ({ ...prev, visible: false })),
             onConfirm: async () => {
                 setAlertConfig((prev) => ({ ...prev, visible: false }));
+                setDeleting(true);
                 try {
-                    await api.delete(`/admin/finances/${id}`);
-                    router.replace('/admin/finances');
-                } catch {
-                    Alert.alert('Gagal', 'Terjadi kesalahan saat menghapus data transaksi.');
+                    await deleteFinanceTransaction(targetId);
+                    showAlert('Berhasil', 'Catatan transaksi berhasil dihapus.', 'success', navigateBackToList);
+                } catch (error) {
+                    console.log('Error delete finance:', error.response?.data || error.message);
+                    if (error.response?.status === 401) {
+                        await clearAuthSession();
+                        router.replace('/');
+                        return;
+                    }
+                    const msg = error.response?.data?.message || 'Terjadi kesalahan saat menghapus data transaksi.';
+                    showAlert('Gagal', msg, 'error');
+                } finally {
+                    setDeleting(false);
                 }
             },
         });
@@ -207,7 +256,7 @@ export default function FinanceDetail() {
                                     </TouchableOpacity>
                                     <TouchableOpacity
                                         style={styles.openExternalBtn}
-                                        onPress={() => router.push(`/admin/finances/edit/${id}`)}
+                                        onPress={() => router.push(`/admin/finances/edit/${financeId}`)}
                                         activeOpacity={0.8}
                                     >
                                         <Ionicons name="create-outline" size={15} color="#2563eb" />
@@ -275,7 +324,7 @@ export default function FinanceDetail() {
                 <View style={styles.actionContainer}>
                     <TouchableOpacity
                         style={styles.editBtn}
-                        onPress={() => router.push(`/admin/finances/edit/${id}`)}
+                        onPress={() => router.push(`/admin/finances/edit/${financeId}`)}
                         activeOpacity={0.8}
                     >
                         <LinearGradient
@@ -289,9 +338,20 @@ export default function FinanceDetail() {
                         </LinearGradient>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete} activeOpacity={0.8}>
-                        <Ionicons name="trash-outline" size={18} color="#ef4444" />
-                        <Text style={styles.deleteText}>Hapus Catatan Ini</Text>
+                    <TouchableOpacity
+                        style={[styles.deleteBtn, deleting && { opacity: 0.7 }]}
+                        onPress={handleDelete}
+                        disabled={deleting}
+                        activeOpacity={0.8}
+                    >
+                        {deleting ? (
+                            <ActivityIndicator size="small" color="#ef4444" />
+                        ) : (
+                            <>
+                                <Ionicons name="trash-outline" size={18} color="#ef4444" />
+                                <Text style={styles.deleteText}>Hapus Catatan Ini</Text>
+                            </>
+                        )}
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -387,7 +447,7 @@ export default function FinanceDetail() {
                 isConfirmation={alertConfig.isConfirmation}
                 confirmText={alertConfig.confirmText}
                 cancelText={alertConfig.cancelText}
-                onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
+                onClose={alertConfig.onClose || (() => setAlertConfig((prev) => ({ ...prev, visible: false })))}
                 onConfirm={alertConfig.onConfirm}
             />
         </View>

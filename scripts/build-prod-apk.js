@@ -171,6 +171,21 @@ function syncAssetsIfNeeded() {
 
 syncAssetsIfNeeded();
 
+// Always regenerate JS bundle & expo-updates embedded manifest so EXPO_PUBLIC_APP_VERSION
+// and commitTime reflect this exact build instead of stale Gradle UP-TO-DATE cache.
+const staleBundleDirs = [
+    path.join(androidDir, 'app', 'build', 'generated', 'assets', 'createBundleReleaseJsAndAssets'),
+    path.join(androidDir, 'app', 'build', 'generated', 'res', 'createBundleReleaseJsAndAssets'),
+    path.join(androidDir, 'app', 'build', 'generated', 'assets', 'createReleaseUpdatesResources'),
+    path.join(androidDir, 'app', 'build', 'intermediates', 'assets', 'release'),
+    path.join(androidDir, 'app', 'build', 'intermediates', 'compressed_assets', 'release'),
+];
+for (const dir of staleBundleDirs) {
+    if (fs.existsSync(dir)) {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+}
+
 console.log('⚙️  Menjalankan kompilasi Gradle Release...\n');
 
 const gradleArgs = [

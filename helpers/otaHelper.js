@@ -2,16 +2,19 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { Platform } from 'react-native';
+import { compareSemver } from './apkUpdater';
 
 const manualCheckListeners = new Set();
 
 export function getAppVersionLabel() {
-    return (
-        process.env.EXPO_PUBLIC_APP_VERSION ||
-        Application.nativeApplicationVersion ||
-        Constants.expoConfig?.version ||
-        '1.0.0'
-    );
+    const jsVersion = process.env.EXPO_PUBLIC_APP_VERSION;
+    const nativeVersion = Application.nativeApplicationVersion;
+
+    if (jsVersion && nativeVersion) {
+        return compareSemver(nativeVersion, jsVersion) > 0 ? nativeVersion : jsVersion;
+    }
+
+    return jsVersion || nativeVersion || Constants.expoConfig?.version || '1.0.0';
 }
 
 export function getOtaRuntimeInfo() {

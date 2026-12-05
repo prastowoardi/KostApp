@@ -1,4 +1,3 @@
-import Constants from "expo-constants";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useRef } from "react";
 import {
@@ -11,6 +10,7 @@ import {
     Text,
     View,
 } from "react-native";
+import { getAppVersionLabel } from "../helpers/otaHelper";
 
 const { width } = Dimensions.get("window");
 
@@ -164,7 +164,7 @@ export default function CustomSplashScreen({ onFinish }) {
             {/* Bottom Footer Info */}
             <Animated.View style={[styles.footerWrap, { opacity: fadeAnim }]}>
                 <Text style={styles.footerTagline}>Kenyamanan Tempat Tinggal Anda</Text>
-                <Text style={styles.footerVersion}>v{process.env.EXPO_PUBLIC_APP_VERSION || Constants.expoConfig?.version || '1.0.0'}</Text>
+                <Text style={styles.footerVersion}>v{getAppVersionLabel()}</Text>
             </Animated.View>
         </Animated.View>
     );

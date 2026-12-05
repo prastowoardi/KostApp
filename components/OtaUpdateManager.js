@@ -122,6 +122,19 @@ export default function OtaUpdateManager() {
                 return;
             }
 
+            if (checkResult.status === 'no-channel') {
+                setPhase('idle');
+                if (manual) {
+                    const appVersion = getAppVersionLabel();
+                    showAlert(
+                        'Belum Ada Rilis OTA',
+                        `Aplikasi Serrata Kost *v${appVersion}* aktif, namun belum ada update OTA yang dipublikasikan ke channel *production* (jalankan \`npm run ota:prod\`).`,
+                        'info'
+                    );
+                }
+                return;
+            }
+
             if (checkResult.status === 'up-to-date') {
                 setPhase('idle');
                 if (manual) {

@@ -37,15 +37,23 @@ export async function checkForOtaUpdateAsync() {
         return { status: 'unsupported', reason: __DEV__ ? 'dev' : 'disabled' };
     }
 
-    const result = await Updates.checkForUpdateAsync();
-    if (!result?.isAvailable) {
-        return { status: 'up-to-date' };
-    }
+    try {
+        const result = await Updates.checkForUpdateAsync();
+        if (!result?.isAvailable) {
+            return { status: 'up-to-date' };
+        }
 
-    return {
-        status: 'available',
-        manifest: result.manifest || null,
-    };
+        return {
+            status: 'available',
+            manifest: result.manifest || null,
+        };
+    } catch (error) {
+        const msg = String(error?.message || '').toLowerCase();
+        if (msg.includes('no channel named') || msg.includes('404')) {
+            return { status: 'no-channel' };
+        }
+        throw error;
+    }
 }
 
 export async function fetchOtaUpdateAsync() {

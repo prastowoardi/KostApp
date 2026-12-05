@@ -1,0 +1,137 @@
+import * as Application from 'expo-application';
+import Constants from 'expo-constants';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as IntentLauncher from 'expo-intent-launcher';
+import { Platform } from 'react-native';
+import api from './api';
+
+const FLAG_GRANT_READ_URI_PERMISSION = 1;
+const FLAG_ACTIVITY_NEW_TASK = 268435456;
+
+export function getInstalledAppMeta() {
+    const versionName =
+        Application.nativeApplicationVersion ||
+        process.env.EXPO_PUBLIC_APP_VERSION ||
+        Constants.expoConfig?.version ||
+        '1.0.0';
+
+    const versionCode = parseInt(Application.nativeBuildVersion || '0', 10) || 0;
+
+    return {
+        versionName,
+        versionCode,
+    };
+}
+
+export function compareSemver(a, b) {
+    const parse = (val) =>
+        String(val || '0.0.0')
+            .replace(/^v/i, '')
+            .split('.')
+            .map((n) => parseInt(n.replace(/\D/g, ''), 10) || 0);
+
+    const pa = parse(a);
+    const pb = parse(b);
+    const len = Math.max(pa.length, pb.length, 3);
+
+    for (let i = 0; i < len; i += 1) {
+        const na = pa[i] || 0;
+        const nb = pb[i] || 0;
+        if (na > nb) return 1;
+        if (na < nb) return -1;
+    }
+    return 0;
+}
+
+export function isNewerApkRelease(release, installed) {
+    if (!release?.apk_url || !release?.version) {
+        return false;
+    }
+
+    const remoteCode = Number(release.version_code || 0);
+    const localCode = Number(installed.versionCode || 0);
+
+    if (remoteCode > 0 && localCode > 0) {
+        if (remoteCode > localCode) return true;
+        if (remoteCode < localCode) return false;
+        return compareSemver(release.version, installed.versionName) > 0;
+    }
+
+    return compareSemver(release.version, installed.versionName) > 0;
+}
+
+export async function checkForApkUpdateAsync() {
+    if (Platform.OS !== 'android') {
+        return { available: false, unsupported: true };
+    }
+
+    const installed = getInstalledAppMeta();
+    const response = await api.get('/app-version', { timeout: 8000 });
+    const release = response?.data;
+
+    if (!release || !release.apk_url || !release.version) {
+        return { available: false, release: null, installed };
+    }
+
+    const available = isNewerApkRelease(release, installed);
+    const belowMinVersion =
+        Boolean(release.min_version) &&
+        compareSemver(installed.versionName, release.min_version) < 0;
+    const forceUpdate = Boolean(release.force_update) || belowMinVersion;
+
+    return {
+        available,
+        release,
+        forceUpdate,
+        installed,
+    };
+}
+
+export async function createApkDownloadTask(apkUrl, onProgress) {
+    if (!FileSystem.cacheDirectory) {
+        throw new Error('Direktori cache perangkat tidak tersedia.');
+    }
+
+    const targetUri = `${FileSystem.cacheDirectory}SerrataKost-update.apk`;
+    await FileSystem.deleteAsync(targetUri, { idempotent: true });
+
+    const downloadResumable = FileSystem.createDownloadResumable(
+        apkUrl,
+        targetUri,
+        {},
+        (progressData) => {
+            if (!onProgress) return;
+            const written = progressData.totalBytesWritten || 0;
+            const total = progressData.totalBytesExpectedToWrite || 0;
+            const ratio = total > 0 ? Math.min(1, Math.max(0, written / total)) : 0;
+            onProgress({
+                progress: ratio,
+                writtenBytes: written,
+                totalBytes: total,
+            });
+        }
+    );
+
+    return { downloadResumable, targetUri };
+}
+
+export async function installDownloadedApkAsync(localUri) {
+    const info = await FileSystem.getInfoAsync(localUri);
+    if (!info.exists) {
+        throw new Error('File APK tidak ditemukan di penyimpanan sementara.');
+    }
+
+    const contentUri = await FileSystem.getContentUriAsync(localUri);
+
+    await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
+        data: contentUri,
+        flags: FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK,
+        type: 'application/vnd.android.package-archive',
+    });
+}
+
+export function formatBytes(bytes) {
+    const num = Number(bytes || 0);
+    if (!num || num <= 0) return '0 MB';
+    return `${(num / (1024 * 1024)).toFixed(1)} MB`;
+}

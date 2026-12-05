@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GlobalAlert from "../../components/GlobalAlert";
 import api, { clearAuthSession } from "../../helpers/api";
+import { getAppVersionLabel, triggerOtaUpdateCheck } from "../../helpers/otaHelper";
 import styles from "../../styles/tenantProfile.styles";
 
 const OWNER_WHATSAPP = "https://wa.me/6285111203521";
@@ -180,6 +181,12 @@ export default function ProfileScreen() {
             onPress={() => router.push("/tenant/change-password")}
           />
           <MenuButton
+            icon="cloud-download-outline"
+            label="Cek Pembaruan Aplikasi"
+            color="#2563eb"
+            onPress={triggerOtaUpdateCheck}
+          />
+          <MenuButton
             icon="logo-whatsapp"
             label="Hubungi Pengelola Kost"
             color="#10b981"
@@ -195,7 +202,7 @@ export default function ProfileScreen() {
         </View>
 
         <Text style={styles.copyrightText}>
-          Serrata Kost Management v1.0.0
+          Serrata Kost Management v{getAppVersionLabel()}
         </Text>
       </ScrollView>
 

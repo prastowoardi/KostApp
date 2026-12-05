@@ -28,6 +28,7 @@ import api, { clearAuthSession, getCleanToken } from "../../helpers/api";
 import { formatRupiah, getInitials, formatMonthYear, getStorageUrl, getFallbackStorageUrl } from "../../helpers/formatters";
 import { useAppStateResume } from "../../helpers/useAppStateResume";
 import { syncPushTokenWithBackend } from "../../helpers/notificationHelper";
+import { getAppVersionLabel, triggerOtaUpdateCheck } from "../../helpers/otaHelper";
 import styles from "../../styles/adminDashboard.styles";
 
 export default function AdminDashboard() {
@@ -372,14 +373,24 @@ export default function AdminDashboard() {
                                 {stats?.admin_name || adminName || "Admin Kost"} 👋
                             </Text>
                         </View>
-                        <TouchableOpacity
-                            onPress={handleLogout}
-                            style={styles.logoutBtn}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                            activeOpacity={0.7}
-                        >
-                            <Ionicons name="log-out-outline" size={20} color="#f8fafc" />
-                        </TouchableOpacity>
+                        <View style={styles.headerActionGroup}>
+                            <TouchableOpacity
+                                onPress={triggerOtaUpdateCheck}
+                                style={styles.logoutBtn}
+                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                activeOpacity={0.7}
+                            >
+                                <Ionicons name="cloud-download-outline" size={20} color="#f8fafc" />
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                onPress={handleLogout}
+                                style={styles.logoutBtn}
+                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                activeOpacity={0.7}
+                            >
+                                <Ionicons name="log-out-outline" size={20} color="#f8fafc" />
+                            </TouchableOpacity>
+                        </View>
                     </View>
                 </LinearGradient>
 
@@ -841,6 +852,17 @@ export default function AdminDashboard() {
                             </Text>
                         </View>
                     )}
+
+                    <TouchableOpacity
+                        style={styles.otaFooterBtn}
+                        onPress={triggerOtaUpdateCheck}
+                        activeOpacity={0.75}
+                    >
+                        <Ionicons name="cloud-download-outline" size={16} color="#2563eb" />
+                        <Text style={styles.otaFooterText}>
+                            Serrata Kost v{getAppVersionLabel()} • Cek Update OTA
+                        </Text>
+                    </TouchableOpacity>
                 </View>
             </ScrollView>
 

@@ -65,6 +65,11 @@ export default StyleSheet.create({
         fontSize: responsiveFont(24),
         fontWeight: "bold",
     },
+    headerActionGroup: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+    },
     logoutBtn: {
         backgroundColor: "rgba(255,255,255,0.12)",
         padding: moderateScale(10),
@@ -891,5 +896,24 @@ export default StyleSheet.create({
         position: 'absolute',
         right: 20,
         zIndex: 20,
+    },
+    otaFooterBtn: {
+        marginTop: 18,
+        marginBottom: 8,
+        paddingVertical: 11,
+        paddingHorizontal: 14,
+        borderRadius: 14,
+        backgroundColor: '#ffffff',
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+    },
+    otaFooterText: {
+        fontSize: responsiveFont(13),
+        color: '#475569',
+        fontWeight: '600',
     },
 });

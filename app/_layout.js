@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { AppState, Dimensions, Platform, StatusBar } from 'react-native';
 import * as NavigationBar from 'expo-navigation-bar';
 import 'react-native-reanimated';
+import OtaUpdateManager from '../components/OtaUpdateManager';
 import {
   requestNotificationPermissionsAsync,
   setupNotificationChannelAsync,
@@ -140,6 +141,7 @@ export default function Layout() {
         <Stack.Screen name="admin" options={{ gestureEnabled: false, autoHideHomeIndicator: false }} />
         <Stack.Screen name="tenant/dashboard" options={{ gestureEnabled: false, autoHideHomeIndicator: false }} />
       </Stack>
+      <OtaUpdateManager />
     </>
   );
 }

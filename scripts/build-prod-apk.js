@@ -228,6 +228,23 @@ fs.copyFileSync(sourceApkPath, latestFilePath);
 const stats = fs.statSync(directApkPath);
 const sizeInMB = (stats.size / (1024 * 1024)).toFixed(2);
 
+fs.writeFileSync(
+    path.join(buildsDir, '.latest_meta.json'),
+    JSON.stringify(
+        {
+            version: appVersion,
+            versionCode: buildVersionCode,
+            fileName: targetFileName,
+            apkPath: `builds/${appName}-latest.apk`,
+            sizeBytes: stats.size,
+            builtAt: new Date().toISOString(),
+        },
+        null,
+        2
+    ) + '\n',
+    'utf8'
+);
+
 console.log('\n======================================================');
 console.log('🎉  BUILD PRODUCTION APK SELESAI & BERHASIL!');
 console.log('======================================================');

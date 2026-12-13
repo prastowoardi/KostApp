@@ -10,7 +10,8 @@
 4. [Konfigurasi Environment](#-konfigurasi-environment)
 5. [Instalasi & Menjalankan Aplikasi (Development)](#-instalasi--menjalankan-aplikasi-development)
 6. [Panduan Build APK Production (Lokal & EAS)](#-panduan-build-apk-production)
-7. [Akun Testing](#-akun-testing)
+7. [Panduan Update OTA (Over-The-Air)](#-panduan-update-ota-over-the-air)
+8. [Akun Pengujian (Testing)](#-akun-testing)
 
 ---
 
@@ -157,6 +158,44 @@ Jika ingin melakukan build di server cloud tanpa menggunakan beban CPU/RAM lapto
   ```bash
   npm run build:eas:aab
   ```
+
+---
+
+## ⚡ Panduan Update OTA (Over-The-Air)
+
+Aplikasi sudah terintegrasi dengan `expo-updates` ([`OtaUpdateManager.js`](components/OtaUpdateManager.js)) dan script otomatisasi [`scripts/publish-ota.js`](scripts/publish-ota.js), sehingga pembaruan UI/JavaScript dapat langsung dikirim ke APK release pengguna tanpa perlu build & install APK ulang.
+
+### 1. Persiapan Sekali di Awal
+Pastikan `eas-cli` sudah terpasang dan akun Expo sudah login:
+```bash
+npm install -g eas-cli
+eas login
+```
+> Pastikan Anda sudah login menggunakan akun Expo yang memiliki akses ke project ini (`owner: moonsky`).
+
+### 2. Publish Update OTA
+* **Ke Channel Production (untuk pengguna APK release):**
+  ```bash
+  npm run ota:prod -- --message="Catatan rilis update"
+  ```
+* **Ke Channel Preview (untuk testing internal):**
+  ```bash
+  npm run ota:preview -- --message="Testing OTA preview"
+  ```
+
+**Opsi tambahan yang didukung [`scripts/publish-ota.js`](scripts/publish-ota.js):**
+* `--minor` / `--major` — menaikkan versi minor atau major di `.build_version` (default menaikkan patch, misal `1.0.13` ➜ `1.0.14`).
+* `--no-bump` — publish tanpa menaikkan angka versi di `.build_version`.
+* `--version=1.2.0` (`-v=1.2.0`) — menentukan versi JS bundle secara manual.
+* `--branch=namabranch` (`-b=...`) — menentukan branch/channel EAS tujuan.
+* `--message="..."` (`-m="..."`) — menambahkan catatan rilis.
+
+### 3. Checklist Penting Sebelum Publish OTA
+1. **Deploy backend terlebih dahulu** (jika update mobile memakai endpoint API baru atau field baru di `kos-management`) agar app yang menerima OTA tidak error saat memanggil server production (`https://serrata.xyz/api`).
+2. **Pastikan `runtimeVersion` cocok** — OTA hanya akan masuk ke APK dengan `runtimeVersion` yang sama (saat ini `"1.0.0"` di `app.json` dan `android/app/src/main/res/values/strings.xml`).
+3. **Kapan harus build APK baru (tidak cukup OTA)?**
+   * Menambah/mengubah package native (dependency dengan kode Android/iOS).
+   * Mengubah folder `android/` atau konfigurasi native di `app.json` (permission, `runtimeVersion`, app icon, splash screen, `package`, dll).
 
 ---
 

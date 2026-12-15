@@ -344,7 +344,7 @@ export default function FinanceDetail() {
 
                     <View className="gap-3">
                         <Button
-                            className="h-13 overflow-hidden rounded-2xl p-0"
+                            className="h-[52px] overflow-hidden rounded-2xl p-0"
                             onPress={() => router.push(`/admin/finances/edit/${financeId}`)}
                         >
                             <LinearGradient

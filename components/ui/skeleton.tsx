@@ -1,6 +1,7 @@
-import * as React from 'react';
+import React from 'react';
 import { Animated, View, type ViewProps } from 'react-native';
 import { cn } from '@/lib/utils';
+import { uiColors } from '@/lib/theme';
 
 const Skeleton = React.forwardRef<View, ViewProps>(({ className, style, ...props }, ref) => {
   const opacity = React.useRef(new Animated.Value(0.5)).current;
@@ -17,12 +18,9 @@ const Skeleton = React.forwardRef<View, ViewProps>(({ className, style, ...props
   }, [opacity]);
 
   return (
-    <Animated.View
-      ref={ref}
-      style={[{ opacity }, style]}
-      className={cn('rounded-xl bg-muted', className)}
-      {...props}
-    />
+    <View ref={ref} style={style} className={cn('overflow-hidden rounded-xl', className)} {...props}>
+      <Animated.View style={{ opacity, flex: 1, backgroundColor: uiColors.muted }} />
+    </View>
   );
 });
 Skeleton.displayName = 'Skeleton';

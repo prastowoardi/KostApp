@@ -248,7 +248,7 @@ export default function PaymentDetail() {
                 </Card>
 
                 <Button
-                    className="mx-auto h-13 w-full max-w-[680px] gap-2 rounded-2xl bg-[#16a34a]"
+                    className="mx-auto h-[52px] w-full max-w-[680px] gap-2 rounded-2xl bg-[#16a34a]"
                     onPress={() => Linking.openURL(OWNER_WHATSAPP).catch(() => {})}
                 >
                     <Ionicons name="logo-whatsapp" size={20} color="#ffffff" />

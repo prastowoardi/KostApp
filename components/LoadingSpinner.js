@@ -46,6 +46,7 @@ export default function LoadingSpinner({
                 />
                 <Animated.View
                     style={{
+                        position: 'absolute',
                         width: size,
                         height: size,
                         borderRadius: size / 2,
@@ -55,7 +56,6 @@ export default function LoadingSpinner({
                         borderRightColor: color,
                         transform: [{ rotate: spin }],
                     }}
-                    className="absolute"
                 />
             </View>
             {Boolean(label) && (

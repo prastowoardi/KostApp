@@ -4,6 +4,7 @@ import {
     Dimensions,
     Easing,
     Modal,
+    StyleSheet,
     TouchableWithoutFeedback,
     View,
 } from 'react-native';
@@ -144,13 +145,32 @@ export default function SmoothModal({
             <View className={cn('flex-1', isBottom ? 'justify-end' : 'items-center justify-center p-6')}>
                 <TouchableWithoutFeedback onPress={handleBackdropPress}>
                     <Animated.View
-                        style={{ opacity: backdropAnim }}
-                        className="absolute inset-0 bg-slate-900/65"
+                        style={[
+                            StyleSheet.absoluteFillObject,
+                            { backgroundColor: 'rgba(15, 23, 42, 0.65)', opacity: backdropAnim },
+                        ]}
                     />
                 </TouchableWithoutFeedback>
 
                 <Animated.View
                     style={[
+                        {
+                            width: '100%',
+                            maxWidth: isBottom ? 680 : 440,
+                            maxHeight: isBottom ? '92%' : '90%',
+                            alignSelf: 'center',
+                            backgroundColor: '#ffffff',
+                            borderTopLeftRadius: isBottom ? 28 : 24,
+                            borderTopRightRadius: isBottom ? 28 : 24,
+                            borderBottomLeftRadius: isBottom ? 0 : 24,
+                            borderBottomRightRadius: isBottom ? 0 : 24,
+                            overflow: 'hidden',
+                            elevation: 24,
+                            shadowColor: '#0f172a',
+                            shadowOffset: { width: 0, height: isBottom ? -4 : 8 },
+                            shadowOpacity: 0.2,
+                            shadowRadius: 20,
+                        },
                         contentStyle,
                         {
                             transform: isBottom
@@ -158,18 +178,13 @@ export default function SmoothModal({
                                 : [{ translateY: translateAnim }, { scale: scaleAnim }],
                         },
                     ]}
-                    className={cn(
-                        'overflow-hidden bg-card shadow-2xl',
-                        isBottom
-                            ? 'max-h-[92%] w-full max-w-[680px] self-center rounded-t-[28px]'
-                            : 'max-h-[90%] w-full max-w-[440px] rounded-3xl',
-                        contentClassName
-                    )}
                 >
-                    {isBottom && showHandle ? (
-                        <View className="mb-1 mt-2.5 h-1.5 w-11 self-center rounded-full bg-input" />
-                    ) : null}
-                    {children}
+                    <View className={cn('w-full', contentClassName)}>
+                        {isBottom && showHandle ? (
+                            <View className="mb-1 mt-2.5 h-1.5 w-11 self-center rounded-full bg-input" />
+                        ) : null}
+                        {children}
+                    </View>
                 </Animated.View>
             </View>
         </Modal>

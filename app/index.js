@@ -1,3 +1,4 @@
+import '../lib/nativewindInterop';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
@@ -197,10 +198,10 @@ export default function LoginScreen() {
                     style={{ paddingTop: insets.top + (screenHeight >= 800 ? 28 : 16) }}
                     className="items-center justify-center rounded-b-[44px] px-8 pb-20"
                 >
-                    <View className="mb-4 h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-white/30 bg-white shadow-lg">
+                    <View className="mb-4 h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-white/30 bg-white p-2.5 shadow-lg">
                         <Image
                             source={require('../assets/serrata.png')}
-                            className="h-full w-full p-2"
+                            className="h-full w-full"
                             resizeMode="contain"
                         />
                     </View>

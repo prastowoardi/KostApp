@@ -5,6 +5,7 @@ import {
     Animated,
     Easing,
     Modal,
+    StyleSheet,
     Text,
     TouchableOpacity,
     TouchableWithoutFeedback,
@@ -179,58 +180,71 @@ const GlobalAlert = ({
             <View className="flex-1 items-center justify-center p-7">
                 <TouchableWithoutFeedback onPress={!isConfirmMode ? onClose : null}>
                     <Animated.View
-                        style={{ opacity: backdropAnim }}
-                        className="absolute inset-0 bg-slate-900/65"
+                        style={[
+                            StyleSheet.absoluteFillObject,
+                            { backgroundColor: 'rgba(15, 23, 42, 0.65)', opacity: backdropAnim },
+                        ]}
                     />
                 </TouchableWithoutFeedback>
 
                 <Animated.View
                     style={{
+                        width: '100%',
+                        maxWidth: 420,
+                        maxHeight: '90%',
                         transform: [{ translateY: translateYAnim }, { scale: scaleAnim }],
                     }}
-                    className="max-h-[90%] w-full max-w-[420px] items-center rounded-[26px] border border-border bg-card px-6 pb-6 pt-7 shadow-2xl"
                 >
-                    <Animated.View
-                        style={{ transform: [{ scale: iconScaleAnim }] }}
-                        className={cn('mb-4 h-20 w-20 items-center justify-center rounded-full', theme.bgClass)}
-                    >
-                        <Ionicons name={theme.icon} size={46} color={theme.color} />
-                    </Animated.View>
-
-                    <Text className="mb-2 text-center text-xl font-bold text-foreground">{title}</Text>
-                    <Text className="mb-6 px-2 text-center text-[15px] leading-[22px] text-muted-foreground">
-                        {renderMessage(message)}
-                    </Text>
-
-                    {isConfirmMode ? (
-                        <View className="w-full flex-row gap-3">
-                            <TouchableOpacity
-                                className="flex-1 items-center justify-center rounded-2xl bg-secondary py-3.5"
-                                onPress={onClose}
-                                activeOpacity={0.7}
+                    <View className="w-full items-center rounded-[26px] border border-border bg-card px-6 pb-6 pt-7 shadow-2xl">
+                        <Animated.View style={{ transform: [{ scale: iconScaleAnim }] }}>
+                            <View
+                                className={cn(
+                                    'mb-4 h-20 w-20 items-center justify-center rounded-full',
+                                    theme.bgClass
+                                )}
                             >
-                                <Text className="text-[15px] font-semibold text-muted-foreground">
-                                    {cancelText}
-                                </Text>
-                            </TouchableOpacity>
+                                <Ionicons name={theme.icon} size={46} color={theme.color} />
+                            </View>
+                        </Animated.View>
 
+                        <Text className="mb-2 text-center text-xl font-bold text-foreground">{title}</Text>
+                        <Text className="mb-6 px-2 text-center text-[15px] leading-[22px] text-muted-foreground">
+                            {renderMessage(message)}
+                        </Text>
+
+                        {isConfirmMode ? (
+                            <View className="w-full flex-row gap-3">
+                                <TouchableOpacity
+                                    className="flex-1 items-center justify-center rounded-2xl bg-secondary py-3.5"
+                                    onPress={onClose}
+                                    activeOpacity={0.7}
+                                >
+                                    <Text className="text-[15px] font-semibold text-muted-foreground">
+                                        {cancelText}
+                                    </Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    className={cn(
+                                        'flex-[1.5] items-center justify-center rounded-2xl py-3.5',
+                                        theme.btnClass
+                                    )}
+                                    onPress={onConfirm}
+                                    activeOpacity={0.75}
+                                >
+                                    <Text className="text-[15px] font-bold text-white">{confirmText}</Text>
+                                </TouchableOpacity>
+                            </View>
+                        ) : (
                             <TouchableOpacity
-                                className={cn('flex-[1.5] items-center justify-center rounded-2xl py-3.5', theme.btnClass)}
-                                onPress={onConfirm}
+                                className={cn('w-full items-center justify-center rounded-2xl py-3.5', theme.btnClass)}
+                                onPress={onConfirm || onClose}
                                 activeOpacity={0.75}
                             >
                                 <Text className="text-[15px] font-bold text-white">{confirmText}</Text>
                             </TouchableOpacity>
-                        </View>
-                    ) : (
-                        <TouchableOpacity
-                            className={cn('w-full items-center justify-center rounded-2xl py-3.5', theme.btnClass)}
-                            onPress={onConfirm || onClose}
-                            activeOpacity={0.75}
-                        >
-                            <Text className="text-[15px] font-bold text-white">{confirmText}</Text>
-                        </TouchableOpacity>
-                    )}
+                        )}
+                    </View>
                 </Animated.View>
             </View>
         </Modal>

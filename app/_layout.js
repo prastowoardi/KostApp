@@ -1,4 +1,5 @@
 import '../global.css';
+import '../lib/nativewindInterop';
 import { PortalHost } from '@rn-primitives/portal';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';

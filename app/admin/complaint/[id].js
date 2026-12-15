@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -8,24 +7,33 @@ import {
     Modal,
     ScrollView,
     StatusBar,
-    StyleSheet,
     Text,
-    TextInput,
     TouchableOpacity,
     TouchableWithoutFeedback,
     View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../../components/GlobalAlert';
+import LoadingScreen from '../../../components/LoadingScreen';
+import ScreenHeader from '../../../components/ScreenHeader';
+import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
+import { Card, CardContent } from '../../../components/ui/card';
+import { Input } from '../../../components/ui/input';
+import { Separator } from '../../../components/ui/separator';
 import api, { clearAuthSession } from '../../../helpers/api';
-import { formatDate, getStorageUrl, getFallbackStorageUrl } from '../../../helpers/formatters';
-import styles from '../../../styles/adminComplaintDetail.styles';
+import {
+    formatDate,
+    getFallbackStorageUrl,
+    getStorageUrl,
+} from '../../../helpers/formatters';
+import { uiColors } from '../../../lib/theme';
 
 const STATUS_OPTIONS = [
-    { key: 'open', label: 'Baru (Open)', color: '#3b82f6', bg: '#eff6ff' },
-    { key: 'in_progress', label: 'Diproses', color: '#f59e0b', bg: '#fffbeb' },
-    { key: 'resolved', label: 'Selesai', color: '#10b981', bg: '#ecfdf5' },
-    { key: 'closed', label: 'Ditutup', color: '#64748b', bg: '#f1f5f9' },
+    { key: 'open', label: 'Baru (Open)', variant: 'softPrimary' },
+    { key: 'in_progress', label: 'Diproses', variant: 'softWarning' },
+    { key: 'resolved', label: 'Selesai', variant: 'softSuccess' },
+    { key: 'closed', label: 'Ditutup', variant: 'muted' },
 ];
 
 export default function AdminComplaintDetail() {
@@ -116,22 +124,17 @@ export default function AdminComplaintDetail() {
     };
 
     if (loading) {
-        return (
-            <View style={styles.center}>
-                <ActivityIndicator size="large" color="#2563eb" />
-                <Text style={styles.loadingText}>Memuat detail laporan...</Text>
-            </View>
-        );
+        return <LoadingScreen title="Detail Komplain" message="Memuat detail laporan..." icon="chatbubble-outline" />;
     }
 
     if (!complaint) {
         return (
-            <View style={styles.center}>
-                <Ionicons name="document-text-outline" size={50} color="#94a3b8" />
-                <Text style={styles.notFoundText}>Data laporan tidak ditemukan.</Text>
-                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                    <Text style={styles.backButtonText}>Kembali</Text>
-                </TouchableOpacity>
+            <View className="flex-1 items-center justify-center bg-background p-6">
+                <Ionicons name="document-text-outline" size={50} color={uiColors.subtleForeground} />
+                <Text className="mt-3 text-base font-bold text-foreground">Data laporan tidak ditemukan.</Text>
+                <Button className="mt-5 px-6" onPress={() => router.back()}>
+                    <Text className="font-bold text-white">Kembali</Text>
+                </Button>
             </View>
         );
     }
@@ -140,190 +143,165 @@ export default function AdminComplaintDetail() {
         STATUS_OPTIONS.find((s) => s.key === complaint.status) || STATUS_OPTIONS[0];
 
     return (
-        <View style={styles.container}>
+        <View className="flex-1 bg-background">
             <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
-            {/* Modal Image Zoom */}
             <Modal
                 visible={modalVisible}
-                transparent={true}
+                transparent
                 animationType="fade"
                 onRequestClose={() => setModalVisible(false)}
                 statusBarTranslucent
             >
-                <View style={styles.modalBg}>
+                <View className="flex-1 items-center justify-center bg-black/95 p-4">
                     <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
-                        <View style={StyleSheet.absoluteFillObject} />
+                        <View className="absolute inset-0" />
                     </TouchableWithoutFeedback>
                     <TouchableOpacity
-                        style={[styles.closeBtn, { top: insets.top + 16 }]}
+                        style={{ top: insets.top + 16 }}
+                        className="absolute right-5 z-10"
                         onPress={() => setModalVisible(false)}
                         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="close-circle" size={40} color="white" />
+                        <Ionicons name="close-circle" size={40} color="#ffffff" />
                     </TouchableOpacity>
                     {selectedImg ? (
-                        <Image source={{ uri: selectedImg }} style={styles.fullImg} resizeMode="contain" />
+                        <Image source={{ uri: selectedImg }} className="h-[80%] w-full" resizeMode="contain" />
                     ) : null}
                 </View>
             </Modal>
 
-            {/* Header */}
-            <LinearGradient
-                colors={['#0f172a', '#1e293b', '#1e3a8a']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.header, { paddingTop: insets.top + 16 }]}
-            >
-                <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                        <Ionicons name="chevron-back" size={24} color="white" />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Detail Komplain</Text>
-                    <View style={{ width: 40 }} />
-                </View>
-            </LinearGradient>
+            <ScreenHeader title="Detail Komplain" />
 
             <ScrollView
-                contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
+                contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 30 }}
                 showsVerticalScrollIndicator={false}
             >
-                {/* Tenant Card */}
-                <View style={styles.tenantCard}>
-                    <View style={styles.tenantAvatar}>
-                        <Ionicons name="person" size={24} color="#4e73df" />
-                    </View>
-                    <View style={{ marginLeft: 12, flex: 1 }}>
-                        <Text style={styles.tenantName}>
-                            {complaint.tenant?.user?.name || complaint.tenant?.name || 'Penghuni'}
-                        </Text>
-                        <Text style={styles.roomSub}>
-                            Kamar {complaint.room?.room_number || '-'} • Dilaporkan {formatDate(complaint.created_at, true)}
-                        </Text>
-                    </View>
-                    <View style={[styles.statusBadge, { backgroundColor: currentStatusConfig.bg }]}>
-                        <Text style={[styles.statusBadgeText, { color: currentStatusConfig.color }]}>
-                            {currentStatusConfig.label}
-                        </Text>
-                    </View>
-                </View>
-
-                {/* Complaint Details */}
-                <View style={styles.mainCard}>
-                    <View style={styles.tagRow}>
-                        <View style={styles.categoryPill}>
-                            <Text style={styles.categoryText}>
-                                {complaint.category ? complaint.category.toUpperCase() : 'UMUM'}
+                <Card className="mx-auto mb-4 w-full max-w-[680px]">
+                    <CardContent className="flex-row items-center p-4 pt-4">
+                        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-accent">
+                            <Ionicons name="person" size={22} color={uiColors.primary} />
+                        </View>
+                        <View className="mx-3 flex-1">
+                            <Text className="text-sm font-bold text-foreground">
+                                {complaint.tenant?.user?.name || complaint.tenant?.name || 'Penghuni'}
+                            </Text>
+                            <Text className="mt-0.5 text-xs text-muted-foreground">
+                                Kamar {complaint.room?.room_number || '-'} • Dilaporkan {formatDate(complaint.created_at, true)}
                             </Text>
                         </View>
-                        {complaint.priority ? (
-                            <View
-                                style={[
-                                    styles.priorityPill,
-                                    {
-                                        backgroundColor:
-                                            complaint.priority === 'high'
-                                                ? '#fef2f2'
-                                                : complaint.priority === 'medium'
-                                                ? '#fffbeb'
-                                                : '#ecfdf5',
-                                    },
-                                ]}
-                            >
-                                <Text
-                                    style={[
-                                        styles.priorityText,
-                                        {
-                                            color:
-                                                complaint.priority === 'high'
-                                                    ? '#ef4444'
-                                                    : complaint.priority === 'medium'
-                                                    ? '#d97706'
-                                                    : '#10b981',
-                                        },
-                                    ]}
+                        <Badge variant={currentStatusConfig.variant}>
+                            <Text>{currentStatusConfig.label}</Text>
+                        </Badge>
+                    </CardContent>
+                </Card>
+
+                <Card className="mx-auto mb-4 w-full max-w-[680px]">
+                    <CardContent className="p-5 pt-5">
+                        <View className="mb-3 flex-row flex-wrap items-center gap-2">
+                            <Badge variant="softPrimary">
+                                <Text>{complaint.category ? complaint.category.toUpperCase() : 'UMUM'}</Text>
+                            </Badge>
+                            {complaint.priority ? (
+                                <Badge
+                                    variant={
+                                        complaint.priority === 'high'
+                                            ? 'softDestructive'
+                                            : complaint.priority === 'medium'
+                                            ? 'softWarning'
+                                            : 'softSuccess'
+                                    }
                                 >
-                                    Prioritas: {complaint.priority.toUpperCase()}
-                                </Text>
-                            </View>
+                                    <Text>Prioritas: {complaint.priority.toUpperCase()}</Text>
+                                </Badge>
+                            ) : null}
+                        </View>
+
+                        <Text className="text-lg font-bold text-foreground">{complaint.title}</Text>
+                        <Text className="mt-1.5 text-sm leading-6 text-secondary-foreground">
+                            {complaint.description}
+                        </Text>
+
+                        <Separator className="my-4" />
+
+                        <Text className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            Foto Lampiran
+                        </Text>
+                        <View className="flex-row flex-wrap gap-3">
+                            {complaint.images && complaint.images.length > 0 ? (
+                                complaint.images.map((img, index) => (
+                                    <ComplaintThumb
+                                        key={index}
+                                        img={img}
+                                        onZoom={(uri) => {
+                                            setSelectedImg(uri);
+                                            setModalVisible(true);
+                                        }}
+                                    />
+                                ))
+                            ) : (
+                                <View className="w-full items-center justify-center rounded-2xl border border-dashed border-border bg-secondary/50 py-6">
+                                    <Ionicons name="images-outline" size={24} color={uiColors.subtleForeground} />
+                                    <Text className="mt-1 text-xs text-muted-foreground">Tidak ada foto lampiran</Text>
+                                </View>
+                            )}
+                        </View>
+                    </CardContent>
+                </Card>
+
+                <Card className="mx-auto w-full max-w-[680px]">
+                    <CardContent className="p-5 pt-5">
+                        <Text className="mb-3 text-base font-bold text-foreground">
+                            Tanggapan & Solusi Pengelola
+                        </Text>
+                        <Input
+                            className="mb-4 min-h-[100px] bg-background py-3"
+                            placeholder="Tuliskan respon atau solusi yang diambil..."
+                            multiline
+                            numberOfLines={4}
+                            value={adminResponse}
+                            onChangeText={setAdminResponse}
+                            textAlignVertical="top"
+                        />
+
+                        <Text className="mb-2.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            Ubah Status Laporan:
+                        </Text>
+                        <View className="flex-row flex-wrap gap-2">
+                            <TouchableOpacity
+                                className="flex-1 min-w-[100px] flex-row items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-accent py-2.5 px-3"
+                                onPress={() => handleUpdate('in_progress')}
+                                disabled={updating}
+                            >
+                                <Ionicons name="time-outline" size={16} color={uiColors.primary} />
+                                <Text className="text-xs font-bold text-primary">Diproses</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                className="flex-1 min-w-[100px] flex-row items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 px-3"
+                                onPress={() => handleUpdate('resolved')}
+                                disabled={updating}
+                            >
+                                <Ionicons name="checkmark-circle-outline" size={16} color={uiColors.successDark} />
+                                <Text className="text-xs font-bold text-emerald-700">Selesaikan</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                className="flex-1 min-w-[90px] flex-row items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary py-2.5 px-3"
+                                onPress={() => handleUpdate('closed')}
+                                disabled={updating}
+                            >
+                                <Ionicons name="close-circle-outline" size={16} color="#475569" />
+                                <Text className="text-xs font-bold text-slate-600">Tutup</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        {updating ? (
+                            <ActivityIndicator size="small" color={uiColors.primary} style={{ marginTop: 12 }} />
                         ) : null}
-                    </View>
-
-                    <Text style={styles.complaintTitle}>{complaint.title}</Text>
-                    <Text style={styles.complaintDesc}>{complaint.description}</Text>
-
-                    {/* Image Attachments */}
-                    <Text style={styles.sectionHeading}>Foto Lampiran</Text>
-                    <View style={styles.imageGrid}>
-                        {complaint.images && complaint.images.length > 0 ? (
-                            complaint.images.map((img, index) => (
-                                <ComplaintThumb
-                                    key={index}
-                                    img={img}
-                                    onZoom={(uri) => {
-                                        setSelectedImg(uri);
-                                        setModalVisible(true);
-                                    }}
-                                />
-                            ))
-                        ) : (
-                            <View style={styles.noImageBox}>
-                                <Ionicons name="images-outline" size={24} color="#94a3b8" />
-                                <Text style={styles.noImageText}>Tidak ada foto lampiran</Text>
-                            </View>
-                        )}
-                    </View>
-                </View>
-
-                {/* Respond & Status Section */}
-                <View style={styles.respondCard}>
-                    <Text style={styles.respondTitle}>Tanggapan & Solusi Pengelola</Text>
-                    <TextInput
-                        style={styles.textInput}
-                        placeholder="Tuliskan respon atau solusi yang diambil..."
-                        placeholderTextColor="#94a3b8"
-                        multiline
-                        numberOfLines={4}
-                        value={adminResponse}
-                        onChangeText={setAdminResponse}
-                        textAlignVertical="top"
-                    />
-
-                    <Text style={styles.changeStatusLabel}>Ubah Status Laporan:</Text>
-                    <View style={styles.actionGrid}>
-                        <TouchableOpacity
-                            style={[styles.statusBtn, { backgroundColor: '#eff6ff', borderColor: '#bfdbfe' }]}
-                            onPress={() => handleUpdate('in_progress')}
-                            disabled={updating}
-                        >
-                            <Ionicons name="time-outline" size={16} color="#2563eb" />
-                            <Text style={[styles.statusBtnText, { color: '#2563eb' }]}>Sedang Diproses</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            style={[styles.statusBtn, { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' }]}
-                            onPress={() => handleUpdate('resolved')}
-                            disabled={updating}
-                        >
-                            <Ionicons name="checkmark-circle-outline" size={16} color="#059669" />
-                            <Text style={[styles.statusBtnText, { color: '#059669' }]}>Selesaikan</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            style={[styles.statusBtn, { backgroundColor: '#f1f5f9', borderColor: '#cbd5e1' }]}
-                            onPress={() => handleUpdate('closed')}
-                            disabled={updating}
-                        >
-                            <Ionicons name="close-circle-outline" size={16} color="#475569" />
-                            <Text style={[styles.statusBtnText, { color: '#475569' }]}>Tutup</Text>
-                        </TouchableOpacity>
-                    </View>
-
-                    {updating ? (
-                        <ActivityIndicator size="small" color="#2563eb" style={{ marginTop: 12 }} />
-                    ) : null}
-                </View>
+                    </CardContent>
+                </Card>
             </ScrollView>
 
             <GlobalAlert
@@ -348,13 +326,13 @@ const ComplaintThumb = ({ img, onZoom }) => {
 
     return (
         <TouchableOpacity
-            style={styles.imageThumb}
+            className="relative h-24 w-24 overflow-hidden rounded-xl border border-border bg-secondary"
             onPress={() => onZoom(uri)}
             activeOpacity={0.8}
         >
             <Image
                 source={{ uri }}
-                style={styles.img}
+                className="h-full w-full"
                 resizeMode="cover"
                 onError={() => {
                     if (fallback && uri !== fallback) {
@@ -362,7 +340,7 @@ const ComplaintThumb = ({ img, onZoom }) => {
                     }
                 }}
             />
-            <View style={styles.zoomIconWrap}>
+            <View className="absolute bottom-1.5 right-1.5 rounded-md bg-slate-900/60 p-1">
                 <Ionicons name="expand" size={14} color="#ffffff" />
             </View>
         </TouchableOpacity>

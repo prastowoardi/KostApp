@@ -1,3 +1,5 @@
+import '../global.css';
+import { PortalHost } from '@rn-primitives/portal';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -142,6 +144,7 @@ export default function Layout() {
         <Stack.Screen name="tenant/dashboard" options={{ gestureEnabled: false, autoHideHomeIndicator: false }} />
       </Stack>
       <OtaUpdateManager />
+      <PortalHost />
     </>
   );
 }

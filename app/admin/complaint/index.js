@@ -1,24 +1,28 @@
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
     RefreshControl,
     StatusBar,
     Text,
-    TextInput,
     TouchableOpacity,
     View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import GlobalAlert from "../../../components/GlobalAlert";
-import LoadingScreen from "../../../components/LoadingScreen";
-import SmoothModal from "../../../components/SmoothModal";
-import api, { clearAuthSession } from "../../../helpers/api";
-import { formatDate } from "../../../helpers/formatters";
-import styles from "../../../styles/adminComplaint.styles";
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import GlobalAlert from '../../../components/GlobalAlert';
+import LoadingScreen from '../../../components/LoadingScreen';
+import ScreenHeader from '../../../components/ScreenHeader';
+import SmoothModal from '../../../components/SmoothModal';
+import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
+import { Card, CardContent } from '../../../components/ui/card';
+import { Input } from '../../../components/ui/input';
+import { Separator } from '../../../components/ui/separator';
+import api, { clearAuthSession } from '../../../helpers/api';
+import { formatDate } from '../../../helpers/formatters';
+import { uiColors } from '../../../lib/theme';
 
 export default function AdminComplaints() {
   const insets = useSafeAreaInsets();
@@ -26,12 +30,12 @@ export default function AdminComplaints() {
 
   const [alertConfig, setAlertConfig] = useState({
     visible: false,
-    title: "",
-    message: "",
-    type: "success",
+    title: '',
+    message: '',
+    type: 'success',
   });
 
-  const showAlert = (title, message, type = "success") => {
+  const showAlert = (title, message, type = 'success') => {
     setAlertConfig({ visible: true, title, message, type });
   };
 
@@ -40,8 +44,8 @@ export default function AdminComplaints() {
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
-  const [filterStatus, setFilterStatus] = useState("all");
-  const [reply, setReply] = useState("");
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [reply, setReply] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const fetchComplaints = useCallback(async () => {
@@ -53,7 +57,7 @@ export default function AdminComplaints() {
     } catch (error) {
       if (error.response?.status === 401) {
         await clearAuthSession();
-        router.replace("/");
+        router.replace('/');
       }
     } finally {
       setLoading(false);
@@ -61,9 +65,11 @@ export default function AdminComplaints() {
     }
   }, [router]);
 
-  useEffect(() => {
-    fetchComplaints();
-  }, [fetchComplaints]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchComplaints();
+    }, [fetchComplaints])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -71,16 +77,16 @@ export default function AdminComplaints() {
   };
 
   const handleUpdateStatus = async (status) => {
-    if (!reply && status === "resolved") {
+    if (!reply && status === 'resolved') {
       showAlert(
-        "Oops",
-        "Berikan pesan solusi sebelum menyelesaikan laporan.",
-        "warning",
+        'Oops',
+        'Berikan pesan solusi sebelum menyelesaikan laporan.',
+        'warning'
       );
       return;
     }
 
-    const dbStatus = status === "process" ? "in_progress" : status;
+    const dbStatus = status === 'process' ? 'in_progress' : status;
     const targetId = selectedItem?.uuid || selectedItem?.id;
 
     setSubmitting(true);
@@ -90,15 +96,15 @@ export default function AdminComplaints() {
         response: reply,
       });
 
-      showAlert("Berhasil", "Laporan berhasil diperbarui.", "success");
+      showAlert('Berhasil', 'Laporan berhasil diperbarui.', 'success');
       setModalVisible(false);
-      setReply("");
+      setReply('');
       fetchComplaints();
     } catch (e) {
       showAlert(
-        "Gagal",
-        e.response?.data?.message || "Terjadi kesalahan sistem.",
-        "error",
+        'Gagal',
+        e.response?.data?.message || 'Terjadi kesalahan sistem.',
+        'error'
       );
     } finally {
       setSubmitting(false);
@@ -106,134 +112,119 @@ export default function AdminComplaints() {
   };
 
   const filteredComplaints = complaints.filter((item) => {
-    if (filterStatus === "all") return true;
-    if (filterStatus === "open") return item.status === "open";
-    if (filterStatus === "in_progress") return item.status === "in_progress";
-    if (filterStatus === "resolved") return item.status === "resolved" || item.status === "closed";
+    if (filterStatus === 'all') return true;
+    if (filterStatus === 'open') return item.status === 'open';
+    if (filterStatus === 'in_progress') return item.status === 'in_progress';
+    if (filterStatus === 'resolved') return item.status === 'resolved' || item.status === 'closed';
     return true;
   });
 
   const getStatusBadge = (status) => {
     switch (status) {
-      case "open":
-        return { label: "Baru", bg: "#eff6ff", text: "#3b82f6" };
-      case "in_progress":
-        return { label: "Diproses", bg: "#fffbeb", text: "#f59e0b" };
-      case "resolved":
-        return { label: "Selesai", bg: "#ecfdf5", text: "#10b981" };
-      case "closed":
-        return { label: "Ditutup", bg: "#f1f5f9", text: "#64748b" };
+      case 'open':
+        return { label: 'Baru', variant: 'softPrimary' };
+      case 'in_progress':
+        return { label: 'Diproses', variant: 'softWarning' };
+      case 'resolved':
+        return { label: 'Selesai', variant: 'softSuccess' };
+      case 'closed':
+        return { label: 'Ditutup', variant: 'muted' };
       default:
-        return { label: status, bg: "#f1f5f9", text: "#64748b" };
+        return { label: status, variant: 'muted' };
     }
   };
 
   const renderItem = ({ item }) => {
-    const statusStyle = getStatusBadge(item.status);
+    const statusBadge = getStatusBadge(item.status);
     const targetId = item.uuid || item.id;
 
     return (
-      <TouchableOpacity
-        style={styles.card}
-        onPress={() => router.push(`/admin/complaint/${targetId}`)}
-        activeOpacity={0.8}
-      >
-        <View style={styles.cardTop}>
-          <View style={styles.categoryPill}>
-            <Text style={styles.categoryText}>
-              {item.category ? item.category.toUpperCase() : "UMUM"}
-            </Text>
-          </View>
-          <View style={[styles.statusBadge, { backgroundColor: statusStyle.bg }]}>
-            <Text style={[styles.statusText, { color: statusStyle.text }]}>
-              {statusStyle.label}
-            </Text>
-          </View>
-        </View>
+      <Card className="mb-3.5" asChild>
+        <TouchableOpacity
+          onPress={() => router.push(`/admin/complaint/${targetId}`)}
+          activeOpacity={0.8}
+        >
+          <CardContent className="p-4 pt-4">
+            <View className="mb-2.5 flex-row items-center justify-between gap-2">
+              <Badge variant="softPrimary">
+                <Text>{item.category ? item.category.toUpperCase() : 'UMUM'}</Text>
+              </Badge>
+              <Badge variant={statusBadge.variant}>
+                <Text>{statusBadge.label}</Text>
+              </Badge>
+            </View>
 
-        <Text style={styles.cardTitle} numberOfLines={2}>
-          {item.title}
-        </Text>
-        <Text style={styles.cardDesc} numberOfLines={2}>
-          {item.description}
-        </Text>
-
-        <View style={styles.divider} />
-
-        <View style={styles.cardFooter}>
-          <View>
-            <Text style={styles.tenantName}>
-              {item.tenant?.user?.name || item.tenant?.name || "Penghuni"}
+            <Text className="text-base font-bold text-foreground" numberOfLines={2}>
+              {item.title}
             </Text>
-            <Text style={styles.roomText}>
-              Kamar {item.room?.room_number || "-"} • {formatDate(item.created_at)}
+            <Text className="mt-1 text-sm leading-5 text-muted-foreground" numberOfLines={2}>
+              {item.description}
             </Text>
-          </View>
 
-          <TouchableOpacity
-            style={styles.quickRespondBtn}
-            onPress={(e) => {
-              e.stopPropagation();
-              setSelectedItem(item);
-              setReply(item.response || "");
-              setModalVisible(true);
-            }}
-          >
-            <Ionicons name="chatbubble-ellipses-outline" size={15} color="#4e73df" />
-            <Text style={styles.quickRespondText}>Respon</Text>
-          </TouchableOpacity>
-        </View>
-      </TouchableOpacity>
+            <Separator className="my-3" />
+
+            <View className="flex-row items-center justify-between gap-2">
+              <View className="flex-1">
+                <Text className="text-xs font-bold text-foreground" numberOfLines={1}>
+                  {item.tenant?.user?.name || item.tenant?.name || 'Penghuni'}
+                </Text>
+                <Text className="mt-0.5 text-[11px] text-muted-foreground">
+                  Kamar {item.room?.room_number || '-'} • {formatDate(item.created_at)}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                className="flex-row items-center gap-1.5 rounded-xl border border-blue-200 bg-accent px-3 py-2"
+                onPress={(e) => {
+                  e.stopPropagation();
+                  setSelectedItem(item);
+                  setReply(item.response || '');
+                  setModalVisible(true);
+                }}
+              >
+                <Ionicons name="chatbubble-ellipses-outline" size={15} color={uiColors.primary} />
+                <Text className="text-xs font-bold text-primary">Respon</Text>
+              </TouchableOpacity>
+            </View>
+          </CardContent>
+        </TouchableOpacity>
+      </Card>
     );
   };
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-background">
       <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
-      {/* Header */}
-      <LinearGradient
-        colors={["#0f172a", "#1e293b", "#1e3a8a"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.header, { paddingTop: insets.top + 16 }]}
-      >
-        <View style={styles.headerTop}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={24} color="white" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Komplain Penghuni</Text>
-          <View style={{ width: 40 }} />
-        </View>
-
-        {/* Filter Tabs */}
-        <View style={styles.filterRow}>
+      <ScreenHeader title="Komplain Penghuni">
+        <View className="mt-4 flex-row gap-2">
           {[
-            { key: "all", label: "Semua" },
-            { key: "open", label: "Baru" },
-            { key: "in_progress", label: "Diproses" },
-            { key: "resolved", label: "Selesai" },
-          ].map((tab) => (
-            <TouchableOpacity
-              key={tab.key}
-              style={[
-                styles.filterTab,
-                filterStatus === tab.key && styles.filterTabActive,
-              ]}
-              onPress={() => setFilterStatus(tab.key)}
-            >
-              <Text
-                style={[
-                  styles.filterTabText,
-                  filterStatus === tab.key && styles.filterTabTextActive,
-                ]}
+            { key: 'all', label: 'Semua' },
+            { key: 'open', label: 'Baru' },
+            { key: 'in_progress', label: 'Diproses' },
+            { key: 'resolved', label: 'Selesai' },
+          ].map((tab) => {
+            const active = filterStatus === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                className={`flex-1 items-center rounded-xl py-2 ${
+                  active ? 'bg-white' : 'bg-white/15'
+                }`}
+                onPress={() => setFilterStatus(tab.key)}
               >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  className={`text-xs font-bold ${
+                    active ? 'text-navy' : 'text-white'
+                  }`}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
-      </LinearGradient>
+      </ScreenHeader>
 
       {loading ? (
         <LoadingScreen
@@ -247,21 +238,21 @@ export default function AdminComplaints() {
           data={filteredComplaints}
           keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
           renderItem={renderItem}
-          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={["#2563eb"]}
-              tintColor="#2563eb"
+              colors={[uiColors.primary]}
+              tintColor={uiColors.primary}
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="chatbubbles-outline" size={56} color="#cbd5e1" />
-              <Text style={styles.emptyTitle}>Tidak Ada Komplain</Text>
-              <Text style={styles.emptySubtitle}>
+            <View className="flex-1 items-center justify-center py-16">
+              <Ionicons name="chatbubbles-outline" size={56} color={uiColors.input} />
+              <Text className="mt-3 text-lg font-bold text-foreground">Tidak Ada Komplain</Text>
+              <Text className="mt-1.5 text-center text-sm text-muted-foreground">
                 Tidak ada laporan keluhan dengan status ini.
               </Text>
             </View>
@@ -269,28 +260,26 @@ export default function AdminComplaints() {
         />
       )}
 
-      {/* Quick Respond Modal */}
       <SmoothModal
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
         type="bottom"
         contentStyle={{ paddingHorizontal: 22, paddingTop: 6, paddingBottom: insets.bottom + 20 }}
       >
-        <View style={styles.modalHeader}>
-          <Text style={styles.modalTitle}>Tanggapi Komplain</Text>
+        <View className="mb-1 flex-row items-center justify-between pt-2">
+          <Text className="text-lg font-bold text-foreground">Tanggapi Komplain</Text>
           <TouchableOpacity onPress={() => setModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Ionicons name="close" size={24} color="#64748b" />
+            <Ionicons name="close" size={24} color={uiColors.mutedForeground} />
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.modalSub}>
+        <Text className="mb-3 text-xs font-medium text-muted-foreground">
           {selectedItem?.title} • {selectedItem?.tenant?.name}
         </Text>
 
-        <TextInput
-          style={styles.modalInput}
+        <Input
+          className="mb-4 min-h-[100px] bg-background py-3"
           placeholder="Tulis pesan/respon untuk penghuni..."
-          placeholderTextColor="#94a3b8"
           multiline
           numberOfLines={4}
           value={reply}
@@ -298,19 +287,21 @@ export default function AdminComplaints() {
           textAlignVertical="top"
         />
 
-        <View style={styles.modalActions}>
-          <TouchableOpacity
-            style={[styles.modalBtn, { backgroundColor: "#eff6ff", borderColor: "#bfdbfe" }]}
-            onPress={() => handleUpdateStatus("process")}
+        <View className="flex-row gap-3">
+          <Button
+            variant="outline"
+            className="flex-1 gap-1.5 border-blue-200 bg-accent"
+            onPress={() => handleUpdateStatus('process')}
             disabled={submitting}
           >
-            <Ionicons name="time" size={16} color="#2563eb" />
-            <Text style={[styles.modalBtnText, { color: "#2563eb" }]}>Proses</Text>
-          </TouchableOpacity>
+            <Ionicons name="time" size={16} color={uiColors.primary} />
+            <Text className="text-xs font-bold text-primary">Proses</Text>
+          </Button>
 
-          <TouchableOpacity
-            style={[styles.modalBtn, { backgroundColor: "#10b981", borderColor: "#10b981" }]}
-            onPress={() => handleUpdateStatus("resolved")}
+          <Button
+            variant="success"
+            className="flex-1 gap-1.5"
+            onPress={() => handleUpdateStatus('resolved')}
             disabled={submitting}
           >
             {submitting ? (
@@ -318,10 +309,10 @@ export default function AdminComplaints() {
             ) : (
               <>
                 <Ionicons name="checkmark-circle" size={16} color="#ffffff" />
-                <Text style={[styles.modalBtnText, { color: "#ffffff" }]}>Selesaikan</Text>
+                <Text className="text-xs font-bold text-white">Selesaikan</Text>
               </>
             )}
-          </TouchableOpacity>
+          </Button>
         </View>
       </SmoothModal>
 

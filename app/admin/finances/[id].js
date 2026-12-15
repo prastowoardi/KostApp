@@ -17,10 +17,19 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../../components/GlobalAlert';
 import LoadingScreen from '../../../components/LoadingScreen';
+import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
+import { Card, CardContent } from '../../../components/ui/card';
+import { Separator } from '../../../components/ui/separator';
 import api, { clearAuthSession } from '../../../helpers/api';
 import { deleteFinanceTransaction } from '../../../helpers/financeApi';
-import { formatRupiah, formatDate, getStorageUrl, getFallbackStorageUrl } from '../../../helpers/formatters';
-import styles from '../../../styles/adminFinanceDetail.styles';
+import {
+    formatDate,
+    formatRupiah,
+    getFallbackStorageUrl,
+    getStorageUrl,
+} from '../../../helpers/formatters';
+import { uiColors } from '../../../lib/theme';
 
 export default function FinanceDetail() {
     const insets = useSafeAreaInsets();
@@ -172,268 +181,282 @@ export default function FinanceDetail() {
     const isPdf = typeof receiptUri === 'string' && receiptUri.toLowerCase().includes('.pdf');
 
     return (
-        <View style={styles.container}>
+        <View className="flex-1 bg-background">
             <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
-                {/* Header Gradient */}
                 <LinearGradient
                     colors={isIncome ? ['#10b981', '#059669'] : ['#ef4444', '#b91c1c']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
-                    style={[styles.header, { paddingTop: insets.top + 16 }]}
+                    style={{ paddingTop: insets.top + 16 }}
+                    className="items-center rounded-b-[32px] px-5 pb-8"
                 >
-                    <View style={styles.headerTop}>
+                    <View className="w-full flex-row items-center justify-between">
                         <TouchableOpacity
                             onPress={() => router.back()}
-                            style={styles.backBtn}
                             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                             activeOpacity={0.7}
+                            className="h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/15"
                         >
-                            <Ionicons name="chevron-back" size={24} color="white" />
+                            <Ionicons name="chevron-back" size={22} color="#ffffff" />
                         </TouchableOpacity>
-                        <Text style={styles.headerTitle}>Detail Transaksi</Text>
-                        <View style={{ width: 40 }} />
+                        <Text className="text-lg font-bold text-white">Detail Transaksi</Text>
+                        <View className="w-10" />
                     </View>
 
-                    <View style={styles.iconCircle}>
+                    <View className="mt-5 h-16 w-16 items-center justify-center rounded-full bg-white shadow-md">
                         <Ionicons
                             name={isIncome ? 'arrow-down-circle' : 'arrow-up-circle'}
                             size={44}
-                            color={isIncome ? '#10b981' : '#ef4444'}
+                            color={isIncome ? uiColors.success : uiColors.destructive}
                         />
                     </View>
 
-                    <Text style={styles.headerAmount}>
+                    <Text className="mt-3 text-3xl font-extrabold text-white">
                         {isIncome ? '+' : '-'} {formatRupiah(item.amount)}
                     </Text>
-                    <Text style={styles.headerType}>
+                    <Text className="mt-1 text-xs font-semibold text-white/85">
                         {isIncome ? 'Pemasukan Kas' : 'Pengeluaran Kas'}
                     </Text>
                 </LinearGradient>
 
-                {/* Detail Card */}
-                <View style={styles.detailCard}>
-                    <DetailRow label="Deskripsi" value={item.description || item.title || 'Tanpa keterangan'} />
-                    <DetailRow label="Kategori" value={item.category || 'Umum'} />
-                    <DetailRow label="Tanggal Transaksi" value={formatDate(item.transaction_date)} />
+                <View className="mx-auto w-full max-w-[680px] px-5 pt-5">
+                    <Card className="mb-5">
+                        <CardContent className="p-5 pt-5">
+                            <DetailRow label="Deskripsi" value={item.description || item.title || 'Tanpa keterangan'} />
+                            <DetailRow label="Kategori" value={item.category || 'Umum'} />
+                            <DetailRow label="Tanggal Transaksi" value={formatDate(item.transaction_date)} isLast />
 
-                    <View style={styles.divider} />
+                            <Separator className="my-4" />
 
-                    {/* Receipt Evidence */}
-                    <Text style={styles.label}>Bukti Struk / Lampiran</Text>
-                    {receiptUri ? (
-                        isPdf ? (
-                            <TouchableOpacity
-                                activeOpacity={0.8}
-                                onPress={() => Linking.openURL(receiptUri).catch(() => {})}
-                                style={styles.pdfWrapper}
-                            >
-                                <View style={styles.pdfIconContainer}>
-                                    <Ionicons name="document-text" size={28} color="#ef4444" />
-                                </View>
-                                <View style={styles.pdfInfo}>
-                                    <Text style={styles.pdfTitle} numberOfLines={1}>Dokumen Bukti Transaksi (PDF)</Text>
-                                    <Text style={styles.pdfSub}>Ketuk untuk membuka atau mengunduh</Text>
-                                </View>
-                                <Ionicons name="open-outline" size={20} color="#64748b" />
-                            </TouchableOpacity>
-                        ) : imageError ? (
-                            <View style={styles.imageErrorContainer}>
-                                <Ionicons name="alert-circle-outline" size={32} color="#f59e0b" />
-                                <Text style={styles.imageErrorText}>Foto bukti tidak dapat dimuat</Text>
-                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 }}>
+                            <Text className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                                Bukti Struk / Lampiran
+                            </Text>
+
+                            {receiptUri ? (
+                                isPdf ? (
                                     <TouchableOpacity
-                                        style={styles.openExternalBtn}
-                                        onPress={() => {
-                                            setImageError(false);
-                                            setImageLoading(true);
-                                        }}
                                         activeOpacity={0.8}
-                                    >
-                                        <Ionicons name="refresh-outline" size={15} color="#2563eb" />
-                                        <Text style={styles.openExternalText}>Coba Lagi</Text>
-                                    </TouchableOpacity>
-                                    <TouchableOpacity
-                                        style={styles.openExternalBtn}
-                                        onPress={() => router.push(`/admin/finances/edit/${financeId}`)}
-                                        activeOpacity={0.8}
-                                    >
-                                        <Ionicons name="create-outline" size={15} color="#2563eb" />
-                                        <Text style={styles.openExternalText}>Unggah Foto Baru</Text>
-                                    </TouchableOpacity>
-                                    <TouchableOpacity
-                                        style={styles.openExternalBtn}
                                         onPress={() => Linking.openURL(receiptUri).catch(() => {})}
-                                        activeOpacity={0.8}
+                                        className="flex-row items-center rounded-2xl border border-red-200 bg-red-50/70 p-3.5"
                                     >
-                                        <Ionicons name="open-outline" size={15} color="#2563eb" />
-                                        <Text style={styles.openExternalText}>Buka Tautan</Text>
-                                    </TouchableOpacity>
-                                </View>
-                            </View>
-                        ) : (
-                            <View>
-                                <TouchableOpacity
-                                    activeOpacity={0.9}
-                                    onPress={() => setImageModalVisible(true)}
-                                    style={styles.imageWrapper}
-                                >
-                                    <Image
-                                        source={{ uri: receiptUri }}
-                                        style={styles.evidenceImage}
-                                        resizeMode="contain"
-                                        onLoadStart={() => setImageLoading(true)}
-                                        onLoadEnd={() => setImageLoading(false)}
-                                        onError={() => {
-                                            if (!useFallbackUri && fallbackReceiptUri) {
-                                                setUseFallbackUri(true);
-                                            } else {
-                                                setImageLoading(false);
-                                                setImageError(true);
-                                            }
-                                        }}
-                                    />
-                                    {imageLoading && (
-                                        <View style={styles.imageLoadingOverlay}>
-                                            <ActivityIndicator size="small" color="#2563eb" />
+                                        <View className="h-11 w-11 items-center justify-center rounded-xl bg-red-100">
+                                            <Ionicons name="document-text" size={26} color={uiColors.destructive} />
                                         </View>
-                                    )}
-                                    <View style={styles.zoomOverlay}>
-                                        <Ionicons name="expand" size={16} color="white" />
-                                        <Text style={styles.zoomText}>Ketuk untuk perbesar</Text>
+                                        <View className="mx-3 flex-1">
+                                            <Text className="text-sm font-bold text-foreground" numberOfLines={1}>
+                                                Dokumen Bukti Transaksi (PDF)
+                                            </Text>
+                                            <Text className="mt-0.5 text-xs text-muted-foreground">
+                                                Ketuk untuk membuka atau mengunduh
+                                            </Text>
+                                        </View>
+                                        <Ionicons name="open-outline" size={20} color={uiColors.mutedForeground} />
+                                    </TouchableOpacity>
+                                ) : imageError ? (
+                                    <View className="items-center rounded-2xl border border-amber-200 bg-amber-50 p-5">
+                                        <Ionicons name="alert-circle-outline" size={32} color={uiColors.warning} />
+                                        <Text className="mt-2 text-sm font-semibold text-amber-800">
+                                            Foto bukti tidak dapat dimuat
+                                        </Text>
+                                        <View className="mt-3 flex-row flex-wrap justify-center gap-2">
+                                            <TouchableOpacity
+                                                className="flex-row items-center gap-1 rounded-xl border border-blue-200 bg-white px-3 py-2"
+                                                onPress={() => {
+                                                    setImageError(false);
+                                                    setImageLoading(true);
+                                                }}
+                                            >
+                                                <Ionicons name="refresh-outline" size={15} color={uiColors.primary} />
+                                                <Text className="text-xs font-bold text-primary">Coba Lagi</Text>
+                                            </TouchableOpacity>
+                                            <TouchableOpacity
+                                                className="flex-row items-center gap-1 rounded-xl border border-blue-200 bg-white px-3 py-2"
+                                                onPress={() => router.push(`/admin/finances/edit/${financeId}`)}
+                                            >
+                                                <Ionicons name="create-outline" size={15} color={uiColors.primary} />
+                                                <Text className="text-xs font-bold text-primary">Unggah Foto Baru</Text>
+                                            </TouchableOpacity>
+                                            <TouchableOpacity
+                                                className="flex-row items-center gap-1 rounded-xl border border-blue-200 bg-white px-3 py-2"
+                                                onPress={() => Linking.openURL(receiptUri).catch(() => {})}
+                                            >
+                                                <Ionicons name="open-outline" size={15} color={uiColors.primary} />
+                                                <Text className="text-xs font-bold text-primary">Buka Tautan</Text>
+                                            </TouchableOpacity>
+                                        </View>
                                     </View>
-                                </TouchableOpacity>
-                            </View>
-                        )
-                    ) : (
-                        <View style={styles.noImage}>
-                            <Ionicons name="image-outline" size={28} color="#cbd5e1" />
-                            <Text style={styles.noImageText}>Tidak ada bukti transaksi yang diunggah.</Text>
-                        </View>
-                    )}
+                                ) : (
+                                    <TouchableOpacity
+                                        activeOpacity={0.9}
+                                        onPress={() => setImageModalVisible(true)}
+                                        className="relative h-56 overflow-hidden rounded-2xl border border-border bg-secondary"
+                                    >
+                                        <Image
+                                            source={{ uri: receiptUri }}
+                                            className="h-full w-full"
+                                            resizeMode="contain"
+                                            onLoadStart={() => setImageLoading(true)}
+                                            onLoadEnd={() => setImageLoading(false)}
+                                            onError={() => {
+                                                if (!useFallbackUri && fallbackReceiptUri) {
+                                                    setUseFallbackUri(true);
+                                                } else {
+                                                    setImageLoading(false);
+                                                    setImageError(true);
+                                                }
+                                            }}
+                                        />
+                                        {imageLoading && (
+                                            <View className="absolute inset-0 items-center justify-center bg-white/70">
+                                                <ActivityIndicator size="small" color={uiColors.primary} />
+                                            </View>
+                                        )}
+                                        <View className="absolute bottom-3 right-3 flex-row items-center gap-1.5 rounded-xl bg-slate-900/75 px-3 py-1.5">
+                                            <Ionicons name="expand" size={15} color="#ffffff" />
+                                            <Text className="text-xs font-semibold text-white">Ketuk untuk perbesar</Text>
+                                        </View>
+                                    </TouchableOpacity>
+                                )
+                            ) : (
+                                <View className="items-center justify-center rounded-2xl border border-dashed border-border bg-secondary/50 py-7">
+                                    <Ionicons name="image-outline" size={28} color={uiColors.input} />
+                                    <Text className="mt-1.5 text-xs text-muted-foreground">
+                                        Tidak ada bukti transaksi yang diunggah.
+                                    </Text>
+                                </View>
+                            )}
 
-                    <View style={styles.divider} />
+                            <Separator className="my-4" />
 
-                    <Text style={styles.label}>Informasi Tambahan</Text>
-                    <Text style={styles.noteText}>ID Transaksi: #{item.uuid || item.id_finance || item.id}</Text>
-                    <Text style={styles.noteText}>Waktu Input: {formatDate(item.created_at, true)}</Text>
-                </View>
+                            <Text className="mb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                                Informasi Tambahan
+                            </Text>
+                            <Text className="text-xs text-secondary-foreground">
+                                ID Transaksi: #{item.uuid || item.id_finance || item.id}
+                            </Text>
+                            <Text className="mt-1 text-xs text-secondary-foreground">
+                                Waktu Input: {formatDate(item.created_at, true)}
+                            </Text>
+                        </CardContent>
+                    </Card>
 
-                {/* Action Buttons */}
-                <View style={styles.actionContainer}>
-                    <TouchableOpacity
-                        style={styles.editBtn}
-                        onPress={() => router.push(`/admin/finances/edit/${financeId}`)}
-                        activeOpacity={0.8}
-                    >
-                        <LinearGradient
-                            colors={['#0f172a', '#1e3a8a']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 0 }}
-                            style={styles.editGradient}
+                    <View className="gap-3">
+                        <Button
+                            className="h-13 overflow-hidden rounded-2xl p-0"
+                            onPress={() => router.push(`/admin/finances/edit/${financeId}`)}
                         >
-                            <Ionicons name="create-outline" size={18} color="#ffffff" />
-                            <Text style={styles.editText}>Edit Transaksi</Text>
-                        </LinearGradient>
-                    </TouchableOpacity>
+                            <LinearGradient
+                                colors={['#0f172a', '#1e3a8a']}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 0 }}
+                                className="h-full w-full flex-row items-center justify-center gap-2"
+                            >
+                                <Ionicons name="create-outline" size={18} color="#ffffff" />
+                                <Text className="text-sm font-bold text-white">Edit Transaksi</Text>
+                            </LinearGradient>
+                        </Button>
 
-                    <TouchableOpacity
-                        style={[styles.deleteBtn, deleting && { opacity: 0.7 }]}
-                        onPress={handleDelete}
-                        disabled={deleting}
-                        activeOpacity={0.8}
-                    >
-                        {deleting ? (
-                            <ActivityIndicator size="small" color="#ef4444" />
-                        ) : (
-                            <>
-                                <Ionicons name="trash-outline" size={18} color="#ef4444" />
-                                <Text style={styles.deleteText}>Hapus Catatan Ini</Text>
-                            </>
-                        )}
-                    </TouchableOpacity>
+                        <Button
+                            variant="outline"
+                            className="h-12 gap-2 rounded-2xl border-red-200 bg-red-50"
+                            onPress={handleDelete}
+                            disabled={deleting}
+                        >
+                            {deleting ? (
+                                <ActivityIndicator size="small" color={uiColors.destructive} />
+                            ) : (
+                                <>
+                                    <Ionicons name="trash-outline" size={18} color={uiColors.destructive} />
+                                    <Text className="text-sm font-bold text-destructive">Hapus Catatan Ini</Text>
+                                </>
+                            )}
+                        </Button>
 
-                    <TouchableOpacity
-                        style={styles.backActionBtn}
-                        onPress={() => router.back()}
-                        activeOpacity={0.8}
-                    >
-                        <Ionicons name="arrow-back-outline" size={18} color="#475569" />
-                        <Text style={styles.backActionText}>Kembali</Text>
-                    </TouchableOpacity>
+                        <Button
+                            variant="secondary"
+                            className="h-12 gap-2 rounded-2xl"
+                            onPress={() => router.back()}
+                        >
+                            <Ionicons name="arrow-back-outline" size={18} color="#475569" />
+                            <Text className="text-sm font-semibold text-slate-600">Kembali</Text>
+                        </Button>
+                    </View>
                 </View>
             </ScrollView>
 
-            {/* Modal Image Zoom */}
             <Modal
                 visible={isImageModalVisible}
-                transparent={true}
+                transparent
                 animationType="fade"
                 onRequestClose={() => setImageModalVisible(false)}
                 statusBarTranslucent
             >
-                <Pressable style={styles.modalOverlay} onPress={() => setImageModalVisible(false)}>
-                    <View style={styles.modalContent} onStartShouldSetResponder={() => true}>
-                        <View style={styles.modalHeader}>
-                            <View style={styles.modalHeaderLeft}>
-                                <View style={styles.modalBadge}>
-                                    <Text style={styles.modalBadgeText}>Serrata Kost</Text>
-                                </View>
-                                <View style={styles.modalTitleRow}>
-                                    <Text style={styles.modalTitle}>Detail Kwitansi</Text>
-                                    <View style={styles.modalInvoiceBadge}>
-                                        <Text style={styles.modalInvoiceText}>
+                <Pressable
+                    className="flex-1 items-center justify-center bg-slate-900/80 p-5"
+                    onPress={() => setImageModalVisible(false)}
+                >
+                    <View
+                        className="w-full max-w-[480px] rounded-3xl bg-card p-5 shadow-2xl"
+                        onStartShouldSetResponder={() => true}
+                    >
+                        <View className="mb-3 flex-row items-start justify-between">
+                            <View className="flex-1 pr-2">
+                                <Badge variant="softPrimary" className="mb-1.5 self-start px-2.5 py-0.5">
+                                    <Text className="text-[10px]">Serrata Kost</Text>
+                                </Badge>
+                                <View className="flex-row items-center gap-2">
+                                    <Text className="text-base font-bold text-foreground">Detail Kwitansi</Text>
+                                    <Badge variant="muted" className="px-2 py-0.5">
+                                        <Text className="text-[10px]">
                                             {item.payment?.invoice_number || `INV-${item.id || ''}`}
                                         </Text>
-                                    </View>
+                                    </Badge>
                                 </View>
                             </View>
                             <TouchableOpacity
                                 onPress={() => setImageModalVisible(false)}
                                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                             >
-                                <Ionicons name="close" size={24} color="#94a3b8" />
+                                <Ionicons name="close" size={24} color={uiColors.subtleForeground} />
                             </TouchableOpacity>
                         </View>
 
-                        <View style={styles.modalDashedWrap}>
-                            <View style={styles.modalImageInner}>
-                                {receiptUri ? (
-                                    <>
-                                        <Image
-                                            source={{ uri: receiptUri }}
-                                            style={styles.fullImage}
-                                            resizeMode="contain"
-                                            onLoadStart={() => setModalImageLoading(true)}
-                                            onLoadEnd={() => setModalImageLoading(false)}
-                                        />
-                                        {modalImageLoading && (
-                                            <View style={styles.imageLoadingOverlay}>
-                                                <ActivityIndicator size="large" color="#2563eb" />
-                                            </View>
-                                        )}
-                                    </>
-                                ) : null}
-                            </View>
+                        <View className="mb-4 h-80 overflow-hidden rounded-2xl border border-dashed border-input bg-secondary/40 p-2">
+                            {receiptUri ? (
+                                <View className="flex-1 items-center justify-center">
+                                    <Image
+                                        source={{ uri: receiptUri }}
+                                        className="h-full w-full"
+                                        resizeMode="contain"
+                                        onLoadStart={() => setModalImageLoading(true)}
+                                        onLoadEnd={() => setModalImageLoading(false)}
+                                    />
+                                    {modalImageLoading && (
+                                        <View className="absolute inset-0 items-center justify-center bg-white/70">
+                                            <ActivityIndicator size="large" color={uiColors.primary} />
+                                        </View>
+                                    )}
+                                </View>
+                            ) : null}
                         </View>
 
-                        <View style={styles.modalFooterActions}>
-                            <TouchableOpacity
-                                style={styles.btnDownload}
+                        <View className="flex-row gap-2.5">
+                            <Button
+                                className="flex-[1.5] gap-1.5"
                                 onPress={() => Linking.openURL(receiptUri).catch(() => {})}
-                                activeOpacity={0.8}
                             >
                                 <Ionicons name="download-outline" size={16} color="#ffffff" />
-                                <Text style={styles.btnDownloadText}>Download Kwitansi</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                style={styles.btnClose}
+                                <Text className="text-xs font-bold text-white">Download Kwitansi</Text>
+                            </Button>
+                            <Button
+                                variant="secondary"
+                                className="flex-1"
                                 onPress={() => setImageModalVisible(false)}
-                                activeOpacity={0.8}
                             >
-                                <Text style={styles.btnCloseText}>Tutup</Text>
-                            </TouchableOpacity>
+                                <Text className="text-xs font-semibold text-secondary-foreground">Tutup</Text>
+                            </Button>
                         </View>
                     </View>
                 </Pressable>
@@ -454,9 +477,9 @@ export default function FinanceDetail() {
     );
 }
 
-const DetailRow = ({ label, value }) => (
-    <View style={styles.row}>
-        <Text style={styles.rowLabel}>{label}</Text>
-        <Text style={styles.rowValue}>{value}</Text>
+const DetailRow = ({ label, value, isLast = false }) => (
+    <View className={`flex-row items-start justify-between gap-4 ${isLast ? '' : 'mb-3'}`}>
+        <Text className="text-xs font-medium text-muted-foreground">{label}</Text>
+        <Text className="flex-1 text-right text-sm font-semibold text-foreground">{value}</Text>
     </View>
 );

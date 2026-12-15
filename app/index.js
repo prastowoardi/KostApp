@@ -21,13 +21,16 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CustomSplashScreen from '../components/CustomSplashScreen';
 import GlobalAlert from '../components/GlobalAlert';
+import { Button } from '../components/ui/button';
+import { Card, CardContent } from '../components/ui/card';
+import { Label } from '../components/ui/label';
+import { API_URL, clearAuthSession } from '../helpers/api';
 import {
     registerForPushNotificationsAsync,
     requestNotificationPermissionsAsync,
     syncPushTokenWithBackend,
 } from '../helpers/notificationHelper';
-import { API_URL, clearAuthSession } from '../helpers/api';
-import styles from '../styles/auth.styles';
+import { uiColors } from '../lib/theme';
 
 export default function LoginScreen() {
     const insets = useSafeAreaInsets();
@@ -51,7 +54,6 @@ export default function LoginScreen() {
         confirmText: 'OK',
     });
 
-    // Check if the user is already logged in
     useEffect(() => {
         let isMounted = true;
         const checkExistingAuth = async () => {
@@ -71,14 +73,12 @@ export default function LoginScreen() {
                             ? '/admin/dashboard'
                             : '/tenant/dashboard';
                     setAuthResult({ isLoggedIn: true, target });
-                    // Sync push token silently in background on auto-login
                     syncPushTokenWithBackend().catch(() => {});
                     return;
                 } else if (!cleanToken && isMounted) {
                     await clearAuthSession();
                 }
             } catch {
-                // If parsing fails, allow user to log in again
                 await clearAuthSession();
             }
             if (isMounted) setAuthResult({ isLoggedIn: false });
@@ -88,7 +88,6 @@ export default function LoginScreen() {
         return () => { isMounted = false; };
     }, []);
 
-    // Transition once both splash animation and auth verification finish
     useEffect(() => {
         if (splashFinished && authResult) {
             if (authResult.isLoggedIn && authResult.target) {
@@ -182,103 +181,111 @@ export default function LoginScreen() {
     return (
         <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.container}
+            className="flex-1 bg-background"
         >
             <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
             <ScrollView
-                contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 20 }]}
+                contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 24 }}
                 bounces={false}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
             >
-                {/* Header Gradient */}
                 <LinearGradient
                     colors={['#0f172a', '#1e293b', '#1e3a8a']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
-                    style={[styles.header, { paddingTop: insets.top + (screenHeight >= 800 ? 25 : 15) }]}
+                    style={{ paddingTop: insets.top + (screenHeight >= 800 ? 28 : 16) }}
+                    className="items-center justify-center rounded-b-[44px] px-8 pb-20"
                 >
-                    <View style={styles.logoCircle}>
+                    <View className="mb-4 h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-white/30 bg-white shadow-lg">
                         <Image
                             source={require('../assets/serrata.png')}
-                            style={styles.logoImage}
+                            className="h-full w-full p-2"
                             resizeMode="contain"
                         />
                     </View>
-                    <Text style={styles.logoText}>Serrata Kost</Text>
-                    <Text style={styles.tagline}>Chill & Comfort Living</Text>
+                    <Text className="text-3xl font-bold tracking-tight text-white">Serrata Kost</Text>
+                    <Text className="mt-1 text-sm font-medium text-blue-200">Chill & Comfort Living</Text>
                 </LinearGradient>
 
-                {/* Form Card */}
-                <View style={styles.formContainer}>
-                    <View style={styles.card}>
-                        <Text style={styles.welcomeTitle}>Selamat Datang 👋</Text>
-                        <Text style={styles.welcomeSub}>Silakan masuk ke akun Anda</Text>
+                <View className="-mt-11 flex-1 px-6">
+                    <Card className="mx-auto w-full max-w-[460px] rounded-3xl shadow-xl shadow-slate-900/10">
+                        <CardContent className="p-6 pt-6">
+                            <Text className="text-center text-2xl font-bold text-foreground">Selamat Datang 👋</Text>
+                            <Text className="mb-6 mt-1 text-center text-sm text-muted-foreground">
+                                Silakan masuk ke akun Anda
+                            </Text>
 
-                        <Text style={styles.inputLabel}>Email</Text>
-                        <View style={styles.inputGroup}>
-                            <Ionicons name="mail-outline" size={20} color="#2563eb" style={styles.inputIcon} />
-                            <TextInput
-                                style={styles.input}
-                                placeholder="nama@email.com"
-                                value={email}
-                                onChangeText={setEmail}
-                                autoCapitalize="none"
-                                keyboardType="email-address"
-                                editable={!loading}
-                                placeholderTextColor="#94a3b8"
-                            />
-                        </View>
-
-                        <Text style={styles.inputLabel}>Password</Text>
-                        <View style={styles.inputGroup}>
-                            <Ionicons name="lock-closed-outline" size={20} color="#2563eb" style={styles.inputIcon} />
-                            <TextInput
-                                style={styles.input}
-                                placeholder="Masukkan password"
-                                value={password}
-                                onChangeText={setPassword}
-                                secureTextEntry={secureText}
-                                editable={!loading}
-                                placeholderTextColor="#94a3b8"
-                            />
-                            <TouchableOpacity
-                                onPress={() => setSecureText(!secureText)}
-                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                            >
-                                <Ionicons
-                                    name={secureText ? 'eye-off-outline' : 'eye-outline'}
-                                    size={20}
-                                    color="#94a3b8"
+                            <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                Email
+                            </Label>
+                            <View className="mb-4 flex-row items-center rounded-xl border border-input bg-background px-3.5">
+                                <Ionicons name="mail-outline" size={20} color={uiColors.primary} />
+                                <TextInput
+                                    className="ml-2.5 h-12 flex-1 text-base text-foreground"
+                                    placeholder="nama@email.com"
+                                    placeholderTextColor={uiColors.subtleForeground}
+                                    value={email}
+                                    onChangeText={setEmail}
+                                    autoCapitalize="none"
+                                    keyboardType="email-address"
+                                    editable={!loading}
                                 />
-                            </TouchableOpacity>
-                        </View>
+                            </View>
 
-                        <TouchableOpacity
-                            style={[styles.button, loading && { opacity: 0.8 }]}
-                            onPress={handleLogin}
-                            disabled={loading}
-                            activeOpacity={0.85}
-                        >
-                            <LinearGradient
-                                colors={['#0f172a', '#1e3a8a']}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 0 }}
-                                style={styles.gradientBtn}
+                            <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                Password
+                            </Label>
+                            <View className="mb-6 flex-row items-center rounded-xl border border-input bg-background px-3.5">
+                                <Ionicons name="lock-closed-outline" size={20} color={uiColors.primary} />
+                                <TextInput
+                                    className="ml-2.5 h-12 flex-1 text-base text-foreground"
+                                    placeholder="Masukkan password"
+                                    placeholderTextColor={uiColors.subtleForeground}
+                                    value={password}
+                                    onChangeText={setPassword}
+                                    secureTextEntry={secureText}
+                                    editable={!loading}
+                                />
+                                <TouchableOpacity
+                                    onPress={() => setSecureText(!secureText)}
+                                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                                >
+                                    <Ionicons
+                                        name={secureText ? 'eye-off-outline' : 'eye-outline'}
+                                        size={20}
+                                        color={uiColors.subtleForeground}
+                                    />
+                                </TouchableOpacity>
+                            </View>
+
+                            <Button
+                                className="h-14 overflow-hidden rounded-2xl p-0"
+                                onPress={handleLogin}
+                                disabled={loading}
                             >
-                                {loading ? (
-                                    <ActivityIndicator color="#fff" />
-                                ) : (
-                                    <View style={styles.btnContent}>
-                                        <Text style={styles.buttonText}>MASUK SEKARANG</Text>
-                                        <Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 8 }} />
-                                    </View>
-                                )}
-                            </LinearGradient>
-                        </TouchableOpacity>
-                    </View>
+                                <LinearGradient
+                                    colors={['#0f172a', '#1e3a8a']}
+                                    start={{ x: 0, y: 0 }}
+                                    end={{ x: 1, y: 0 }}
+                                    className="h-full w-full flex-row items-center justify-center"
+                                >
+                                    {loading ? (
+                                        <ActivityIndicator color="#ffffff" />
+                                    ) : (
+                                        <>
+                                            <Text className="text-base font-bold tracking-wider text-white">
+                                                MASUK SEKARANG
+                                            </Text>
+                                            <Ionicons name="arrow-forward" size={18} color="#ffffff" style={{ marginLeft: 8 }} />
+                                        </>
+                                    )}
+                                </LinearGradient>
+                            </Button>
+                        </CardContent>
+                    </Card>
 
-                    <Text style={styles.footerText}>
+                    <Text className="mt-8 text-center text-xs text-muted-foreground">
                         © 2026 Serrata Kost Management System
                     </Text>
                 </View>

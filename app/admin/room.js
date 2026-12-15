@@ -1,11 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     FlatList,
     Image,
     Modal,
@@ -14,28 +13,34 @@ import {
     ScrollView,
     StatusBar,
     Text,
-    TextInput,
     TouchableOpacity,
+    TouchableWithoutFeedback,
     View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../components/GlobalAlert';
 import LoadingScreen from '../../components/LoadingScreen';
 import SmoothModal from '../../components/SmoothModal';
+import { Badge } from '../../components/ui/badge';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
+import { Label } from '../../components/ui/label';
+import { Separator } from '../../components/ui/separator';
 import api, { clearAuthSession } from '../../helpers/api';
 import {
     formatRupiah,
     getFallbackStorageUrl,
     getStorageUrl,
 } from '../../helpers/formatters';
-import styles from '../../styles/adminRoom.styles';
+import { uiColors } from '../../lib/theme';
 
 const MAX_ROOM_IMAGES = 5;
 
 const STATUS_CONFIG = {
-    available: { bg: '#ecfdf5', text: '#10b981', label: 'TERSEDIA' },
-    occupied: { bg: '#fffbeb', text: '#f59e0b', label: 'TERISI' },
-    maintenance: { bg: '#fef2f2', text: '#ef4444', label: 'MAINTENANCE' },
+    available: { variant: 'softSuccess', label: 'TERSEDIA' },
+    occupied: { variant: 'softWarning', label: 'TERISI' },
+    maintenance: { variant: 'softDestructive', label: 'MAINTENANCE' },
 };
 
 const TYPE_LABELS = {
@@ -69,7 +74,7 @@ const getImageMimeType = (filename) => {
     return 'image/jpeg';
 };
 
-const RoomStorageImage = ({ path, style, onPress }) => {
+const RoomStorageImage = ({ path, className, onPress }) => {
     const primary = getStorageUrl(path);
     const fallback = getFallbackStorageUrl(path);
     const [uri, setUri] = useState(primary);
@@ -83,7 +88,7 @@ const RoomStorageImage = ({ path, style, onPress }) => {
     const img = (
         <Image
             source={{ uri }}
-            style={style}
+            className={className || 'h-full w-full'}
             resizeMode="cover"
             onError={() => {
                 if (fallback && uri !== fallback) {
@@ -95,7 +100,7 @@ const RoomStorageImage = ({ path, style, onPress }) => {
 
     if (onPress) {
         return (
-            <TouchableOpacity activeOpacity={0.85} onPress={() => onPress(uri)} style={{ width: '100%', height: '100%' }}>
+            <TouchableOpacity activeOpacity={0.85} onPress={() => onPress(uri)} className="h-full w-full">
                 {img}
             </TouchableOpacity>
         );
@@ -178,16 +183,18 @@ export default function RoomManagement() {
                 router.replace('/');
                 return;
             }
-            Alert.alert('Error', 'Gagal mengambil data kamar');
+            showAlert('Error', 'Gagal mengambil data kamar', 'error');
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
     }, [router]);
 
-    useEffect(() => {
-        fetchData();
-    }, [fetchData]);
+    useFocusEffect(
+        useCallback(() => {
+            fetchData();
+        }, [fetchData])
+    );
 
     const onRefresh = () => {
         setRefreshing(true);
@@ -491,89 +498,100 @@ export default function RoomManagement() {
         const tenantName = item.active_tenant?.name || item.active_tenant?.user?.name;
 
         return (
-            <TouchableOpacity style={styles.card} onPress={() => openDetail(item)} activeOpacity={0.8}>
-                <View style={styles.cardLeft}>
-                    <View style={styles.roomIcon}>
-                        <Ionicons name="bed" size={22} color="#1e3a8a" />
-                    </View>
-                    <View style={{ marginLeft: 14, flex: 1 }}>
-                        <Text style={styles.roomNumber}>Kamar {item.room_number}</Text>
-                        <Text style={styles.roomSub}>
-                            {TYPE_LABELS[item.type] || item.type} • {formatRupiah(item.price)}
-                        </Text>
-                        <Text style={[styles.tenantName, { color: tenantName ? '#4e73df' : '#94a3b8' }]}>
-                            {tenantName ? `Penghuni: ${tenantName}` : 'Belum Ada Penghuni'}
-                        </Text>
-                    </View>
-                </View>
-                <View style={[styles.badge, { backgroundColor: st.bg }]}>
-                    <Text style={[styles.badgeText, { color: st.text }]}>{st.label}</Text>
-                </View>
-            </TouchableOpacity>
+            <Card className="mb-3" asChild>
+                <TouchableOpacity onPress={() => openDetail(item)} activeOpacity={0.8}>
+                    <CardContent className="flex-row items-center justify-between p-4 pt-4">
+                        <View className="flex-1 flex-row items-center pr-3">
+                            <View className="h-12 w-12 items-center justify-center rounded-2xl bg-accent">
+                                <Ionicons name="bed" size={22} color={uiColors.navyRoyal} />
+                            </View>
+                            <View className="ml-3.5 flex-1">
+                                <Text className="text-base font-bold text-foreground">
+                                    Kamar {item.room_number}
+                                </Text>
+                                <Text className="mt-0.5 text-xs text-muted-foreground">
+                                    {TYPE_LABELS[item.type] || item.type} • {formatRupiah(item.price)}
+                                </Text>
+                                <Text
+                                    className={`mt-1 text-xs font-semibold ${
+                                        tenantName ? 'text-primary' : 'text-muted-foreground'
+                                    }`}
+                                >
+                                    {tenantName ? `Penghuni: ${tenantName}` : 'Belum Ada Penghuni'}
+                                </Text>
+                            </View>
+                        </View>
+                        <Badge variant={st.variant}>
+                            <Text>{st.label}</Text>
+                        </Badge>
+                    </CardContent>
+                </TouchableOpacity>
+            </Card>
         );
     };
-
-    const renderDetailRow = (label, value) => (
-        <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>{label}</Text>
-            <Text style={styles.detailValue}>{value || '-'}</Text>
-        </View>
-    );
 
     const detailImages = parseRoomImages(selectedRoom?.images);
     const detailFacilities = Array.isArray(selectedRoom?.facilities) ? selectedRoom.facilities : [];
 
     return (
-        <View style={styles.container}>
+        <View className="flex-1 bg-background">
             <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
-            {/* Header */}
             <LinearGradient
                 colors={['#0f172a', '#1e293b', '#1e3a8a']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.header, { paddingTop: insets.top + 16 }]}
+                style={{ paddingTop: insets.top + 16 }}
+                className="rounded-b-[28px] px-5 pb-5"
             >
-                <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                        <Ionicons name="chevron-back" size={24} color="white" />
+                <View className="mb-4 flex-row items-center justify-between">
+                    <TouchableOpacity
+                        onPress={() => router.back()}
+                        className="h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/15"
+                    >
+                        <Ionicons name="chevron-back" size={22} color="#ffffff" />
                     </TouchableOpacity>
-                    <View style={{ marginLeft: 10, flex: 1 }}>
-                        <Text style={styles.headerTitle}>Kelola Kamar</Text>
-                        <Text style={styles.headerSub}>Total: {rooms.length} Kamar Unit</Text>
+                    <View className="mx-3 flex-1">
+                        <Text className="text-lg font-bold text-white">Kelola Kamar</Text>
+                        <Text className="text-xs text-slate-300">Total: {rooms.length} Kamar Unit</Text>
                     </View>
-                    <TouchableOpacity onPress={openCreate} style={styles.addBtn} activeOpacity={0.85}>
+                    <TouchableOpacity
+                        onPress={openCreate}
+                        activeOpacity={0.85}
+                        className="flex-row items-center gap-1 rounded-xl bg-primary px-3.5 py-2"
+                    >
                         <Ionicons name="add" size={18} color="#ffffff" />
-                        <Text style={styles.addBtnText}>Tambah</Text>
+                        <Text className="text-xs font-bold text-white">Tambah</Text>
                     </TouchableOpacity>
                 </View>
 
-                {/* Filter Tabs */}
-                <View style={styles.filterRow}>
+                <View className="flex-row gap-2">
                     {[
                         { key: 'all', label: 'Semua' },
                         { key: 'available', label: 'Tersedia' },
                         { key: 'occupied', label: 'Terisi' },
                         { key: 'maintenance', label: 'Maintenance' },
-                    ].map((tab) => (
-                        <TouchableOpacity
-                            key={tab.key}
-                            style={[
-                                styles.filterTab,
-                                filterStatus === tab.key && styles.filterTabActive,
-                            ]}
-                            onPress={() => setFilterStatus(tab.key)}
-                        >
-                            <Text
-                                style={[
-                                    styles.filterTabText,
-                                    filterStatus === tab.key && styles.filterTabTextActive,
-                                ]}
+                    ].map((tab) => {
+                        const active = filterStatus === tab.key;
+                        return (
+                            <TouchableOpacity
+                                key={tab.key}
+                                className={`flex-1 items-center rounded-xl py-2 ${
+                                    active ? 'bg-white' : 'bg-white/15'
+                                }`}
+                                onPress={() => setFilterStatus(tab.key)}
                             >
-                                {tab.label}
-                            </Text>
-                        </TouchableOpacity>
-                    ))}
+                                <Text
+                                    className={`text-[11px] font-bold ${
+                                        active ? 'text-navy' : 'text-white'
+                                    }`}
+                                    numberOfLines={1}
+                                >
+                                    {tab.label}
+                                </Text>
+                            </TouchableOpacity>
+                        );
+                    })}
                 </View>
             </LinearGradient>
 
@@ -589,22 +607,23 @@ export default function RoomManagement() {
                     data={filteredRooms}
                     keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
                     renderItem={renderItem}
-                    contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
+                    contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
                     showsVerticalScrollIndicator={false}
                     refreshControl={
-                        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#2563eb']} />
+                        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[uiColors.primary]} />
                     }
                     ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <Ionicons name="bed-outline" size={56} color="#cbd5e1" />
-                            <Text style={styles.emptyTitle}>Kamar Tidak Ditemukan</Text>
-                            <Text style={styles.emptySubtitle}>Tidak ada kamar dengan status yang dipilih.</Text>
+                        <View className="flex-1 items-center justify-center py-16">
+                            <Ionicons name="bed-outline" size={56} color={uiColors.input} />
+                            <Text className="mt-3 text-lg font-bold text-foreground">Kamar Tidak Ditemukan</Text>
+                            <Text className="mt-1 text-center text-sm text-muted-foreground">
+                                Tidak ada kamar dengan status yang dipilih.
+                            </Text>
                         </View>
                     }
                 />
             )}
 
-            {/* DETAIL MODAL */}
             <SmoothModal
                 visible={detailVisible}
                 onClose={() => setDetailVisible(false)}
@@ -612,51 +631,38 @@ export default function RoomManagement() {
                 contentStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 16, maxHeight: '88%' }}
             >
                 <ScrollView showsVerticalScrollIndicator={false}>
-                    <View style={styles.detailHeader}>
-                        <View style={styles.roomIconBig}>
-                            <Ionicons name="business" size={28} color="#1e3a8a" />
+                    <View className="items-center py-3">
+                        <View className="mb-2.5 h-16 w-16 items-center justify-center rounded-2xl bg-accent">
+                            <Ionicons name="business" size={28} color={uiColors.navyRoyal} />
                         </View>
-                        <Text style={styles.detailTitle}>Kamar {selectedRoom?.room_number}</Text>
+                        <Text className="text-xl font-bold text-foreground">Kamar {selectedRoom?.room_number}</Text>
                         {selectedRoom?.status ? (
-                            <View
-                                style={[
-                                    styles.badge,
-                                    {
-                                        backgroundColor:
-                                            STATUS_CONFIG[selectedRoom.status]?.bg || '#ecfdf5',
-                                        paddingHorizontal: 14,
-                                        paddingVertical: 4,
-                                    },
-                                ]}
+                            <Badge
+                                variant={STATUS_CONFIG[selectedRoom.status]?.variant || 'softSuccess'}
+                                className="mt-2 px-3.5 py-1"
                             >
-                                <Text
-                                    style={{
-                                        fontWeight: 'bold',
-                                        fontSize: 12,
-                                        color: STATUS_CONFIG[selectedRoom.status]?.text || '#10b981',
-                                    }}
-                                >
+                                <Text>
                                     {STATUS_CONFIG[selectedRoom.status]?.label ||
                                         selectedRoom.status?.toUpperCase()}
                                 </Text>
-                            </View>
+                            </Badge>
                         ) : null}
                     </View>
 
-                    {/* Photo Gallery */}
                     {detailImages.length > 0 ? (
-                        <View style={{ marginBottom: 14 }}>
-                            <Text style={styles.sectionHeading}>Foto Kamar ({detailImages.length})</Text>
+                        <View className="mb-4">
+                            <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                                Foto Kamar ({detailImages.length})
+                            </Text>
                             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                                <View style={styles.detailGallery}>
+                                <View className="flex-row gap-2.5">
                                     {detailImages.map((imgPath, idx) => (
-                                        <View key={`${imgPath}-${idx}`} style={styles.detailThumbWrap}>
+                                        <View key={`${imgPath}-${idx}`} className="relative h-28 w-36 overflow-hidden rounded-2xl border border-border bg-secondary">
                                             <RoomStorageImage
                                                 path={imgPath}
-                                                style={styles.detailThumbImg}
                                                 onPress={(resolvedUri) => setZoomImageUri(resolvedUri)}
                                             />
-                                            <View pointerEvents="none" style={styles.detailThumbZoomBadge}>
+                                            <View pointerEvents="none" className="absolute bottom-2 right-2 rounded-md bg-slate-900/65 p-1">
                                                 <Ionicons name="expand" size={12} color="#ffffff" />
                                             </View>
                                         </View>
@@ -666,119 +672,115 @@ export default function RoomManagement() {
                         </View>
                     ) : null}
 
-                    <View style={styles.detailBody}>
-                        {renderDetailRow('Tipe Kamar', TYPE_LABELS[selectedRoom?.type] || selectedRoom?.type)}
-                        {renderDetailRow('Harga Sewa', formatRupiah(selectedRoom?.price))}
-                        {renderDetailRow('Kapasitas', selectedRoom?.capacity ? `${selectedRoom.capacity} Orang` : '-')}
-                        {renderDetailRow('Luas Kamar', selectedRoom?.size ? `${selectedRoom.size} m²` : '-')}
-                        {renderDetailRow('Penghuni Saat Ini', selectedRoom?.active_tenant?.name || selectedRoom?.active_tenant?.user?.name || 'Kosong')}
-                        {renderDetailRow('Deskripsi', selectedRoom?.description)}
+                    <View className="mb-4 rounded-2xl border border-border bg-secondary/40 p-4">
+                        <DetailRow label="Tipe Kamar" value={TYPE_LABELS[selectedRoom?.type] || selectedRoom?.type} />
+                        <DetailRow label="Harga Sewa" value={formatRupiah(selectedRoom?.price)} />
+                        <DetailRow label="Kapasitas" value={selectedRoom?.capacity ? `${selectedRoom.capacity} Orang` : '-'} />
+                        <DetailRow label="Luas Kamar" value={selectedRoom?.size ? `${selectedRoom.size} m²` : '-'} />
+                        <DetailRow label="Penghuni Saat Ini" value={selectedRoom?.active_tenant?.name || selectedRoom?.active_tenant?.user?.name || 'Kosong'} />
+                        <DetailRow label="Deskripsi" value={selectedRoom?.description} isLast />
                     </View>
 
-                    {/* Facilities */}
-                    <Text style={styles.sectionHeading}>Fasilitas Kamar</Text>
+                    <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        Fasilitas Kamar
+                    </Text>
                     {detailFacilities.length > 0 ? (
-                        <View style={styles.facilityChipGrid}>
+                        <View className="mb-4 flex-row flex-wrap gap-2">
                             {detailFacilities.map((fac) => (
-                                <View key={getFacilityKey(fac) || fac.name} style={styles.facilityReadonlyChip}>
-                                    <Ionicons name="checkmark-circle" size={15} color="#10b981" />
-                                    <Text style={styles.facilityReadonlyText}>{fac.name}</Text>
-                                </View>
+                                <Badge key={getFacilityKey(fac) || fac.name} variant="softSuccess" className="gap-1.5">
+                                    <Ionicons name="checkmark-circle" size={14} color={uiColors.success} />
+                                    <Text>{fac.name}</Text>
+                                </Badge>
                             ))}
                         </View>
                     ) : (
-                        <Text style={styles.emptyHint}>Belum ada fasilitas kamar yang dipilih.</Text>
+                        <Text className="mb-4 text-xs text-muted-foreground">
+                            Belum ada fasilitas kamar yang dipilih.
+                        </Text>
                     )}
 
-                    {/* Status Quick Switch */}
-                    <Text style={styles.statusSwitchLabel}>Ubah Status Kamar:</Text>
-                    <View style={styles.statusSwitchRow}>
+                    <Separator className="mb-3" />
+
+                    <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        Ubah Status Kamar:
+                    </Text>
+                    <View className="mb-4 flex-row gap-2">
                         {[
                             { key: 'available', label: 'Tersedia' },
                             { key: 'occupied', label: 'Terisi' },
                             { key: 'maintenance', label: 'Maintenance' },
-                        ].map((st) => (
-                            <TouchableOpacity
-                                key={st.key}
-                                style={[
-                                    styles.statusSwitchBtn,
-                                    selectedRoom?.status === st.key && styles.statusSwitchBtnActive,
-                                ]}
-                                onPress={() => handleStatusChange(selectedRoom, st.key)}
-                            >
-                                <Text
-                                    style={[
-                                        styles.statusSwitchText,
-                                        selectedRoom?.status === st.key && styles.statusSwitchTextActive,
-                                    ]}
+                        ].map((st) => {
+                            const active = selectedRoom?.status === st.key;
+                            return (
+                                <TouchableOpacity
+                                    key={st.key}
+                                    className={`flex-1 items-center rounded-xl border py-2.5 ${
+                                        active ? 'border-primary bg-primary' : 'border-border bg-secondary'
+                                    }`}
+                                    onPress={() => handleStatusChange(selectedRoom, st.key)}
                                 >
-                                    {st.label}
-                                </Text>
-                            </TouchableOpacity>
-                        ))}
+                                    <Text className={`text-xs font-bold ${active ? 'text-white' : 'text-secondary-foreground'}`}>
+                                        {st.label}
+                                    </Text>
+                                </TouchableOpacity>
+                            );
+                        })}
                     </View>
                 </ScrollView>
 
-                <View style={styles.detailActions}>
-                    <TouchableOpacity
-                        style={[styles.detailBtn, { backgroundColor: '#1e3a8a' }]}
-                        onPress={() => openEdit(selectedRoom)}
-                    >
-                        <Ionicons name="create-outline" size={18} color="white" />
-                        <Text style={styles.detailBtnText}>Edit</Text>
-                    </TouchableOpacity>
+                <View className="mt-2 flex-row gap-2">
+                    <Button variant="navy" className="flex-1 gap-1.5" onPress={() => openEdit(selectedRoom)}>
+                        <Ionicons name="create-outline" size={17} color="#ffffff" />
+                        <Text className="text-xs font-bold text-white">Edit</Text>
+                    </Button>
 
-                    <TouchableOpacity
-                        style={[styles.detailBtn, { backgroundColor: '#ef4444' }]}
-                        onPress={() => confirmDeleteRoom(selectedRoom)}
-                    >
-                        <Ionicons name="trash-outline" size={18} color="white" />
-                        <Text style={styles.detailBtnText}>Hapus</Text>
-                    </TouchableOpacity>
+                    <Button variant="destructive" className="flex-1 gap-1.5" onPress={() => confirmDeleteRoom(selectedRoom)}>
+                        <Ionicons name="trash-outline" size={17} color="#ffffff" />
+                        <Text className="text-xs font-bold text-white">Hapus</Text>
+                    </Button>
 
-                    <TouchableOpacity
-                        style={[styles.detailBtn, { backgroundColor: '#64748b' }]}
-                        onPress={() => setDetailVisible(false)}
-                    >
-                        <Ionicons name="close" size={18} color="white" />
-                        <Text style={styles.detailBtnText}>Tutup</Text>
-                    </TouchableOpacity>
+                    <Button variant="secondary" className="flex-1 gap-1" onPress={() => setDetailVisible(false)}>
+                        <Ionicons name="close" size={17} color={uiColors.secondaryForeground} />
+                        <Text className="text-xs font-bold text-secondary-foreground">Tutup</Text>
+                    </Button>
                 </View>
             </SmoothModal>
 
-            {/* CREATE / EDIT MODAL */}
             <Modal
                 visible={formModalVisible}
                 animationType="slide"
                 onRequestClose={() => !saving && setFormModalVisible(false)}
                 statusBarTranslucent
             >
-                <View style={[styles.modalFull, { paddingTop: insets.top }]}>
-                    <View style={styles.modalFullHeader}>
-                        <Text style={styles.modalFullTitle}>
+                <View style={{ paddingTop: insets.top }} className="flex-1 bg-background">
+                    <View className="flex-row items-center justify-between border-b border-border bg-card px-5 py-4">
+                        <Text className="text-lg font-bold text-foreground">
                             {editMode ? `Edit Kamar ${selectedRoom?.room_number}` : 'Tambah Kamar Baru'}
                         </Text>
                         <TouchableOpacity onPress={() => !saving && setFormModalVisible(false)}>
-                            <Ionicons name="close" size={26} color="#334155" />
+                            <Ionicons name="close" size={26} color={uiColors.secondaryForeground} />
                         </TouchableOpacity>
                     </View>
 
                     <ScrollView
-                        style={{ paddingHorizontal: 20 }}
+                        contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}
                         showsVerticalScrollIndicator={false}
                         keyboardShouldPersistTaps="handled"
                     >
-                        <Text style={styles.formLabel}>Nomor Kamar *</Text>
-                        <TextInput
-                            style={styles.formInput}
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Nomor Kamar *
+                        </Label>
+                        <Input
+                            className="mb-4"
                             placeholder="Contoh: A101"
-                            placeholderTextColor="#94a3b8"
                             value={form.room_number}
                             onChangeText={(v) => setForm({ ...form, room_number: v })}
                         />
 
-                        <Text style={styles.formLabel}>Status Kamar *</Text>
-                        <View style={styles.typeRow}>
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Status Kamar *
+                        </Label>
+                        <View className="mb-4 flex-row gap-2">
                             {[
                                 { key: 'available', label: 'Tersedia' },
                                 { key: 'occupied', label: 'Terisi' },
@@ -786,26 +788,22 @@ export default function RoomManagement() {
                             ].map((st) => (
                                 <TouchableOpacity
                                     key={st.key}
-                                    style={[
-                                        styles.typeChip,
-                                        form.status === st.key && styles.typeChipActive,
-                                    ]}
+                                    className={`flex-1 items-center rounded-xl border py-2.5 ${
+                                        form.status === st.key ? 'border-primary bg-primary' : 'border-border bg-card'
+                                    }`}
                                     onPress={() => setForm({ ...form, status: st.key })}
                                 >
-                                    <Text
-                                        style={[
-                                            styles.typeChipText,
-                                            form.status === st.key && styles.typeChipTextActive,
-                                        ]}
-                                    >
+                                    <Text className={`text-xs font-bold ${form.status === st.key ? 'text-white' : 'text-secondary-foreground'}`}>
                                         {st.label}
                                     </Text>
                                 </TouchableOpacity>
                             ))}
                         </View>
 
-                        <Text style={styles.formLabel}>Tipe Kamar *</Text>
-                        <View style={styles.typeRow}>
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Tipe Kamar *
+                        </Label>
+                        <View className="mb-4 flex-row gap-2">
                             {[
                                 { key: 'singleac', label: 'Single AC' },
                                 { key: 'singlenoac', label: 'Single Non-AC' },
@@ -813,29 +811,24 @@ export default function RoomManagement() {
                             ].map((t) => (
                                 <TouchableOpacity
                                     key={t.key}
-                                    style={[
-                                        styles.typeChip,
-                                        form.type === t.key && styles.typeChipActive,
-                                    ]}
+                                    className={`flex-1 items-center rounded-xl border py-2.5 ${
+                                        form.type === t.key ? 'border-primary bg-primary' : 'border-border bg-card'
+                                    }`}
                                     onPress={() => setForm({ ...form, type: t.key })}
                                 >
-                                    <Text
-                                        style={[
-                                            styles.typeChipText,
-                                            form.type === t.key && styles.typeChipTextActive,
-                                        ]}
-                                    >
+                                    <Text className={`text-xs font-bold ${form.type === t.key ? 'text-white' : 'text-secondary-foreground'}`}>
                                         {t.label}
                                     </Text>
                                 </TouchableOpacity>
                             ))}
                         </View>
 
-                        <Text style={styles.formLabel}>Harga Sewa Per Bulan (Rp) *</Text>
-                        <TextInput
-                            style={styles.formInput}
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Harga Sewa Per Bulan (Rp) *
+                        </Label>
+                        <Input
+                            className="mb-4"
                             placeholder="0"
-                            placeholderTextColor="#94a3b8"
                             keyboardType="numeric"
                             value={form.price ? parseInt(form.price, 10).toLocaleString('id-ID') : ''}
                             onChangeText={(v) => {
@@ -844,24 +837,24 @@ export default function RoomManagement() {
                             }}
                         />
 
-                        <View style={{ flexDirection: 'row', gap: 12 }}>
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.formLabel}>Kapasitas (Orang) *</Text>
-                                <TextInput
-                                    style={styles.formInput}
+                        <View className="mb-4 flex-row gap-3">
+                            <View className="flex-1">
+                                <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                    Kapasitas (Orang) *
+                                </Label>
+                                <Input
                                     placeholder="1"
-                                    placeholderTextColor="#94a3b8"
                                     keyboardType="numeric"
                                     value={form.capacity}
                                     onChangeText={(v) => setForm({ ...form, capacity: v.replace(/\D/g, '') })}
                                 />
                             </View>
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.formLabel}>Luas (m²)</Text>
-                                <TextInput
-                                    style={styles.formInput}
+                            <View className="flex-1">
+                                <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                    Luas (m²)
+                                </Label>
+                                <Input
                                     placeholder="12"
-                                    placeholderTextColor="#94a3b8"
                                     keyboardType="decimal-pad"
                                     value={form.size}
                                     onChangeText={(v) => setForm({ ...form, size: v })}
@@ -869,34 +862,29 @@ export default function RoomManagement() {
                             </View>
                         </View>
 
-                        {/* Facilities */}
-                        <Text style={styles.formLabel}>Fasilitas Kamar</Text>
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Fasilitas Kamar
+                        </Label>
                         {allFacilities.length > 0 ? (
-                            <View style={styles.facilityChipGrid}>
+                            <View className="mb-4 flex-row flex-wrap gap-2">
                                 {allFacilities.map((facility) => {
                                     const key = getFacilityKey(facility);
                                     const active = selectedFacilityIds.includes(key);
                                     return (
                                         <TouchableOpacity
                                             key={key}
-                                            style={[
-                                                styles.facilityOption,
-                                                active && styles.facilityOptionActive,
-                                            ]}
+                                            className={`flex-row items-center gap-1.5 rounded-xl border px-3 py-2 ${
+                                                active ? 'border-primary bg-accent' : 'border-border bg-card'
+                                            }`}
                                             onPress={() => toggleFacility(key)}
                                             activeOpacity={0.75}
                                         >
                                             <Ionicons
                                                 name={active ? 'checkbox' : 'square-outline'}
                                                 size={18}
-                                                color={active ? '#2563eb' : '#94a3b8'}
+                                                color={active ? uiColors.primary : uiColors.subtleForeground}
                                             />
-                                            <Text
-                                                style={[
-                                                    styles.facilityOptionText,
-                                                    active && styles.facilityOptionTextActive,
-                                                ]}
-                                            >
+                                            <Text className={`text-xs font-semibold ${active ? 'text-primary' : 'text-secondary-foreground'}`}>
                                                 {facility.name}
                                             </Text>
                                         </TouchableOpacity>
@@ -904,39 +892,39 @@ export default function RoomManagement() {
                                 })}
                             </View>
                         ) : (
-                            <Text style={styles.emptyHint}>Tidak ada master fasilitas kamar tersedia.</Text>
+                            <Text className="mb-4 text-xs text-muted-foreground">
+                                Tidak ada master fasilitas kamar tersedia.
+                            </Text>
                         )}
 
-                        <Text style={styles.formLabel}>Deskripsi</Text>
-                        <TextInput
-                            style={[styles.formInput, { height: 84, textAlignVertical: 'top' }]}
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Deskripsi
+                        </Label>
+                        <Input
+                            className="mb-4 h-24 py-3"
                             multiline
+                            textAlignVertical="top"
                             placeholder="Deskripsi singkat kamar..."
-                            placeholderTextColor="#94a3b8"
                             value={form.description}
                             onChangeText={(v) => setForm({ ...form, description: v })}
                         />
 
-                        {/* Existing Images (Edit mode) */}
                         {editMode && keepImages.length > 0 ? (
-                            <View>
-                                <View style={styles.photoHeaderRow}>
-                                    <Text style={[styles.formLabel, { marginTop: 0, marginBottom: 0 }]}>
+                            <View className="mb-4">
+                                <View className="mb-2 flex-row items-center justify-between">
+                                    <Text className="text-xs font-bold uppercase tracking-wider text-secondary-foreground">
                                         Foto Kamar Saat Ini
                                     </Text>
-                                    <Text style={styles.photoCountBadge}>
-                                        {keepImages.length} tersimpan
-                                    </Text>
+                                    <Badge variant="muted">
+                                        <Text>{keepImages.length} tersimpan</Text>
+                                    </Badge>
                                 </View>
-                                <View style={styles.photoGrid}>
+                                <View className="flex-row flex-wrap gap-2.5">
                                     {keepImages.map((imgPath, idx) => (
-                                        <View key={`${imgPath}-${idx}`} style={styles.photoCard}>
-                                            <RoomStorageImage
-                                                path={imgPath}
-                                                style={styles.photoImg}
-                                            />
+                                        <View key={`${imgPath}-${idx}`} className="relative h-24 w-24 overflow-hidden rounded-2xl border border-border">
+                                            <RoomStorageImage path={imgPath} />
                                             <TouchableOpacity
-                                                style={styles.photoRemoveBtn}
+                                                className="absolute right-1.5 top-1.5 h-6 w-6 items-center justify-center rounded-full bg-destructive"
                                                 onPress={() => removeKeepImage(idx)}
                                             >
                                                 <Ionicons name="close" size={14} color="#ffffff" />
@@ -947,30 +935,25 @@ export default function RoomManagement() {
                             </View>
                         ) : null}
 
-                        {/* Upload New Images */}
-                        <View style={styles.photoHeaderRow}>
-                            <Text style={[styles.formLabel, { marginTop: 0, marginBottom: 0 }]}>
+                        <View className="mb-2 flex-row items-center justify-between">
+                            <Text className="text-xs font-bold uppercase tracking-wider text-secondary-foreground">
                                 {editMode ? 'Upload Foto Baru (Opsional)' : 'Foto Kamar (Opsional)'}
                             </Text>
-                            <Text style={styles.photoCountBadge}>
-                                {totalImagesCount}/{MAX_ROOM_IMAGES} foto
-                            </Text>
+                            <Badge variant="softPrimary">
+                                <Text>{totalImagesCount}/{MAX_ROOM_IMAGES} foto</Text>
+                            </Badge>
                         </View>
 
                         {newImages.length > 0 ? (
-                            <View style={styles.photoGrid}>
+                            <View className="mb-3 flex-row flex-wrap gap-2.5">
                                 {newImages.map((item, idx) => (
-                                    <View key={`${item.uri}-${idx}`} style={styles.photoCard}>
-                                        <Image
-                                            source={{ uri: item.uri }}
-                                            style={styles.photoImg}
-                                            resizeMode="cover"
-                                        />
-                                        <View style={styles.photoNewTag}>
-                                            <Text style={styles.photoNewTagText}>Baru</Text>
+                                    <View key={`${item.uri}-${idx}`} className="relative h-24 w-24 overflow-hidden rounded-2xl border border-border">
+                                        <Image source={{ uri: item.uri }} className="h-full w-full" resizeMode="cover" />
+                                        <View className="absolute bottom-1 left-1 rounded bg-primary px-1.5 py-0.5">
+                                            <Text className="text-[9px] font-bold text-white">Baru</Text>
                                         </View>
                                         <TouchableOpacity
-                                            style={styles.photoRemoveBtn}
+                                            className="absolute right-1.5 top-1.5 h-6 w-6 items-center justify-center rounded-full bg-destructive"
                                             onPress={() => removeNewImage(idx)}
                                         >
                                             <Ionicons name="close" size={14} color="#ffffff" />
@@ -981,75 +964,52 @@ export default function RoomManagement() {
                         ) : null}
 
                         {remainingImageSlots > 0 ? (
-                            <View style={styles.uploadActionsRow}>
+                            <View className="mb-4 flex-row gap-2.5">
                                 <TouchableOpacity
-                                    style={styles.uploadActionBtn}
+                                    className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-dashed border-primary/50 bg-accent py-3"
                                     onPress={pickRoomImages}
                                     activeOpacity={0.8}
                                 >
-                                    <Ionicons name="images-outline" size={20} color="#1e3a8a" />
-                                    <Text style={styles.uploadActionText}>Pilih Galeri</Text>
+                                    <Ionicons name="images-outline" size={20} color={uiColors.navyRoyal} />
+                                    <Text className="text-xs font-bold text-navy-royal">Pilih Galeri</Text>
                                 </TouchableOpacity>
 
                                 <TouchableOpacity
-                                    style={styles.uploadActionBtn}
+                                    className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-dashed border-primary/50 bg-accent py-3"
                                     onPress={takeRoomPhoto}
                                     activeOpacity={0.8}
                                 >
-                                    <Ionicons name="camera-outline" size={20} color="#1e3a8a" />
-                                    <Text style={styles.uploadActionText}>Ambil Kamera</Text>
+                                    <Ionicons name="camera-outline" size={20} color={uiColors.navyRoyal} />
+                                    <Text className="text-xs font-bold text-navy-royal">Ambil Kamera</Text>
                                 </TouchableOpacity>
                             </View>
                         ) : (
-                            <Text style={[styles.emptyHint, { marginTop: 6 }]}>
+                            <Text className="mb-4 mt-1 text-xs text-muted-foreground">
                                 Batas maksimal {MAX_ROOM_IMAGES} foto tercapai. Hapus salah satu foto untuk mengganti.
                             </Text>
                         )}
 
                         {formError ? (
-                            <View
-                                style={{
-                                    marginTop: 16,
-                                    padding: 12,
-                                    borderRadius: 12,
-                                    backgroundColor: '#fef2f2',
-                                    borderWidth: 1,
-                                    borderColor: '#fecaca',
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: 8,
-                                }}
-                            >
-                                <Ionicons name="alert-circle" size={18} color="#ef4444" />
-                                <Text style={{ color: '#b91c1c', fontSize: 13, flex: 1, fontWeight: '600' }}>
-                                    {formError}
-                                </Text>
+                            <View className="mb-4 flex-row items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3">
+                                <Ionicons name="alert-circle" size={18} color={uiColors.destructive} />
+                                <Text className="flex-1 text-xs font-semibold text-red-700">{formError}</Text>
                             </View>
                         ) : null}
 
-                        <TouchableOpacity
-                            style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
-                            onPress={handleSave}
-                            disabled={saving}
-                        >
-                            {saving ? (
-                                <ActivityIndicator size="small" color="#ffffff" />
-                            ) : null}
-                            <Text style={styles.saveBtnText}>
+                        <Button variant="navy" className="h-14 gap-2 rounded-2xl" onPress={handleSave} disabled={saving}>
+                            {saving ? <ActivityIndicator size="small" color="#ffffff" /> : null}
+                            <Text className="text-sm font-bold text-white">
                                 {saving
                                     ? 'MENYIMPAN...'
                                     : editMode
                                       ? 'SIMPAN PERUBAHAN'
                                       : 'SIMPAN KAMAR'}
                             </Text>
-                        </TouchableOpacity>
-
-                        <View style={{ height: insets.bottom + 40 }} />
+                        </Button>
                     </ScrollView>
                 </View>
             </Modal>
 
-            {/* ZOOM IMAGE PREVIEW MODAL */}
             <Modal
                 visible={Boolean(zoomImageUri)}
                 transparent
@@ -1057,19 +1017,19 @@ export default function RoomManagement() {
                 onRequestClose={() => setZoomImageUri(null)}
                 statusBarTranslucent
             >
-                <View style={styles.zoomOverlay}>
+                <View className="flex-1 items-center justify-center bg-black/95 p-4">
+                    <TouchableWithoutFeedback onPress={() => setZoomImageUri(null)}>
+                        <View className="absolute inset-0" />
+                    </TouchableWithoutFeedback>
                     <TouchableOpacity
-                        style={[styles.zoomCloseBtn, { top: insets.top + 16 }]}
+                        style={{ top: insets.top + 16 }}
+                        className="absolute right-5 z-10 rounded-full bg-white/15 p-2"
                         onPress={() => setZoomImageUri(null)}
                     >
                         <Ionicons name="close" size={26} color="#ffffff" />
                     </TouchableOpacity>
                     {zoomImageUri ? (
-                        <Image
-                            source={{ uri: zoomImageUri }}
-                            style={styles.zoomFullImage}
-                            resizeMode="contain"
-                        />
+                        <Image source={{ uri: zoomImageUri }} className="h-[80%] w-full" resizeMode="contain" />
                     ) : null}
                 </View>
             </Modal>
@@ -1088,3 +1048,10 @@ export default function RoomManagement() {
         </View>
     );
 }
+
+const DetailRow = ({ label, value, isLast = false }) => (
+    <View className={`flex-row items-start justify-between gap-4 ${isLast ? '' : 'mb-2.5'}`}>
+        <Text className="text-xs font-medium text-muted-foreground">{label}</Text>
+        <Text className="flex-1 text-right text-xs font-semibold text-foreground">{value || '-'}</Text>
+    </View>
+);

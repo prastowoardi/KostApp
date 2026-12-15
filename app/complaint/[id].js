@@ -1,23 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
     Image,
     Modal,
     ScrollView,
     StatusBar,
-    StyleSheet,
     Text,
     TouchableOpacity,
     TouchableWithoutFeedback,
     View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import LoadingScreen from '../../components/LoadingScreen';
+import ScreenHeader from '../../components/ScreenHeader';
+import { Badge } from '../../components/ui/badge';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent } from '../../components/ui/card';
+import { Separator } from '../../components/ui/separator';
 import api, { clearAuthSession } from '../../helpers/api';
-import { formatDate, getStorageUrl, getFallbackStorageUrl } from '../../helpers/formatters';
-import styles from '../../styles/complaintDetail.styles';
+import { formatDate, getFallbackStorageUrl, getStorageUrl } from '../../helpers/formatters';
+import { uiColors } from '../../lib/theme';
 
 export default function ComplaintDetailScreen() {
     const insets = useSafeAreaInsets();
@@ -48,156 +51,140 @@ export default function ComplaintDetailScreen() {
         fetchDetail();
     }, [fetchDetail]);
 
-    const getStatusStyle = (status) => {
+    const getStatusConfig = (status) => {
         switch (status?.toLowerCase()) {
             case 'open':
-                return { label: 'Terkirim (Menunggu)', color: '#2563eb', bg: '#eff6ff' };
+                return { label: 'Terkirim (Menunggu)', variant: 'softPrimary' };
             case 'in_progress':
-                return { label: 'Sedang Ditangani', color: '#d97706', bg: '#fffbeb' };
+                return { label: 'Sedang Ditangani', variant: 'softWarning' };
             case 'resolved':
-                return { label: 'Selesai', color: '#059669', bg: '#ecfdf5' };
+                return { label: 'Selesai', variant: 'softSuccess' };
             case 'closed':
-                return { label: 'Ditutup', color: '#64748b', bg: '#f1f5f9' };
+                return { label: 'Ditutup', variant: 'muted' };
             default:
-                return { label: status || 'Diproses', color: '#2563eb', bg: '#eff6ff' };
+                return { label: status || 'Diproses', variant: 'softPrimary' };
         }
     };
 
     if (loading) {
-        return (
-            <View style={styles.center}>
-                <ActivityIndicator size="large" color="#1e3a8a" />
-                <Text style={styles.loadingText}>Memuat detail laporan...</Text>
-            </View>
-        );
+        return <LoadingScreen title="Detail Keluhan" message="Memuat detail laporan..." icon="chatbubble-ellipses-outline" />;
     }
 
     if (!complaint) {
         return (
-            <View style={styles.center}>
-                <Ionicons name="alert-circle-outline" size={56} color="#cbd5e1" />
-                <Text style={styles.emptyTitle}>Laporan Tidak Ditemukan</Text>
-                <TouchableOpacity onPress={() => router.back()} style={styles.retryBtn}>
-                    <Text style={styles.retryBtnText}>Kembali</Text>
-                </TouchableOpacity>
+            <View className="flex-1 items-center justify-center bg-background p-6">
+                <Ionicons name="alert-circle-outline" size={56} color={uiColors.input} />
+                <Text className="mt-3 text-lg font-bold text-foreground">Laporan Tidak Ditemukan</Text>
+                <Button className="mt-5 px-6" onPress={() => router.back()}>
+                    <Text className="font-bold text-white">Kembali</Text>
+                </Button>
             </View>
         );
     }
 
-    const statusStyle = getStatusStyle(complaint.status);
+    const statusConfig = getStatusConfig(complaint.status);
 
     return (
-        <View style={styles.container}>
+        <View className="flex-1 bg-background">
             <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
-            {/* Modal Image Zoom */}
             <Modal
                 visible={modalVisible}
-                transparent={true}
+                transparent
                 animationType="fade"
                 onRequestClose={() => setModalVisible(false)}
                 statusBarTranslucent
             >
-                <View style={styles.modalBg}>
+                <View className="flex-1 items-center justify-center bg-black/95 p-4">
                     <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
-                        <View style={StyleSheet.absoluteFillObject} />
+                        <View className="absolute inset-0" />
                     </TouchableWithoutFeedback>
                     <TouchableOpacity
-                        style={[styles.closeBtn, { top: insets.top + 16 }]}
+                        style={{ top: insets.top + 16 }}
+                        className="absolute right-5 z-10"
                         onPress={() => setModalVisible(false)}
                         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="close-circle" size={40} color="white" />
+                        <Ionicons name="close-circle" size={40} color="#ffffff" />
                     </TouchableOpacity>
                     {selectedImg ? (
-                        <Image source={{ uri: selectedImg }} style={styles.fullImg} resizeMode="contain" />
+                        <Image source={{ uri: selectedImg }} className="h-[80%] w-full" resizeMode="contain" />
                     ) : null}
                 </View>
             </Modal>
 
-            {/* Header */}
-            <LinearGradient
-                colors={['#0f172a', '#1e293b', '#1e3a8a']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.header, { paddingTop: insets.top + 16 }]}
-            >
-                <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                        <Ionicons name="chevron-back" size={24} color="white" />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Detail Laporan Keluhan</Text>
-                    <View style={{ width: 40 }} />
-                </View>
-            </LinearGradient>
+            <ScreenHeader title="Detail Laporan Keluhan" />
 
             <ScrollView
-                contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
+                contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 30 }}
                 showsVerticalScrollIndicator={false}
             >
-                <View style={styles.mainCard}>
-                    {/* Status & Category */}
-                    <View style={styles.statusRow}>
-                        <View style={styles.categoryPill}>
-                            <Text style={styles.categoryBadge}>
-                                {complaint.category ? complaint.category.toUpperCase() : 'UMUM'}
-                            </Text>
+                <Card className="mx-auto w-full max-w-[680px]">
+                    <CardContent className="p-5 pt-5">
+                        <View className="mb-3 flex-row items-center justify-between gap-2">
+                            <Badge variant="softPrimary">
+                                <Text>{complaint.category ? complaint.category.toUpperCase() : 'UMUM'}</Text>
+                            </Badge>
+                            <Badge variant={statusConfig.variant}>
+                                <Text>{statusConfig.label}</Text>
+                            </Badge>
                         </View>
-                        <View style={[styles.statusBadge, { backgroundColor: statusStyle.bg }]}>
-                            <Text style={[styles.statusText, { color: statusStyle.color }]}>
-                                {statusStyle.label}
-                            </Text>
+
+                        <Text className="text-xl font-bold text-foreground">{complaint.title}</Text>
+
+                        <View className="mt-2 flex-row items-center gap-1.5">
+                            <Ionicons name="time-outline" size={15} color={uiColors.subtleForeground} />
+                            <Text className="text-xs text-muted-foreground">{formatDate(complaint.created_at, true)}</Text>
                         </View>
-                    </View>
 
-                    <Text style={styles.title}>{complaint.title}</Text>
+                        <Separator className="my-4" />
 
-                    <View style={styles.infoRow}>
-                        <Ionicons name="time-outline" size={15} color="#94a3b8" />
-                        <Text style={styles.dateText}>{formatDate(complaint.created_at, true)}</Text>
-                    </View>
+                        <Text className="mb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            Rincian Keluhan
+                        </Text>
+                        <Text className="text-[15px] leading-6 text-secondary-foreground">
+                            {complaint.description}
+                        </Text>
 
-                    <View style={styles.divider} />
-
-                    <Text style={styles.label}>Rincian Keluhan</Text>
-                    <Text style={styles.description}>{complaint.description}</Text>
-
-                    {/* Admin Response Box */}
-                    {complaint.response ? (
-                        <View style={styles.responseBox}>
-                            <View style={styles.responseHeader}>
-                                <Ionicons name="chatbubble-ellipses" size={18} color="#10b981" />
-                                <Text style={styles.responseTitle}>Tanggapan Pengelola Kost:</Text>
+                        {complaint.response ? (
+                            <View className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                                <View className="mb-1.5 flex-row items-center gap-2">
+                                    <Ionicons name="chatbubble-ellipses" size={18} color={uiColors.success} />
+                                    <Text className="text-sm font-bold text-emerald-800">
+                                        Tanggapan Pengelola Kost:
+                                    </Text>
+                                </View>
+                                <Text className="text-sm leading-5 text-emerald-900">{complaint.response}</Text>
                             </View>
-                            <Text style={styles.responseText}>{complaint.response}</Text>
+                        ) : null}
+
+                        <Separator className="my-4" />
+
+                        <Text className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            Foto Bukti Lampiran
+                        </Text>
+                        <View className="flex-row flex-wrap gap-3">
+                            {complaint.images && complaint.images.length > 0 ? (
+                                complaint.images.map((img, index) => (
+                                    <ComplaintTenantThumb
+                                        key={index}
+                                        img={img}
+                                        onZoom={(uri) => {
+                                            setSelectedImg(uri);
+                                            setModalVisible(true);
+                                        }}
+                                    />
+                                ))
+                            ) : (
+                                <View className="w-full items-center justify-center rounded-2xl border border-dashed border-border bg-secondary/50 py-8">
+                                    <Ionicons name="image-outline" size={28} color={uiColors.input} />
+                                    <Text className="mt-1.5 text-xs text-muted-foreground">Tidak ada foto lampiran</Text>
+                                </View>
+                            )}
                         </View>
-                    ) : null}
-
-                    <View style={styles.divider} />
-
-                    {/* Lampiran Foto */}
-                    <Text style={styles.label}>Foto Bukti Lampiran</Text>
-                    <View style={styles.imageGrid}>
-                        {complaint.images && complaint.images.length > 0 ? (
-                            complaint.images.map((img, index) => (
-                                <ComplaintTenantThumb
-                                    key={index}
-                                    img={img}
-                                    onZoom={(uri) => {
-                                        setSelectedImg(uri);
-                                        setModalVisible(true);
-                                    }}
-                                />
-                            ))
-                        ) : (
-                            <View style={styles.noImage}>
-                                <Ionicons name="image-outline" size={28} color="#cbd5e1" />
-                                <Text style={styles.noImageText}>Tidak ada foto lampiran</Text>
-                            </View>
-                        )}
-                    </View>
-                </View>
+                    </CardContent>
+                </Card>
             </ScrollView>
         </View>
     );
@@ -213,13 +200,13 @@ const ComplaintTenantThumb = ({ img, onZoom }) => {
 
     return (
         <TouchableOpacity
-            style={styles.imageWrapper}
+            className="relative h-28 w-28 overflow-hidden rounded-xl border border-border bg-secondary"
             onPress={() => onZoom(uri)}
             activeOpacity={0.8}
         >
             <Image
                 source={{ uri }}
-                style={styles.img}
+                className="h-full w-full"
                 resizeMode="cover"
                 onError={() => {
                     if (fallback && uri !== fallback) {
@@ -227,7 +214,7 @@ const ComplaintTenantThumb = ({ img, onZoom }) => {
                     }
                 }}
             />
-            <View style={styles.zoomBadge}>
+            <View className="absolute bottom-1.5 right-1.5 rounded-md bg-slate-900/60 p-1">
                 <Ionicons name="expand" size={14} color="#ffffff" />
             </View>
         </TouchableOpacity>

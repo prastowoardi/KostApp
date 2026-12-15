@@ -1,21 +1,25 @@
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
-    ActivityIndicator,
     FlatList,
     RefreshControl,
     StatusBar,
     Text,
     TouchableOpacity,
     View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import GlobalAlert from "../../components/GlobalAlert";
-import api, { clearAuthSession } from "../../helpers/api";
-import { formatDate } from "../../helpers/formatters";
-import styles from "../../styles/tenantComplaintHistory.styles";
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import GlobalAlert from '../../components/GlobalAlert';
+import LoadingScreen from '../../components/LoadingScreen';
+import ScreenHeader from '../../components/ScreenHeader';
+import { Badge } from '../../components/ui/badge';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent } from '../../components/ui/card';
+import { Separator } from '../../components/ui/separator';
+import api, { clearAuthSession } from '../../helpers/api';
+import { formatDate } from '../../helpers/formatters';
+import { uiColors } from '../../lib/theme';
 
 export default function ComplaintHistoryScreen() {
   const insets = useSafeAreaInsets();
@@ -29,15 +33,15 @@ export default function ComplaintHistoryScreen() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace("/tenant/dashboard");
+      router.replace('/tenant/dashboard');
     }
   };
 
   const [alertConfig, setAlertConfig] = useState({
     visible: false,
-    title: "",
-    message: "",
-    type: "error",
+    title: '',
+    message: '',
+    type: 'error',
     onClose: () => setAlertConfig((prev) => ({ ...prev, visible: false })),
   });
 
@@ -48,16 +52,16 @@ export default function ComplaintHistoryScreen() {
     } catch (e) {
       if (e.response?.status === 401) {
         await clearAuthSession();
-        router.replace("/");
+        router.replace('/');
         return;
       }
       setAlertConfig({
         visible: true,
-        title: "Gagal Memuat",
+        title: 'Gagal Memuat',
         message:
           e.response?.data?.message ||
-          "Tidak dapat mengambil riwayat komplain.",
-        type: "error",
+          'Tidak dapat mengambil riwayat komplain.',
+        type: 'error',
         onClose: () => setAlertConfig((prev) => ({ ...prev, visible: false })),
       });
     } finally {
@@ -66,137 +70,123 @@ export default function ComplaintHistoryScreen() {
     }
   }, [router]);
 
-  useEffect(() => {
-    fetchComplaints();
-  }, [fetchComplaints]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchComplaints();
+    }, [fetchComplaints])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
     fetchComplaints();
   };
 
-  const getStatusStyle = (status) => {
+  const getStatusConfig = (status) => {
     switch (status?.toLowerCase()) {
-      case "open":
-        return { label: "Menunggu", color: "#2563eb", bg: "#eff6ff" };
-      case "in_progress":
-        return { label: "Diproses", color: "#d97706", bg: "#fffbeb" };
-      case "resolved":
-        return { label: "Selesai", color: "#059669", bg: "#ecfdf5" };
-      case "closed":
-        return { label: "Ditutup", color: "#64748b", bg: "#f1f5f9" };
+      case 'open':
+        return { label: 'Menunggu', variant: 'softPrimary' };
+      case 'in_progress':
+        return { label: 'Diproses', variant: 'softWarning' };
+      case 'resolved':
+        return { label: 'Selesai', variant: 'softSuccess' };
+      case 'closed':
+        return { label: 'Ditutup', variant: 'muted' };
       default:
-        return { label: status || "Baru", color: "#2563eb", bg: "#eff6ff" };
+        return { label: status || 'Baru', variant: 'softPrimary' };
     }
   };
 
   const renderItem = ({ item }) => {
-    const statusStyle = getStatusStyle(item.status);
+    const statusConfig = getStatusConfig(item.status);
     const targetId = item.uuid || item.id;
 
     return (
-      <TouchableOpacity
-        style={styles.card}
-        onPress={() => router.push(`/complaint/${targetId}`)}
-        activeOpacity={0.8}
-      >
-        <View style={styles.cardHeader}>
-          <View style={styles.categoryPill}>
-            <Text style={styles.categoryText}>
-              {item.category ? item.category.toUpperCase() : "UMUM"}
+      <Card className="mb-3.5" asChild>
+        <TouchableOpacity
+          onPress={() => router.push(`/complaint/${targetId}`)}
+          activeOpacity={0.8}
+        >
+          <CardContent className="p-4 pt-4">
+            <View className="mb-2.5 flex-row items-center justify-between gap-2">
+              <Badge variant="softPrimary">
+                <Text>{item.category ? item.category.toUpperCase() : 'UMUM'}</Text>
+              </Badge>
+              <Badge variant={statusConfig.variant}>
+                <Text>{statusConfig.label}</Text>
+              </Badge>
+            </View>
+
+            <Text className="text-base font-bold text-foreground" numberOfLines={2}>
+              {item.title}
             </Text>
-          </View>
-          <View
-            style={[styles.statusBadge, { backgroundColor: statusStyle.bg }]}
-          >
-            <Text style={[styles.statusText, { color: statusStyle.color }]}>
-              {statusStyle.label}
+            <Text className="mt-1 text-sm leading-5 text-muted-foreground" numberOfLines={2}>
+              {item.description}
             </Text>
-          </View>
-        </View>
 
-        <Text style={styles.cardTitle} numberOfLines={2}>
-          {item.title}
-        </Text>
-        <Text style={styles.cardDesc} numberOfLines={2}>
-          {item.description}
-        </Text>
+            <Separator className="my-3" />
 
-        <View style={styles.divider} />
-
-        <View style={styles.cardFooter}>
-          <View style={styles.dateRow}>
-            <Ionicons name="time-outline" size={14} color="#94a3b8" />
-            <Text style={styles.dateText}>{formatDate(item.created_at, true)}</Text>
-          </View>
-          <View style={styles.detailLink}>
-            <Text style={styles.detailLinkText}>Lihat Detail</Text>
-            <Ionicons name="chevron-forward" size={14} color="#4e73df" />
-          </View>
-        </View>
-      </TouchableOpacity>
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center gap-1.5">
+                <Ionicons name="time-outline" size={14} color={uiColors.subtleForeground} />
+                <Text className="text-xs text-muted-foreground">{formatDate(item.created_at, true)}</Text>
+              </View>
+              <View className="flex-row items-center gap-0.5">
+                <Text className="text-xs font-bold text-primary">Lihat Detail</Text>
+                <Ionicons name="chevron-forward" size={14} color={uiColors.primary} />
+              </View>
+            </View>
+          </CardContent>
+        </TouchableOpacity>
+      </Card>
     );
   };
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-background">
       <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
-      {/* Header */}
-      <LinearGradient
-        colors={["#0f172a", "#1e293b", "#1e3a8a"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.header, { paddingTop: insets.top + 16 }]}
-      >
-        <View style={styles.headerTop}>
-          <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={24} color="white" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Riwayat Komplain</Text>
+      <ScreenHeader
+        title="Riwayat Komplain"
+        onBack={handleBack}
+        right={
           <TouchableOpacity
-            onPress={() => router.push("/tenant/report")}
-            style={styles.addBtn}
+            onPress={() => router.push('/tenant/report')}
+            activeOpacity={0.75}
+            className="h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/15"
           >
-            <Ionicons name="add" size={20} color="white" />
+            <Ionicons name="add" size={22} color="#ffffff" />
           </TouchableOpacity>
-        </View>
-      </LinearGradient>
+        }
+      />
 
       {loading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#1e3a8a" />
-          <Text style={styles.loadingText}>Memuat riwayat keluhan...</Text>
-        </View>
+        <LoadingScreen title="Riwayat Komplain" message="Memuat riwayat keluhan..." icon="chatbubbles-outline" />
       ) : (
         <FlatList
           data={complaints}
           keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
           renderItem={renderItem}
-          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={["#2563eb"]}
-              tintColor="#2563eb"
+              colors={[uiColors.primary]}
+              tintColor={uiColors.primary}
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="chatbubbles-outline" size={56} color="#cbd5e1" />
-              <Text style={styles.emptyTitle}>Belum Ada Laporan</Text>
-              <Text style={styles.emptySubtitle}>
+            <View className="flex-1 items-center justify-center py-16">
+              <Ionicons name="chatbubbles-outline" size={56} color={uiColors.input} />
+              <Text className="mt-3 text-lg font-bold text-foreground">Belum Ada Laporan</Text>
+              <Text className="mt-1.5 max-w-[280px] text-center text-sm leading-5 text-muted-foreground">
                 Semua keluhan fasilitas atau kamar yang Anda laporkan akan tersimpan di sini.
               </Text>
-              <TouchableOpacity
-                style={styles.createBtn}
-                onPress={() => router.push("/tenant/report")}
-              >
-                <Ionicons name="add-circle-outline" size={18} color="white" />
-                <Text style={styles.createBtnText}>Buat Laporan Baru</Text>
-              </TouchableOpacity>
+              <Button className="mt-5 gap-2 px-6" onPress={() => router.push('/tenant/report')}>
+                <Ionicons name="add-circle-outline" size={18} color="#ffffff" />
+                <Text className="font-bold text-white">Buat Laporan Baru</Text>
+              </Button>
             </View>
           }
         />

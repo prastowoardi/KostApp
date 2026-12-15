@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
@@ -9,7 +8,6 @@ import {
     Modal,
     RefreshControl,
     StatusBar,
-    StyleSheet,
     Text,
     TouchableOpacity,
     TouchableWithoutFeedback,
@@ -18,9 +16,19 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../components/GlobalAlert';
 import LoadingScreen from '../../components/LoadingScreen';
+import ScreenHeader from '../../components/ScreenHeader';
+import { Badge } from '../../components/ui/badge';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent } from '../../components/ui/card';
+import { Separator } from '../../components/ui/separator';
 import api, { clearAuthSession } from '../../helpers/api';
-import { formatRupiah, formatDate, getStorageUrl, getFallbackStorageUrl } from '../../helpers/formatters';
-import styles from '../../styles/adminVerify.styles';
+import {
+    formatDate,
+    formatRupiah,
+    getFallbackStorageUrl,
+    getStorageUrl,
+} from '../../helpers/formatters';
+import { uiColors } from '../../lib/theme';
 
 export default function VerifyPayment() {
     const insets = useSafeAreaInsets();
@@ -69,12 +77,13 @@ export default function VerifyPayment() {
         }
     }, [router]);
 
-    useEffect(() => {
-        fetchPendingPayments();
-    }, [fetchPendingPayments]);
+    useFocusEffect(
+        useCallback(() => {
+            fetchPendingPayments();
+        }, [fetchPendingPayments])
+    );
 
     const handleAction = async (item, actionType) => {
-        // Backend accepts 'approved' or 'rejected'
         const apiStatus = actionType === 'approve' ? 'approved' : 'rejected';
         const targetId = item.uuid || item.id;
         const tenantName = item.tenant?.user?.name || item.tenant?.name || 'Penghuni';
@@ -115,100 +124,96 @@ export default function VerifyPayment() {
         const isProcessing = processingId === targetId;
 
         return (
-            <View style={styles.card}>
-                <View style={styles.cardHeader}>
-                    <View style={styles.headerLeft}>
-                        <View style={styles.avatarPill}>
-                            <Ionicons name="person" size={16} color="#4e73df" />
+            <Card className="mb-4">
+                <CardContent className="p-4 pt-4">
+                    <View className="flex-row items-center justify-between gap-2">
+                        <View className="flex-1 flex-row items-center">
+                            <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent">
+                                <Ionicons name="person" size={18} color={uiColors.primary} />
+                            </View>
+                            <View className="ml-2.5 flex-1">
+                                <Text className="text-sm font-bold text-foreground" numberOfLines={1}>
+                                    {item.tenant?.user?.name || item.tenant?.name || 'Penghuni'}
+                                </Text>
+                                <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+                                    Kamar {item.room?.room_number || '-'} {item.invoice_number ? `• #${item.invoice_number}` : ''}
+                                </Text>
+                            </View>
                         </View>
-                        <View style={{ marginLeft: 10, flex: 1 }}>
-                            <Text style={styles.tenantName} numberOfLines={1}>
-                                {item.tenant?.user?.name || item.tenant?.name || 'Penghuni'}
-                            </Text>
-                            <Text style={styles.roomBadge}>
-                                Kamar {item.room?.room_number || '-'} • {item.invoice_number ? `#${item.invoice_number}` : ''}
+                        <Badge variant="softWarning">
+                            <Text>Menunggu</Text>
+                        </Badge>
+                    </View>
+
+                    <Separator className="my-3.5" />
+
+                    <View className="mb-1.5 flex-row items-center justify-between">
+                        <Text className="text-xs text-muted-foreground">Jumlah Tagihan</Text>
+                        <Text className="text-base font-extrabold text-primary">
+                            {formatRupiah(item.amount || item.total)}
+                        </Text>
+                    </View>
+
+                    <View className="mb-1.5 flex-row items-center justify-between">
+                        <Text className="text-xs text-muted-foreground">Tanggal Bayar</Text>
+                        <Text className="text-xs font-semibold text-foreground">
+                            {formatDate(item.payment_date || item.created_at)}
+                        </Text>
+                    </View>
+
+                    {item.notes ? (
+                        <View className="mt-1 flex-row items-start justify-between gap-4">
+                            <Text className="text-xs text-muted-foreground">Catatan</Text>
+                            <Text className="flex-1 text-right text-xs font-medium text-secondary-foreground">
+                                {item.notes}
                             </Text>
                         </View>
+                    ) : null}
+
+                    <View className="mt-3.5">
+                        <VerifyReceiptPreview
+                            rawReceipt={item.receipt_file || item.proof_of_payment}
+                            onZoom={(uri) => setSelectedImg(uri)}
+                        />
                     </View>
-                    <View style={styles.statusPill}>
-                        <Text style={styles.statusPillText}>Menunggu</Text>
+
+                    <View className="mt-4 flex-row gap-2.5">
+                        <Button
+                            variant="outline"
+                            className="flex-1 gap-1.5 border-red-200 bg-red-50"
+                            onPress={() => handleAction(item, 'reject')}
+                            disabled={isProcessing}
+                        >
+                            <Ionicons name="close-circle-outline" size={18} color={uiColors.destructive} />
+                            <Text className="text-xs font-bold text-destructive">Tolak</Text>
+                        </Button>
+
+                        <Button
+                            variant="success"
+                            className="flex-[1.4] gap-1.5"
+                            onPress={() => handleAction(item, 'approve')}
+                            disabled={isProcessing}
+                        >
+                            {isProcessing ? (
+                                <ActivityIndicator size="small" color="#ffffff" />
+                            ) : (
+                                <>
+                                    <Ionicons name="checkmark-circle-outline" size={18} color="#ffffff" />
+                                    <Text className="text-xs font-bold text-white">Terima / Lunas</Text>
+                                </>
+                            )}
+                        </Button>
                     </View>
-                </View>
-
-                <View style={styles.divider} />
-
-                <View style={styles.infoRow}>
-                    <Text style={styles.infoLabel}>Jumlah Tagihan</Text>
-                    <Text style={styles.amountText}>{formatRupiah(item.amount || item.total)}</Text>
-                </View>
-
-                <View style={styles.infoRow}>
-                    <Text style={styles.infoLabel}>Tanggal Bayar</Text>
-                    <Text style={styles.infoValue}>{formatDate(item.payment_date || item.created_at)}</Text>
-                </View>
-
-                {item.notes ? (
-                    <View style={styles.infoRow}>
-                        <Text style={styles.infoLabel}>Catatan</Text>
-                        <Text style={styles.infoValue}>{item.notes}</Text>
-                    </View>
-                ) : null}
-
-                {/* BUKTI BAYAR THUMBNAIL */}
-                <VerifyReceiptPreview
-                    rawReceipt={item.receipt_file || item.proof_of_payment}
-                    onZoom={(uri) => setSelectedImg(uri)}
-                />
-
-                {/* ACTION BUTTONS */}
-                <View style={styles.actionButtons}>
-                    <TouchableOpacity
-                        style={[styles.btn, styles.btnReject]}
-                        onPress={() => handleAction(item, 'reject')}
-                        disabled={isProcessing}
-                    >
-                        <Ionicons name="close-circle-outline" size={18} color="#ef4444" />
-                        <Text style={styles.btnTextReject}>Tolak</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.btn, styles.btnApprove]}
-                        onPress={() => handleAction(item, 'approve')}
-                        disabled={isProcessing}
-                    >
-                        {isProcessing ? (
-                            <ActivityIndicator size="small" color="#ffffff" />
-                        ) : (
-                            <>
-                                <Ionicons name="checkmark-circle-outline" size={18} color="#ffffff" />
-                                <Text style={styles.btnTextApprove}>Terima / Lunas</Text>
-                            </>
-                        )}
-                    </TouchableOpacity>
-                </View>
-            </View>
+                </CardContent>
+            </Card>
         );
     };
 
     return (
-        <View style={styles.container}>
+        <View className="flex-1 bg-background">
             <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
-            {/* HEADER */}
-            <LinearGradient
-                colors={['#0f172a', '#1e293b', '#1e3a8a']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.header, { paddingTop: insets.top + 16 }]}
-            >
-                <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                        <Ionicons name="chevron-back" size={24} color="white" />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Verifikasi Pembayaran</Text>
-                    <View style={{ width: 40 }} />
-                </View>
-            </LinearGradient>
+            <ScreenHeader title="Verifikasi Pembayaran" />
 
             {loading ? (
                 <LoadingScreen
@@ -222,7 +227,7 @@ export default function VerifyPayment() {
                     data={payments}
                     keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
                     renderItem={renderItem}
-                    contentContainerStyle={[styles.listContainer, { paddingBottom: insets.bottom + 24 }]}
+                    contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
                     showsVerticalScrollIndicator={false}
                     refreshControl={
                         <RefreshControl
@@ -231,36 +236,38 @@ export default function VerifyPayment() {
                                 setRefreshing(true);
                                 fetchPendingPayments();
                             }}
-                            colors={['#2563eb']}
-                            tintColor="#2563eb"
+                            colors={[uiColors.primary]}
+                            tintColor={uiColors.primary}
                         />
                     }
                     ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <View style={styles.emptyIconCircle}>
-                                <Ionicons name="checkmark-done" size={48} color="#10b981" />
+                        <View className="flex-1 items-center justify-center py-16">
+                            <View className="mb-4 h-20 w-20 items-center justify-center rounded-full bg-emerald-50">
+                                <Ionicons name="checkmark-done" size={44} color={uiColors.success} />
                             </View>
-                            <Text style={styles.emptyTitle}>Semua Beres!</Text>
-                            <Text style={styles.emptySubtitle}>Tidak ada pembayaran yang menunggu verifikasi saat ini.</Text>
+                            <Text className="text-lg font-bold text-foreground">Semua Beres!</Text>
+                            <Text className="mt-1.5 max-w-[260px] text-center text-sm text-muted-foreground">
+                                Tidak ada pembayaran yang menunggu verifikasi saat ini.
+                            </Text>
                         </View>
                     }
                 />
             )}
 
-            {/* MODAL ZOOM GAMBAR */}
             <Modal
                 visible={!!selectedImg}
-                transparent={true}
+                transparent
                 animationType="fade"
                 onRequestClose={() => setSelectedImg(null)}
                 statusBarTranslucent
             >
-                <View style={styles.modalBg}>
+                <View className="flex-1 items-center justify-center bg-black/95 p-4">
                     <TouchableWithoutFeedback onPress={() => setSelectedImg(null)}>
-                        <View style={StyleSheet.absoluteFillObject} />
+                        <View className="absolute inset-0" />
                     </TouchableWithoutFeedback>
                     <TouchableOpacity
-                        style={[styles.closeBtn, { top: insets.top + 16 }]}
+                        style={{ top: insets.top + 16 }}
+                        className="absolute right-5 z-10"
                         onPress={() => setSelectedImg(null)}
                         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                         activeOpacity={0.7}
@@ -268,7 +275,7 @@ export default function VerifyPayment() {
                         <Ionicons name="close-circle" size={40} color="#ffffff" />
                     </TouchableOpacity>
                     {selectedImg ? (
-                        <Image source={{ uri: selectedImg }} style={styles.fullImg} resizeMode="contain" />
+                        <Image source={{ uri: selectedImg }} className="h-[80%] w-full" resizeMode="contain" />
                     ) : null}
                 </View>
             </Modal>
@@ -292,22 +299,22 @@ const VerifyReceiptPreview = ({ rawReceipt, onZoom }) => {
 
     if (!imgUri) {
         return (
-            <View style={styles.noReceiptBox}>
-                <Ionicons name="image-outline" size={24} color="#94a3b8" />
-                <Text style={styles.noReceiptText}>Tidak ada lampiran bukti bayar</Text>
+            <View className="items-center justify-center rounded-2xl border border-dashed border-border bg-secondary/50 py-6">
+                <Ionicons name="image-outline" size={24} color={uiColors.subtleForeground} />
+                <Text className="mt-1 text-xs text-muted-foreground">Tidak ada lampiran bukti bayar</Text>
             </View>
         );
     }
 
     return (
         <TouchableOpacity
-            style={styles.receiptPreview}
+            className="relative h-44 overflow-hidden rounded-2xl border border-border bg-secondary"
             onPress={() => onZoom(imgUri)}
             activeOpacity={0.8}
         >
             <Image
                 source={{ uri: imgUri }}
-                style={styles.receiptImage}
+                className="h-full w-full"
                 resizeMode="cover"
                 onError={() => {
                     if (fallback && imgUri !== fallback) {
@@ -315,9 +322,9 @@ const VerifyReceiptPreview = ({ rawReceipt, onZoom }) => {
                     }
                 }}
             />
-            <View style={styles.zoomBadge}>
-                <Ionicons name="expand-outline" size={16} color="#ffffff" />
-                <Text style={styles.zoomText}>Lihat Bukti</Text>
+            <View className="absolute bottom-2.5 right-2.5 flex-row items-center gap-1 rounded-xl bg-slate-900/75 px-3 py-1.5">
+                <Ionicons name="expand-outline" size={14} color="#ffffff" />
+                <Text className="text-xs font-semibold text-white">Lihat Bukti</Text>
             </View>
         </TouchableOpacity>
     );

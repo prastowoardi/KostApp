@@ -11,7 +11,6 @@ import {
     Platform,
     ScrollView,
     StatusBar,
-    StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
@@ -21,9 +20,14 @@ import {
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../../components/GlobalAlert';
+import ScreenHeader from '../../../components/ScreenHeader';
+import { Button } from '../../../components/ui/button';
+import { Card, CardContent } from '../../../components/ui/card';
+import { Input } from '../../../components/ui/input';
+import { Label } from '../../../components/ui/label';
 import api from '../../../helpers/api';
 import { formatDate, getLocalDateString } from '../../../helpers/formatters';
-import styles from '../../../styles/adminFinanceCreate.styles';
+import { uiColors } from '../../../lib/theme';
 
 export default function CreateTransaction() {
     const insets = useSafeAreaInsets();
@@ -150,196 +154,188 @@ export default function CreateTransaction() {
     const currentCategoryList = form.type === 'income' ? categories.income : categories.expense;
 
     return (
-        <View style={styles.container}>
+        <View className="flex-1 bg-background">
             <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
-            {/* Header */}
-            <LinearGradient
-                colors={['#0f172a', '#1e293b', '#1e3a8a']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.header, { paddingTop: insets.top + 16 }]}
-            >
-                <View style={styles.headerTop}>
-                    <TouchableOpacity
-                        onPress={() => router.back()}
-                        style={styles.backBtn}
-                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons name="chevron-back" size={24} color="white" />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Catat Transaksi</Text>
-                    <View style={{ width: 40 }} />
-                </View>
-            </LinearGradient>
+            <ScreenHeader title="Catat Transaksi" />
 
             <ScrollView
-                contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
+                contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 30 }}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
-                <View style={styles.card}>
-                    {/* Type Toggle */}
-                    <Text style={styles.fieldLabel}>Jenis Transaksi *</Text>
-                    <View style={styles.typeRow}>
-                        <TouchableOpacity
-                            style={[
-                                styles.typeBtn,
-                                form.type === 'expense' && styles.typeBtnActiveExpense,
-                            ]}
-                            onPress={() => setForm({ ...form, type: 'expense', category: '' })}
-                        >
-                            <Ionicons
-                                name="arrow-up-circle"
-                                size={18}
-                                color={form.type === 'expense' ? '#ffffff' : '#ef4444'}
-                            />
-                            <Text
-                                style={[
-                                    styles.typeText,
-                                    form.type === 'expense' && styles.typeTextActive,
-                                ]}
-                            >
-                                Pengeluaran
-                            </Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            style={[
-                                styles.typeBtn,
-                                form.type === 'income' && styles.typeBtnActiveIncome,
-                            ]}
-                            onPress={() => setForm({ ...form, type: 'income', category: '' })}
-                        >
-                            <Ionicons
-                                name="arrow-down-circle"
-                                size={18}
-                                color={form.type === 'income' ? '#ffffff' : '#10b981'}
-                            />
-                            <Text
-                                style={[
-                                    styles.typeText,
-                                    form.type === 'income' && styles.typeTextActive,
-                                ]}
-                            >
-                                Pemasukan
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
-
-                    {/* Category Selector */}
-                    <Text style={styles.fieldLabel}>Kategori *</Text>
-                    <TouchableOpacity
-                        style={styles.pickerBox}
-                        onPress={() => setShowCategoryModal(true)}
-                    >
-                        <Ionicons name="grid-outline" size={18} color="#4e73df" />
-                        <Text style={[styles.pickerText, !form.category && { color: '#94a3b8' }]}>
-                            {form.category || 'Pilih kategori transaksi...'}
-                        </Text>
-                        <Ionicons name="chevron-down" size={18} color="#94a3b8" />
-                    </TouchableOpacity>
-
-                    {/* Amount */}
-                    <Text style={styles.fieldLabel}>Nominal (Rp) *</Text>
-                    <View style={styles.amountInputWrap}>
-                        <Text style={styles.currencyPrefix}>Rp</Text>
-                        <TextInput
-                            style={styles.amountInput}
-                            placeholder="0"
-                            placeholderTextColor="#94a3b8"
-                            keyboardType="numeric"
-                            value={form.amount ? parseInt(form.amount).toLocaleString('id-ID') : ''}
-                            onChangeText={(val) => {
-                                const clean = val.replace(/\D/g, '');
-                                setForm({ ...form, amount: clean });
-                            }}
-                        />
-                    </View>
-
-                    {/* Date */}
-                    <Text style={styles.fieldLabel}>Tanggal Transaksi *</Text>
-                    <TouchableOpacity
-                        style={styles.dateBox}
-                        onPress={() => setShowDatePicker(true)}
-                    >
-                        <Ionicons name="calendar-outline" size={18} color="#4e73df" />
-                        <Text style={styles.dateBoxText}>
-                            {formatDate(form.transaction_date)}
-                        </Text>
-                        <Text style={{ fontSize: 12, color: '#94a3b8', marginLeft: 'auto' }}>
-                            ({form.transaction_date})
-                        </Text>
-                    </TouchableOpacity>
-
-                    {/* Description */}
-                    <Text style={styles.fieldLabel}>Keterangan / Catatan</Text>
-                    <TextInput
-                        style={[styles.input, { height: 80, textAlignVertical: 'top' }]}
-                        multiline
-                        placeholder="Contoh: Pembayaran token listrik gedung A..."
-                        placeholderTextColor="#94a3b8"
-                        value={form.description}
-                        onChangeText={(desc) => setForm({ ...form, description: desc })}
-                    />
-
-                    {/* Receipt Image Upload */}
-                    <Text style={styles.fieldLabel}>Lampiran Bukti / Struk (Opsional)</Text>
-                    {image ? (
-                        <View style={styles.imagePreviewWrap}>
-                            <Image source={{ uri: image }} style={styles.imagePreview} />
+                <Card className="mx-auto w-full max-w-[680px]">
+                    <CardContent className="p-5 pt-5">
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Jenis Transaksi *
+                        </Label>
+                        <View className="mb-4 flex-row gap-2.5">
                             <TouchableOpacity
-                                style={styles.removeImageBtn}
-                                onPress={() => setImage(null)}
+                                className={`flex-1 flex-row items-center justify-center gap-2 rounded-xl border py-3 ${
+                                    form.type === 'expense'
+                                        ? 'border-destructive bg-destructive'
+                                        : 'border-border bg-secondary'
+                                }`}
+                                onPress={() => setForm({ ...form, type: 'expense', category: '' })}
                             >
-                                <Ionicons name="close-circle" size={24} color="#ef4444" />
+                                <Ionicons
+                                    name="arrow-up-circle"
+                                    size={18}
+                                    color={form.type === 'expense' ? '#ffffff' : uiColors.destructive}
+                                />
+                                <Text
+                                    className={`text-sm font-bold ${
+                                        form.type === 'expense' ? 'text-white' : 'text-secondary-foreground'
+                                    }`}
+                                >
+                                    Pengeluaran
+                                </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                className={`flex-1 flex-row items-center justify-center gap-2 rounded-xl border py-3 ${
+                                    form.type === 'income'
+                                        ? 'border-success bg-success'
+                                        : 'border-border bg-secondary'
+                                }`}
+                                onPress={() => setForm({ ...form, type: 'income', category: '' })}
+                            >
+                                <Ionicons
+                                    name="arrow-down-circle"
+                                    size={18}
+                                    color={form.type === 'income' ? '#ffffff' : uiColors.success}
+                                />
+                                <Text
+                                    className={`text-sm font-bold ${
+                                        form.type === 'income' ? 'text-white' : 'text-secondary-foreground'
+                                    }`}
+                                >
+                                    Pemasukan
+                                </Text>
                             </TouchableOpacity>
                         </View>
-                    ) : (
-                        <TouchableOpacity style={styles.uploadBtn} onPress={pickImage}>
-                            <Ionicons name="camera-outline" size={24} color="#4e73df" />
-                            <Text style={styles.uploadText}>Pilih Foto Struk / Bukti</Text>
-                        </TouchableOpacity>
-                    )}
 
-                    {/* Save Button */}
-                    <TouchableOpacity
-                        style={[styles.submitButton, loading && { opacity: 0.8 }]}
-                        onPress={handleSave}
-                        disabled={loading}
-                        activeOpacity={0.8}
-                    >
-                        <LinearGradient
-                            colors={['#0f172a', '#1e3a8a']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 0 }}
-                            style={styles.gradientBtn}
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Kategori *
+                        </Label>
+                        <TouchableOpacity
+                            className="mb-4 h-12 flex-row items-center rounded-xl border border-input bg-background px-3.5"
+                            onPress={() => setShowCategoryModal(true)}
                         >
-                            {loading ? (
-                                <ActivityIndicator color="#ffffff" />
-                            ) : (
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                    <Ionicons name="save-outline" size={18} color="#ffffff" />
-                                    <Text style={styles.submitText}>SIMPAN TRANSAKSI</Text>
-                                </View>
-                            )}
-                        </LinearGradient>
-                    </TouchableOpacity>
+                            <Ionicons name="grid-outline" size={18} color={uiColors.primary} />
+                            <Text
+                                className={`ml-2.5 flex-1 text-sm font-medium ${
+                                    form.category ? 'text-foreground' : 'text-muted-foreground'
+                                }`}
+                            >
+                                {form.category || 'Pilih kategori transaksi...'}
+                            </Text>
+                            <Ionicons name="chevron-down" size={18} color={uiColors.subtleForeground} />
+                        </TouchableOpacity>
 
-                    {/* Cancel Button */}
-                    <TouchableOpacity
-                        style={styles.cancelBtn}
-                        onPress={() => router.back()}
-                        disabled={loading}
-                        activeOpacity={0.8}
-                    >
-                        <Text style={styles.cancelBtnText}>Batal</Text>
-                    </TouchableOpacity>
-                </View>
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Nominal (Rp) *
+                        </Label>
+                        <View className="mb-4 flex-row items-center rounded-xl border border-input bg-background px-3.5">
+                            <Text className="text-sm font-bold text-muted-foreground">Rp</Text>
+                            <TextInput
+                                className="ml-2 h-12 flex-1 text-base font-bold text-foreground"
+                                placeholder="0"
+                                placeholderTextColor={uiColors.subtleForeground}
+                                keyboardType="numeric"
+                                value={form.amount ? parseInt(form.amount).toLocaleString('id-ID') : ''}
+                                onChangeText={(val) => {
+                                    const clean = val.replace(/\D/g, '');
+                                    setForm({ ...form, amount: clean });
+                                }}
+                            />
+                        </View>
+
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Tanggal Transaksi *
+                        </Label>
+                        <TouchableOpacity
+                            className="mb-4 h-12 flex-row items-center rounded-xl border border-input bg-background px-3.5"
+                            onPress={() => setShowDatePicker(true)}
+                        >
+                            <Ionicons name="calendar-outline" size={18} color={uiColors.primary} />
+                            <Text className="ml-2.5 flex-1 text-sm font-medium text-foreground">
+                                {formatDate(form.transaction_date)}
+                            </Text>
+                            <Text className="text-xs text-muted-foreground">({form.transaction_date})</Text>
+                        </TouchableOpacity>
+
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Keterangan / Catatan
+                        </Label>
+                        <Input
+                            className="mb-4 h-24 bg-background py-3"
+                            multiline
+                            textAlignVertical="top"
+                            placeholder="Contoh: Pembayaran token listrik gedung A..."
+                            value={form.description}
+                            onChangeText={(desc) => setForm({ ...form, description: desc })}
+                        />
+
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Lampiran Bukti / Struk (Opsional)
+                        </Label>
+                        {image ? (
+                            <View className="relative mb-6 overflow-hidden rounded-2xl border border-border">
+                                <Image source={{ uri: image }} className="h-44 w-full" />
+                                <TouchableOpacity
+                                    className="absolute right-2.5 top-2.5 rounded-full bg-white p-0.5"
+                                    onPress={() => setImage(null)}
+                                >
+                                    <Ionicons name="close-circle" size={26} color={uiColors.destructive} />
+                                </TouchableOpacity>
+                            </View>
+                        ) : (
+                            <TouchableOpacity
+                                className="mb-6 flex-row items-center justify-center gap-2.5 rounded-2xl border border-dashed border-primary/50 bg-accent py-6"
+                                onPress={pickImage}
+                            >
+                                <Ionicons name="camera-outline" size={24} color={uiColors.primary} />
+                                <Text className="text-sm font-bold text-primary">Pilih Foto Struk / Bukti</Text>
+                            </TouchableOpacity>
+                        )}
+
+                        <Button
+                            className="h-14 overflow-hidden rounded-2xl p-0"
+                            onPress={handleSave}
+                            disabled={loading}
+                        >
+                            <LinearGradient
+                                colors={['#0f172a', '#1e3a8a']}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 0 }}
+                                className="h-full w-full flex-row items-center justify-center gap-2"
+                            >
+                                {loading ? (
+                                    <ActivityIndicator color="#ffffff" />
+                                ) : (
+                                    <>
+                                        <Ionicons name="save-outline" size={18} color="#ffffff" />
+                                        <Text className="text-sm font-bold tracking-wider text-white">
+                                            SIMPAN TRANSAKSI
+                                        </Text>
+                                    </>
+                                )}
+                            </LinearGradient>
+                        </Button>
+
+                        <Button
+                            variant="secondary"
+                            className="mt-3"
+                            onPress={() => router.back()}
+                            disabled={loading}
+                        >
+                            <Text className="font-semibold text-secondary-foreground">Batal</Text>
+                        </Button>
+                    </CardContent>
+                </Card>
             </ScrollView>
 
-            {/* Date Picker Modal */}
             <DateTimePickerModal
                 isVisible={showDatePicker}
                 mode="date"
@@ -351,7 +347,6 @@ export default function CreateTransaction() {
                 onCancel={() => setShowDatePicker(false)}
             />
 
-            {/* Category Selector Modal */}
             <Modal
                 visible={showCategoryModal}
                 transparent
@@ -359,15 +354,18 @@ export default function CreateTransaction() {
                 onRequestClose={() => setShowCategoryModal(false)}
                 statusBarTranslucent
             >
-                <View style={styles.modalBg}>
+                <View className="flex-1 justify-end bg-slate-900/60">
                     <TouchableWithoutFeedback onPress={() => setShowCategoryModal(false)}>
-                        <View style={StyleSheet.absoluteFillObject} />
+                        <View className="absolute inset-0" />
                     </TouchableWithoutFeedback>
-                    <View style={styles.categorySheet}>
-                        <View style={styles.modalHeader}>
-                            <Text style={styles.modalTitle}>Pilih Kategori</Text>
+                    <View
+                        style={{ paddingBottom: insets.bottom + 16 }}
+                        className="max-h-[65%] rounded-t-3xl bg-card p-5"
+                    >
+                        <View className="mb-3 flex-row items-center justify-between">
+                            <Text className="text-base font-bold text-foreground">Pilih Kategori</Text>
                             <TouchableOpacity onPress={() => setShowCategoryModal(false)}>
-                                <Ionicons name="close" size={22} color="#64748b" />
+                                <Ionicons name="close" size={22} color={uiColors.mutedForeground} />
                             </TouchableOpacity>
                         </View>
 
@@ -376,21 +374,21 @@ export default function CreateTransaction() {
                             keyExtractor={(item, index) => index.toString()}
                             renderItem={({ item }) => (
                                 <TouchableOpacity
-                                    style={styles.categoryItem}
+                                    className="flex-row items-center justify-between border-b border-border py-3.5"
                                     onPress={() => {
                                         setForm({ ...form, category: item });
                                         setShowCategoryModal(false);
                                     }}
                                 >
-                                    <Text style={styles.categoryItemText}>{item}</Text>
+                                    <Text className="text-sm font-medium text-foreground">{item}</Text>
                                     {form.category === item ? (
-                                        <Ionicons name="checkmark-circle" size={20} color="#10b981" />
+                                        <Ionicons name="checkmark-circle" size={20} color={uiColors.success} />
                                     ) : null}
                                 </TouchableOpacity>
                             )}
                             ListEmptyComponent={
-                                <View style={{ padding: 20, alignItems: 'center' }}>
-                                    <Text style={{ color: '#94a3b8' }}>Tidak ada kategori default.</Text>
+                                <View className="items-center py-6">
+                                    <Text className="text-sm text-muted-foreground">Tidak ada kategori default.</Text>
                                 </View>
                             }
                         />

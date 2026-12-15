@@ -1,18 +1,14 @@
 import { useEffect, useRef } from 'react';
-import {
-    Animated,
-    Easing,
-    StyleSheet,
-    Text,
-    View,
-} from 'react-native';
-import { colors, responsiveFont } from '../styles/theme';
+import { Animated, Easing, Text, View } from 'react-native';
+import { uiColors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 export default function LoadingSpinner({
     size = 36,
-    color = colors.bluePrimary,
+    color = uiColors.primary,
     label = '',
     style,
+    className,
 }) {
     const spinAnim = useRef(new Animated.Value(0)).current;
 
@@ -37,57 +33,34 @@ export default function LoadingSpinner({
     const borderWidth = Math.max(2.5, Math.round(size * 0.08));
 
     return (
-        <View style={[styles.container, style]}>
-            <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+        <View style={style} className={cn('items-center justify-center p-2', className)}>
+            <View style={{ width: size, height: size }} className="items-center justify-center">
                 <View
-                    style={[
-                        styles.track,
-                        {
-                            width: size,
-                            height: size,
-                            borderRadius: size / 2,
-                            borderWidth,
-                        },
-                    ]}
+                    style={{
+                        width: size,
+                        height: size,
+                        borderRadius: size / 2,
+                        borderWidth,
+                    }}
+                    className="absolute border-border"
                 />
                 <Animated.View
-                    style={[
-                        styles.spinner,
-                        {
-                            width: size,
-                            height: size,
-                            borderRadius: size / 2,
-                            borderWidth,
-                            borderTopColor: color,
-                            borderRightColor: color,
-                            transform: [{ rotate: spin }],
-                        },
-                    ]}
+                    style={{
+                        width: size,
+                        height: size,
+                        borderRadius: size / 2,
+                        borderWidth,
+                        borderColor: 'transparent',
+                        borderTopColor: color,
+                        borderRightColor: color,
+                        transform: [{ rotate: spin }],
+                    }}
+                    className="absolute"
                 />
             </View>
-            {Boolean(label) && <Text style={styles.label}>{label}</Text>}
+            {Boolean(label) && (
+                <Text className="mt-2 text-xs font-medium text-muted-foreground">{label}</Text>
+            )}
         </View>
     );
 }
-
-const styles = StyleSheet.create({
-    container: {
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 8,
-    },
-    track: {
-        position: 'absolute',
-        borderColor: '#e2e8f0',
-    },
-    spinner: {
-        position: 'absolute',
-        borderColor: 'transparent',
-    },
-    label: {
-        marginTop: 8,
-        fontSize: responsiveFont(12),
-        color: '#64748b',
-        fontWeight: '500',
-    },
-});

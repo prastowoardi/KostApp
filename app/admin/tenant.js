@@ -2,18 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     FlatList,
     Linking,
     Modal,
     Platform,
     ScrollView,
     StatusBar,
-    StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
@@ -24,9 +22,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../components/GlobalAlert';
 import LoadingScreen from '../../components/LoadingScreen';
 import SmoothModal from '../../components/SmoothModal';
+import { Badge } from '../../components/ui/badge';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
+import { Label } from '../../components/ui/label';
+import { Separator } from '../../components/ui/separator';
 import api, { BASE_URL, clearAuthSession, getCleanToken } from '../../helpers/api';
-import { formatRupiah, formatDate } from '../../helpers/formatters';
-import styles from '../../styles/adminTenant.styles';
+import { formatDate, formatRupiah } from '../../helpers/formatters';
+import { uiColors } from '../../lib/theme';
 
 export default function ManageTenant() {
     const insets = useSafeAreaInsets();
@@ -112,18 +116,23 @@ export default function ManageTenant() {
                 router.replace('/');
                 return;
             }
-            Alert.alert('Error', 'Gagal mengambil data dari server');
+            showAlert('Error', 'Gagal mengambil data dari server', 'error');
         } finally {
             setLoading(false);
         }
     }, [router]);
 
     useEffect(() => {
-        fetchData();
         getCleanToken().then((t) => {
             if (t) setAuthToken(t);
         });
-    }, [fetchData]);
+    }, []);
+
+    useFocusEffect(
+        useCallback(() => {
+            fetchData();
+        }, [fetchData])
+    );
 
     const getPhotoUri = (tenant) => {
         if (!tenant || !tenant.photo) return null;
@@ -260,7 +269,6 @@ export default function ManageTenant() {
             }
 
             if (editMode) {
-                // Must use UUID for update/{uuid}
                 const tenantId = selectedTenant?.uuid || selectedTenant?.id;
                 formData.append('status', form.status);
                 if (form.status === 'inactive') {
@@ -319,6 +327,7 @@ export default function ManageTenant() {
             message: `Apakah Anda yakin ingin menghapus data penghuni *${tenantName}*? Akun dan data terkait akan dinonaktifkan.`,
             type: 'confirmation',
             onConfirm: async () => {
+                setAlertConfig((p) => ({ ...p, visible: false }));
                 try {
                     const tenantId = tenant.uuid || tenant.id;
                     await api.post(`/admin/tenants/delete/${tenantId}`);
@@ -397,82 +406,81 @@ export default function ManageTenant() {
         const isActive = item.status === 'active';
 
         return (
-            <TouchableOpacity
-                style={styles.card}
-                onPress={() => {
-                    setSelectedTenant(item);
-                    setDetailVisible(true);
-                }}
-                activeOpacity={0.8}
-            >
-                <View style={styles.cardInfo}>
-                    <View style={styles.avatar}>
-                        {item.photo ? (
-                            <Image
-                                source={{
-                                    uri: getPhotoUri(item),
-                                    headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
-                                }}
-                                style={{ width: '100%', height: '100%' }}
-                                contentFit="cover"
-                            />
-                        ) : (
-                            <Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text>
-                        )}
-                    </View>
-                    <View style={{ marginLeft: 14, flex: 1 }}>
-                        <Text style={styles.name} numberOfLines={1}>
-                            {name}
-                        </Text>
-
-                        {/* Room & Phone metadata row */}
-                        <View style={styles.cardMetaRow}>
-                            {item.room?.room_number ? (
-                                <View style={styles.roomPill}>
-                                    <Text style={styles.roomPillText}>
-                                        Kamar {item.room.room_number}
+            <Card className="mb-3" asChild>
+                <TouchableOpacity
+                    onPress={() => {
+                        setSelectedTenant(item);
+                        setDetailVisible(true);
+                    }}
+                    activeOpacity={0.8}
+                >
+                    <CardContent className="flex-row items-center justify-between p-4 pt-4">
+                        <View className="flex-1 flex-row items-center pr-2">
+                            <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-accent">
+                                {item.photo ? (
+                                    <Image
+                                        source={{
+                                            uri: getPhotoUri(item),
+                                            headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+                                        }}
+                                        style={{ width: '100%', height: '100%' }}
+                                        contentFit="cover"
+                                    />
+                                ) : (
+                                    <Text className="text-lg font-extrabold text-navy-royal">
+                                        {name.charAt(0).toUpperCase()}
                                     </Text>
+                                )}
+                            </View>
+                            <View className="ml-3.5 flex-1">
+                                <Text className="text-base font-bold text-foreground" numberOfLines={1}>
+                                    {name}
+                                </Text>
+
+                                <View className="mt-1 flex-row flex-wrap items-center gap-2">
+                                    {item.room?.room_number ? (
+                                        <Badge variant="softPrimary" className="px-2 py-0.5">
+                                            <Text className="text-[10px]">Kamar {item.room.room_number}</Text>
+                                        </Badge>
+                                    ) : null}
+                                    <View className="flex-row items-center gap-1">
+                                        <Ionicons name="call-outline" size={12} color={uiColors.mutedForeground} />
+                                        <Text className="text-[11px] text-muted-foreground">{item.phone || '-'}</Text>
+                                    </View>
                                 </View>
-                            ) : null}
-                            <View style={styles.cardMetaItem}>
-                                <Ionicons name="call-outline" size={12} color="#64748b" />
-                                <Text style={styles.cardMetaText}>{item.phone || '-'}</Text>
+
+                                <View className="mt-1 flex-row flex-wrap items-center gap-2">
+                                    {item.email ? (
+                                        <View className="flex-row items-center gap-1">
+                                            <Ionicons name="mail-outline" size={11} color={uiColors.subtleForeground} />
+                                            <Text className="text-[11px] text-muted-foreground" numberOfLines={1}>
+                                                {item.email}
+                                            </Text>
+                                        </View>
+                                    ) : null}
+                                    {item.entry_date ? (
+                                        <View className="flex-row items-center gap-1">
+                                            <Ionicons name="calendar-outline" size={11} color={uiColors.subtleForeground} />
+                                            <Text className="text-[11px] text-muted-foreground">
+                                                Masuk {formatDate(item.entry_date)}
+                                            </Text>
+                                        </View>
+                                    ) : null}
+                                </View>
                             </View>
                         </View>
-
-                        {/* Email & Entry Date metadata row */}
-                        <View style={[styles.cardMetaRow, { marginTop: 4 }]}>
-                            {item.email ? (
-                                <View style={styles.cardMetaItem}>
-                                    <Ionicons name="mail-outline" size={12} color="#94a3b8" />
-                                    <Text style={[styles.cardMetaText, { color: '#94a3b8' }]} numberOfLines={1}>
-                                        {item.email}
-                                    </Text>
-                                </View>
-                            ) : null}
-                            {item.entry_date ? (
-                                <View style={styles.cardMetaItem}>
-                                    <Ionicons name="calendar-outline" size={12} color="#94a3b8" />
-                                    <Text style={[styles.cardMetaText, { color: '#94a3b8' }]}>
-                                        Masuk {formatDate(item.entry_date)}
-                                    </Text>
-                                </View>
-                            ) : null}
-                        </View>
-                    </View>
-                </View>
-                <View style={[styles.badge, { backgroundColor: isActive ? '#ecfdf5' : '#fef2f2' }]}>
-                    <Text style={{ color: isActive ? '#10b981' : '#ef4444', fontSize: 11, fontWeight: '700' }}>
-                        {isActive ? 'AKTIF' : 'NONAKTIF'}
-                    </Text>
-                </View>
-            </TouchableOpacity>
+                        <Badge variant={isActive ? 'softSuccess' : 'softDestructive'}>
+                            <Text>{isActive ? 'AKTIF' : 'NONAKTIF'}</Text>
+                        </Badge>
+                    </CardContent>
+                </TouchableOpacity>
+            </Card>
         );
     };
 
     const renderDetailRow = (label, value, isPhone = false) => (
-        <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>{label}</Text>
+        <View className="mb-2.5 flex-row items-start justify-between gap-4">
+            <Text className="text-xs font-medium text-muted-foreground">{label}</Text>
             {isPhone && value ? (
                 <TouchableOpacity
                     onPress={() => {
@@ -480,50 +488,56 @@ export default function ManageTenant() {
                         const waPhone = cleanPhone.startsWith('0') ? '62' + cleanPhone.slice(1) : cleanPhone;
                         Linking.openURL(`https://wa.me/${waPhone}`).catch(() => {});
                     }}
-                    style={styles.phoneLink}
+                    className="flex-row items-center gap-1.5"
                 >
-                    <Ionicons name="logo-whatsapp" size={16} color="#10b981" />
-                    <Text style={[styles.detailValue, { color: '#10b981' }]}>{value}</Text>
+                    <Ionicons name="logo-whatsapp" size={15} color={uiColors.success} />
+                    <Text className="text-xs font-bold text-success">{value}</Text>
                 </TouchableOpacity>
             ) : (
-                <Text style={styles.detailValue}>{value || '-'}</Text>
+                <Text className="flex-1 text-right text-xs font-semibold text-foreground">{value || '-'}</Text>
             )}
         </View>
     );
 
     return (
-        <View style={styles.container}>
+        <View className="flex-1 bg-background">
             <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
-            {/* Header */}
             <LinearGradient
                 colors={['#0f172a', '#1e293b', '#1e3a8a']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.header, { paddingTop: insets.top + 16 }]}
+                style={{ paddingTop: insets.top + 16 }}
+                className="rounded-b-[28px] px-5 pb-5"
             >
-                <View style={styles.headerTop}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                            <Ionicons name="chevron-back" size={24} color="white" />
+                <View className="mb-4 flex-row items-center justify-between">
+                    <View className="flex-1 flex-row items-center">
+                        <TouchableOpacity
+                            onPress={() => router.back()}
+                            className="h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/15"
+                        >
+                            <Ionicons name="chevron-back" size={22} color="#ffffff" />
                         </TouchableOpacity>
-                        <View style={{ marginLeft: 10 }}>
-                            <Text style={styles.headerTitle}>Kelola Penghuni</Text>
-                            <Text style={styles.headerSub}>Total: {tenants.length} Orang</Text>
+                        <View className="ml-3">
+                            <Text className="text-lg font-bold text-white">Kelola Penghuni</Text>
+                            <Text className="text-xs text-slate-300">Total: {tenants.length} Orang</Text>
                         </View>
                     </View>
 
-                    <TouchableOpacity onPress={openAddModal} style={styles.addBtn} activeOpacity={0.8}>
-                        <Ionicons name="person-add" size={16} color="white" />
-                        <Text style={styles.addBtnText}>Tambah</Text>
+                    <TouchableOpacity
+                        onPress={openAddModal}
+                        activeOpacity={0.8}
+                        className="flex-row items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2"
+                    >
+                        <Ionicons name="person-add" size={16} color="#ffffff" />
+                        <Text className="text-xs font-bold text-white">Tambah</Text>
                     </TouchableOpacity>
                 </View>
 
-                {/* Search Bar */}
-                <View style={styles.searchWrap}>
+                <View className="flex-row items-center rounded-2xl border border-white/15 bg-white/10 px-3.5">
                     <Ionicons name="search" size={18} color="#94a3b8" />
                     <TextInput
-                        style={styles.searchInput}
+                        className="ml-2.5 h-11 flex-1 text-sm text-white"
                         placeholder="Cari penghuni atau nomor kamar..."
                         placeholderTextColor="#94a3b8"
                         value={searchQuery}
@@ -537,8 +551,7 @@ export default function ManageTenant() {
                 </View>
             </LinearGradient>
 
-            {/* Filter Status Chips (Matching Web) */}
-            <View style={styles.filterChipsRow}>
+            <View className="flex-row gap-2 px-5 pt-4">
                 {[
                     { key: 'all', label: `Semua (${tenants.length})` },
                     { key: 'active', label: `Aktif (${activeCount})` },
@@ -548,11 +561,18 @@ export default function ManageTenant() {
                     return (
                         <TouchableOpacity
                             key={tab.key}
-                            style={[styles.filterChip, active && styles.filterChipActive]}
+                            className={`flex-1 items-center rounded-xl border py-2 ${
+                                active ? 'border-primary bg-primary' : 'border-border bg-card'
+                            }`}
                             onPress={() => setStatusFilter(tab.key)}
                             activeOpacity={0.7}
                         >
-                            <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                            <Text
+                                className={`text-[11px] font-bold ${
+                                    active ? 'text-white' : 'text-secondary-foreground'
+                                }`}
+                                numberOfLines={1}
+                            >
                                 {tab.label}
                             </Text>
                         </TouchableOpacity>
@@ -572,15 +592,15 @@ export default function ManageTenant() {
                     data={filteredTenants}
                     keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
                     renderItem={renderTenantItem}
-                    contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 24 }]}
+                    contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
                     showsVerticalScrollIndicator={false}
                     refreshing={loading}
                     onRefresh={fetchData}
                     ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <Ionicons name="people-outline" size={56} color="#cbd5e1" />
-                            <Text style={styles.emptyTitle}>Penghuni Tidak Ditemukan</Text>
-                            <Text style={styles.emptySubtitle}>
+                        <View className="flex-1 items-center justify-center py-16">
+                            <Ionicons name="people-outline" size={56} color={uiColors.input} />
+                            <Text className="mt-3 text-lg font-bold text-foreground">Penghuni Tidak Ditemukan</Text>
+                            <Text className="mt-1 text-center text-sm text-muted-foreground">
                                 {searchQuery ? 'Coba cari dengan kata kunci lain.' : 'Belum ada penghuni terdaftar.'}
                             </Text>
                         </View>
@@ -588,7 +608,6 @@ export default function ManageTenant() {
                 />
             )}
 
-            {/* DETAIL MODAL */}
             <SmoothModal
                 visible={detailVisible}
                 onClose={() => setDetailVisible(false)}
@@ -596,10 +615,10 @@ export default function ManageTenant() {
                 contentStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 16, maxHeight: '85%' }}
             >
                 <ScrollView showsVerticalScrollIndicator={false}>
-                    <View style={styles.detailHeader}>
+                    <View className="items-center py-3">
                         {selectedTenant?.photo ? (
                             <TouchableOpacity
-                                style={styles.avatarBig}
+                                className="mb-3 h-20 w-20 overflow-hidden rounded-full border-2 border-primary/20 bg-accent"
                                 activeOpacity={0.85}
                                 onPress={() => setFullPhotoUrl(getPhotoUri(selectedTenant))}
                             >
@@ -613,61 +632,42 @@ export default function ManageTenant() {
                                 />
                             </TouchableOpacity>
                         ) : (
-                            <View style={styles.avatarBig}>
-                                <Text style={styles.avatarBigText}>
+                            <View className="mb-3 h-20 w-20 items-center justify-center rounded-full bg-accent">
+                                <Text className="text-3xl font-extrabold text-navy-royal">
                                     {(selectedTenant?.name || selectedTenant?.user?.name || 'U')
                                         .charAt(0)
                                         .toUpperCase()}
                                 </Text>
                             </View>
                         )}
-                        <Text style={styles.detailName}>
+                        <Text className="text-xl font-bold text-foreground">
                             {selectedTenant?.name || selectedTenant?.user?.name}
                         </Text>
                         {selectedTenant?.email ? (
-                            <Text style={styles.detailSub}>
-                                {selectedTenant.email}
-                            </Text>
+                            <Text className="mt-0.5 text-xs text-muted-foreground">{selectedTenant.email}</Text>
                         ) : null}
-                        <View
-                            style={[
-                                styles.badge,
-                                {
-                                    backgroundColor:
-                                        selectedTenant?.status === 'active' ? '#ecfdf5' : '#fef2f2',
-                                    paddingHorizontal: 12,
-                                    paddingVertical: 4,
-                                },
-                            ]}
+                        <Badge
+                            variant={selectedTenant?.status === 'active' ? 'softSuccess' : 'softDestructive'}
+                            className="mt-2 px-3.5 py-1"
                         >
-                            <Text
-                                style={{
-                                    color: selectedTenant?.status === 'active' ? '#10b981' : '#ef4444',
-                                    fontWeight: '700',
-                                    fontSize: 12,
-                                }}
-                            >
-                                {selectedTenant?.status === 'active' ? 'AKTIF' : 'NONAKTIF'}
-                            </Text>
-                        </View>
+                            <Text>{selectedTenant?.status === 'active' ? 'AKTIF' : 'NONAKTIF'}</Text>
+                        </Badge>
                     </View>
 
-                    <View style={styles.detailBody}>
-                        {/* 1. INFORMASI PRIBADI */}
-                        <View style={styles.sectionDivider}>
-                            <Ionicons name="person-outline" size={15} color="#475569" />
-                            <Text style={styles.sectionDividerText}>Informasi Pribadi</Text>
+                    <View className="mt-2">
+                        <View className="mb-3 flex-row items-center gap-1.5 rounded-lg bg-secondary px-3 py-1.5">
+                            <Ionicons name="person-outline" size={14} color={uiColors.secondaryForeground} />
+                            <Text className="text-xs font-bold text-secondary-foreground">Informasi Pribadi</Text>
                         </View>
 
                         {renderDetailRow('No. Telepon / WA', selectedTenant?.phone, true)}
                         {renderDetailRow('No. KTP/ID', selectedTenant?.id_card)}
 
-                        {/* FOTO IDENTITAS KTP */}
-                        <View style={{ marginTop: 6, marginBottom: 12 }}>
-                            <Text style={[styles.detailLabel, { marginBottom: 6 }]}>Foto Identitas KTP</Text>
+                        <View className="my-2.5">
+                            <Text className="mb-2 text-xs font-medium text-muted-foreground">Foto Identitas KTP</Text>
                             {selectedTenant?.photo ? (
                                 <TouchableOpacity
-                                    style={styles.detailKtpCard}
+                                    className="relative h-44 overflow-hidden rounded-2xl border border-border bg-secondary"
                                     activeOpacity={0.85}
                                     onPress={() => setFullPhotoUrl(getPhotoUri(selectedTenant))}
                                 >
@@ -676,45 +676,44 @@ export default function ManageTenant() {
                                             uri: getPhotoUri(selectedTenant),
                                             headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
                                         }}
-                                        style={styles.detailKtpImage}
+                                        style={{ width: '100%', height: '100%' }}
                                         contentFit="cover"
                                         transition={300}
                                     />
-                                    <View style={styles.detailKtpOverlay}>
+                                    <View className="absolute bottom-2.5 right-2.5 flex-row items-center gap-1 rounded-xl bg-slate-900/75 px-3 py-1.5">
                                         <Ionicons name="scan-outline" size={13} color="#ffffff" />
-                                        <Text style={styles.detailKtpOverlayText}>Ketuk untuk Perbesar</Text>
+                                        <Text className="text-xs font-semibold text-white">Ketuk untuk Perbesar</Text>
                                     </View>
                                 </TouchableOpacity>
                             ) : (
-                                <View style={styles.detailEmptyKtpCard}>
-                                    <View style={styles.detailEmptyKtpInfo}>
-                                        <Ionicons name="card-outline" size={26} color="#94a3b8" />
-                                        <View style={{ marginLeft: 12, flex: 1 }}>
-                                            <Text style={styles.detailEmptyKtpTitle}>Belum Ada Foto KTP</Text>
-                                            <Text style={styles.detailEmptyKtpSubtitle}>
+                                <View className="rounded-2xl border border-dashed border-border bg-secondary/40 p-3.5">
+                                    <View className="flex-row items-center">
+                                        <Ionicons name="card-outline" size={26} color={uiColors.subtleForeground} />
+                                        <View className="ml-3 flex-1">
+                                            <Text className="text-xs font-bold text-foreground">Belum Ada Foto KTP</Text>
+                                            <Text className="mt-0.5 text-[11px] text-muted-foreground">
                                                 Foto identitas KTP belum diunggah untuk penghuni ini.
                                             </Text>
                                         </View>
                                     </View>
                                     <TouchableOpacity
-                                        style={styles.detailEmptyKtpAction}
+                                        className="mt-3 flex-row items-center justify-center gap-1.5 rounded-xl bg-accent py-2"
                                         onPress={() => openEditModal(selectedTenant)}
                                         activeOpacity={0.8}
                                     >
-                                        <Ionicons name="cloud-upload-outline" size={15} color="#1e3a8a" />
-                                        <Text style={styles.detailEmptyKtpActionText}>Unggah Foto KTP Sekarang</Text>
+                                        <Ionicons name="cloud-upload-outline" size={15} color={uiColors.navyRoyal} />
+                                        <Text className="text-xs font-bold text-navy-royal">Unggah Foto KTP Sekarang</Text>
                                     </TouchableOpacity>
                                 </View>
                             )}
                         </View>
 
-                        {/* ALAMAT ASAL (MULTILINE, TIDAK AKAN KEPOTONG) */}
-                        <View style={styles.detailAddressBlock}>
-                            <View style={styles.detailAddressHeader}>
-                                <Ionicons name="location-outline" size={15} color="#64748b" />
-                                <Text style={styles.detailLabel}>Alamat Asal</Text>
+                        <View className="mb-3 rounded-2xl border border-border bg-secondary/40 p-3.5">
+                            <View className="mb-1 flex-row items-center gap-1.5">
+                                <Ionicons name="location-outline" size={15} color={uiColors.mutedForeground} />
+                                <Text className="text-xs font-medium text-muted-foreground">Alamat Asal</Text>
                             </View>
-                            <Text style={styles.detailAddressText}>
+                            <Text className="text-xs leading-5 text-foreground">
                                 {selectedTenant?.address || '-'}
                             </Text>
                         </View>
@@ -724,10 +723,9 @@ export default function ManageTenant() {
                         {renderDetailRow('Kontak Darurat', selectedTenant?.emergency_contact_name)}
                         {renderDetailRow('No. HP Darurat', selectedTenant?.emergency_contact_phone, true)}
 
-                        {/* 2. INFORMASI KAMAR (MATCHING WEB) */}
-                        <View style={styles.sectionDivider}>
-                            <Ionicons name="bed-outline" size={15} color="#475569" />
-                            <Text style={styles.sectionDividerText}>Informasi Kamar</Text>
+                        <View className="mb-3 mt-2 flex-row items-center gap-1.5 rounded-lg bg-secondary px-3 py-1.5">
+                            <Ionicons name="bed-outline" size={14} color={uiColors.secondaryForeground} />
+                            <Text className="text-xs font-bold text-secondary-foreground">Informasi Kamar</Text>
                         </View>
 
                         {renderDetailRow('Nomor Kamar', selectedTenant?.room?.room_number ? `Kamar ${selectedTenant.room.room_number}` : '-')}
@@ -750,22 +748,21 @@ export default function ManageTenant() {
                             selectedTenant?.room?.size ? `${selectedTenant.room.size} m²` : '-'
                         )}
 
-                        {/* 3. STATISTIK SEWA (MATCHING WEB) */}
-                        <View style={styles.sectionDivider}>
-                            <Ionicons name="stats-chart-outline" size={15} color="#475569" />
-                            <Text style={styles.sectionDividerText}>Statistik Sewa</Text>
+                        <View className="mb-3 mt-2 flex-row items-center gap-1.5 rounded-lg bg-secondary px-3 py-1.5">
+                            <Ionicons name="stats-chart-outline" size={14} color={uiColors.secondaryForeground} />
+                            <Text className="text-xs font-bold text-secondary-foreground">Statistik Sewa</Text>
                         </View>
 
-                        <View style={styles.statsGrid}>
-                            <View style={styles.statItemCard}>
-                                <Text style={styles.statItemLabel}>Total Bayar</Text>
-                                <Text style={styles.statItemValue}>
+                        <View className="mb-4 flex-row flex-wrap justify-between gap-y-2.5">
+                            <View className="w-[48.5%] rounded-2xl border border-border bg-secondary/40 p-3">
+                                <Text className="text-[11px] text-muted-foreground">Total Bayar</Text>
+                                <Text className="mt-0.5 text-sm font-bold text-foreground">
                                     {selectedTenant?.payments_count ?? selectedTenant?.payments?.length ?? 0} Kali
                                 </Text>
                             </View>
-                            <View style={styles.statItemCard}>
-                                <Text style={styles.statItemLabel}>Total Pengeluaran</Text>
-                                <Text style={[styles.statItemValue, { color: '#059669' }]} numberOfLines={1}>
+                            <View className="w-[48.5%] rounded-2xl border border-border bg-secondary/40 p-3">
+                                <Text className="text-[11px] text-muted-foreground">Total Pengeluaran</Text>
+                                <Text className="mt-0.5 text-sm font-bold text-emerald-600" numberOfLines={1}>
                                     {formatRupiah(
                                         (selectedTenant?.payments || []).reduce(
                                             (acc, p) => acc + Number(p.total || p.amount || 0),
@@ -774,15 +771,15 @@ export default function ManageTenant() {
                                     )}
                                 </Text>
                             </View>
-                            <View style={styles.statItemCard}>
-                                <Text style={styles.statItemLabel}>Total Keluhan</Text>
-                                <Text style={styles.statItemValue}>
+                            <View className="w-[48.5%] rounded-2xl border border-border bg-secondary/40 p-3">
+                                <Text className="text-[11px] text-muted-foreground">Total Keluhan</Text>
+                                <Text className="mt-0.5 text-sm font-bold text-foreground">
                                     {selectedTenant?.complaints_count ?? selectedTenant?.complaints?.length ?? 0} Keluhan
                                 </Text>
                             </View>
-                            <View style={styles.statItemCard}>
-                                <Text style={styles.statItemLabel}>Lama Tinggal</Text>
-                                <Text style={styles.statItemValue} numberOfLines={1}>
+                            <View className="w-[48.5%] rounded-2xl border border-border bg-secondary/40 p-3">
+                                <Text className="text-[11px] text-muted-foreground">Lama Tinggal</Text>
+                                <Text className="mt-0.5 text-sm font-bold text-foreground" numberOfLines={1}>
                                     {calculateStayDuration(
                                         selectedTenant?.entry_date,
                                         selectedTenant?.exit_date,
@@ -794,164 +791,153 @@ export default function ManageTenant() {
                     </View>
                 </ScrollView>
 
-                        <View style={styles.detailActions}>
-                            <TouchableOpacity
-                                style={[styles.detailBtn, { backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: 1 }]}
-                                onPress={() => handleDelete(selectedTenant)}
-                            >
-                                <Ionicons name="trash-outline" size={18} color="#ef4444" />
-                                <Text style={[styles.detailBtnText, { color: '#ef4444' }]}>Hapus</Text>
-                            </TouchableOpacity>
+                <View className="mt-2 flex-row gap-2">
+                    <TouchableOpacity
+                        className="flex-1 items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 py-2.5"
+                        onPress={() => handleDelete(selectedTenant)}
+                    >
+                        <Ionicons name="trash-outline" size={17} color={uiColors.destructive} />
+                        <Text className="text-[11px] font-bold text-destructive">Hapus</Text>
+                    </TouchableOpacity>
 
-                            <TouchableOpacity
-                                style={[styles.detailBtn, { backgroundColor: '#1e3a8a' }]}
-                                onPress={() => openEditModal(selectedTenant)}
-                            >
-                                <Ionicons name="create-outline" size={18} color="white" />
-                                <Text style={styles.detailBtnText}>Edit</Text>
-                            </TouchableOpacity>
+                    <TouchableOpacity
+                        className="flex-1 items-center justify-center gap-1 rounded-xl bg-navy-royal py-2.5"
+                        onPress={() => openEditModal(selectedTenant)}
+                    >
+                        <Ionicons name="create-outline" size={17} color="#ffffff" />
+                        <Text className="text-[11px] font-bold text-white">Edit</Text>
+                    </TouchableOpacity>
 
-                            <TouchableOpacity
-                                style={[styles.detailBtn, { backgroundColor: '#f59e0b' }]}
-                                onPress={() => fetchPayments(selectedTenant)}
-                            >
-                                <Ionicons name="receipt-outline" size={18} color="white" />
-                                <Text style={styles.detailBtnText}>Histori</Text>
-                            </TouchableOpacity>
+                    <TouchableOpacity
+                        className="flex-1 items-center justify-center gap-1 rounded-xl bg-warning py-2.5"
+                        onPress={() => fetchPayments(selectedTenant)}
+                    >
+                        <Ionicons name="receipt-outline" size={17} color="#ffffff" />
+                        <Text className="text-[11px] font-bold text-white">Histori</Text>
+                    </TouchableOpacity>
 
-                            <TouchableOpacity
-                                style={[styles.detailBtn, { backgroundColor: '#64748b' }]}
-                                onPress={() => setDetailVisible(false)}
-                            >
-                                <Ionicons name="close" size={18} color="white" />
-                                <Text style={styles.detailBtnText}>Tutup</Text>
-                            </TouchableOpacity>
-                        </View>
+                    <TouchableOpacity
+                        className="flex-1 items-center justify-center gap-1 rounded-xl bg-slate-500 py-2.5"
+                        onPress={() => setDetailVisible(false)}
+                    >
+                        <Ionicons name="close" size={17} color="#ffffff" />
+                        <Text className="text-[11px] font-bold text-white">Tutup</Text>
+                    </TouchableOpacity>
+                </View>
             </SmoothModal>
 
-            {/* PAYMENT HISTORY MODAL */}
             <SmoothModal
                 visible={paymentModalVisible}
                 onClose={() => setPaymentModalVisible(false)}
                 type="bottom"
                 contentStyle={{ paddingHorizontal: 20, paddingTop: 6, minHeight: '55%', maxHeight: '85%', paddingBottom: insets.bottom + 16 }}
             >
-                <View style={styles.detailHeader}>
-                            <Ionicons name="receipt-outline" size={32} color="#1e3a8a" />
-                            <Text style={styles.detailName}>Riwayat Pembayaran</Text>
-                            <Text style={styles.detailSub}>
-                                {selectedTenant?.name || selectedTenant?.user?.name}
-                            </Text>
-                        </View>
+                <View className="items-center py-3">
+                    <Ionicons name="receipt-outline" size={32} color={uiColors.navyRoyal} />
+                    <Text className="mt-1 text-lg font-bold text-foreground">Riwayat Pembayaran</Text>
+                    <Text className="text-xs text-muted-foreground">
+                        {selectedTenant?.name || selectedTenant?.user?.name}
+                    </Text>
+                </View>
 
-                        <View style={{ flex: 1 }}>
-                            {paymentLoading ? (
-                                <ActivityIndicator size="large" color="#1e3a8a" style={{ marginVertical: 40 }} />
-                            ) : paymentHistory.length === 0 ? (
-                                <View style={{ alignItems: 'center', marginVertical: 40 }}>
-                                    <Ionicons name="document-text-outline" size={48} color="#cbd5e1" />
-                                    <Text style={{ color: '#94a3b8', marginTop: 10 }}>Belum ada catatan pembayaran</Text>
-                                </View>
-                            ) : (
-                                <ScrollView showsVerticalScrollIndicator={false}>
-                                    {paymentHistory.map((p, i) => {
-                                        const isPaid = p.status === 'paid' || p.status === 'success' || p.status === 'lunas';
-                                        return (
-                                            <View key={p.uuid || i} style={styles.paymentCard}>
-                                                <View style={{ flex: 1 }}>
-                                                    <Text style={styles.invoiceText}>#{p.invoice_number || 'INV'}</Text>
-                                                    <Text style={styles.periodText}>
-                                                        Periode: {p.period_month ? formatDate(p.period_month) : '-'}
-                                                    </Text>
-                                                    <Text style={styles.paymentAmount}>
-                                                        {formatRupiah(p.total || p.amount)}
-                                                    </Text>
-                                                </View>
-                                                <View
-                                                    style={[
-                                                        styles.badge,
-                                                        { backgroundColor: isPaid ? '#ecfdf5' : '#fffbeb' },
-                                                    ]}
-                                                >
-                                                    <Text
-                                                        style={{
-                                                            fontSize: 12,
-                                                            fontWeight: 'bold',
-                                                            color: isPaid ? '#10b981' : '#f59e0b',
-                                                        }}
-                                                    >
-                                                        {isPaid ? 'LUNAS' : 'PENDING'}
-                                                    </Text>
-                                                </View>
+                <View className="flex-1">
+                    {paymentLoading ? (
+                        <ActivityIndicator size="large" color={uiColors.navyRoyal} style={{ marginVertical: 40 }} />
+                    ) : paymentHistory.length === 0 ? (
+                        <View className="my-10 items-center">
+                            <Ionicons name="document-text-outline" size={48} color={uiColors.input} />
+                            <Text className="mt-2.5 text-sm text-muted-foreground">Belum ada catatan pembayaran</Text>
+                        </View>
+                    ) : (
+                        <ScrollView showsVerticalScrollIndicator={false}>
+                            {paymentHistory.map((p, i) => {
+                                const isPaid = p.status === 'paid' || p.status === 'success' || p.status === 'lunas';
+                                return (
+                                    <Card key={p.uuid || i} className="mb-2.5">
+                                        <CardContent className="flex-row items-center justify-between p-3.5 pt-3.5">
+                                            <View className="flex-1">
+                                                <Text className="text-xs font-bold text-primary">
+                                                    #{p.invoice_number || 'INV'}
+                                                </Text>
+                                                <Text className="mt-0.5 text-xs text-muted-foreground">
+                                                    Periode: {p.period_month ? formatDate(p.period_month) : '-'}
+                                                </Text>
+                                                <Text className="mt-1 text-sm font-bold text-foreground">
+                                                    {formatRupiah(p.total || p.amount)}
+                                                </Text>
                                             </View>
-                                        );
-                                    })}
-                                </ScrollView>
-                            )}
-                        </View>
+                                            <Badge variant={isPaid ? 'softSuccess' : 'softWarning'}>
+                                                <Text>{isPaid ? 'LUNAS' : 'PENDING'}</Text>
+                                            </Badge>
+                                        </CardContent>
+                                    </Card>
+                                );
+                            })}
+                        </ScrollView>
+                    )}
+                </View>
 
-                        <TouchableOpacity
-                            style={[styles.saveBtn, { backgroundColor: '#1e3a8a', marginTop: 12 }]}
-                            onPress={() => setPaymentModalVisible(false)}
-                        >
-                            <Text style={styles.saveBtnText}>Tutup</Text>
-                        </TouchableOpacity>
+                <Button variant="navy" className="mt-3" onPress={() => setPaymentModalVisible(false)}>
+                    <Text className="font-bold text-white">Tutup</Text>
+                </Button>
             </SmoothModal>
 
-            {/* ADD / EDIT MODAL */}
             <Modal
                 visible={modalVisible}
                 animationType="slide"
                 onRequestClose={() => setModalVisible(false)}
                 statusBarTranslucent
             >
-                <View style={[styles.modalFull, { paddingTop: insets.top }]}>
-                    <View style={styles.modalFullHeader}>
-                        <Text style={styles.modalFullTitle}>
+                <View style={{ paddingTop: insets.top }} className="flex-1 bg-background">
+                    <View className="flex-row items-center justify-between border-b border-border bg-card px-5 py-4">
+                        <Text className="text-lg font-bold text-foreground">
                             {editMode ? 'Edit Data Penghuni' : 'Tambah Penghuni Baru'}
                         </Text>
                         <TouchableOpacity onPress={() => setModalVisible(false)}>
-                            <Ionicons name="close" size={26} color="#334155" />
+                            <Ionicons name="close" size={26} color={uiColors.secondaryForeground} />
                         </TouchableOpacity>
                     </View>
 
                     <ScrollView
-                        style={{ paddingHorizontal: 20 }}
+                        contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}
                         showsVerticalScrollIndicator={false}
                         keyboardShouldPersistTaps="handled"
                     >
                         {editMode && (
-                            <View style={styles.statusSection}>
-                                <Text style={styles.formLabel}>Status Penghuni *</Text>
-                                <View style={styles.statusToggleContainer}>
+                            <View className="mb-4 rounded-2xl border border-border bg-card p-4">
+                                <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                    Status Penghuni *
+                                </Label>
+                                <View className="flex-row gap-2.5">
                                     <TouchableOpacity
-                                        style={[
-                                            styles.statusToggleBtn,
-                                            form.status === 'active' && styles.statusToggleBtnActive,
-                                        ]}
+                                        className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border py-2.5 ${
+                                            form.status === 'active'
+                                                ? 'border-emerald-500 bg-emerald-50'
+                                                : 'border-border bg-background'
+                                        }`}
                                         onPress={() => setForm({ ...form, status: 'active', exit_date: '' })}
                                         activeOpacity={0.8}
                                     >
                                         <Ionicons
                                             name="checkmark-circle"
                                             size={18}
-                                            color={form.status === 'active' ? '#10b981' : '#94a3b8'}
+                                            color={form.status === 'active' ? uiColors.success : uiColors.subtleForeground}
                                         />
                                         <Text
-                                            style={[
-                                                styles.statusToggleText,
-                                                form.status === 'active' && styles.statusToggleTextActive,
-                                            ]}
+                                            className={`text-xs font-bold ${
+                                                form.status === 'active' ? 'text-emerald-700' : 'text-muted-foreground'
+                                            }`}
                                         >
                                             Aktif (Menempati)
                                         </Text>
                                     </TouchableOpacity>
 
                                     <TouchableOpacity
-                                        style={[
-                                            styles.statusToggleBtn,
-                                            form.status === 'inactive' && styles.statusToggleBtnInactive,
-                                        ]}
+                                        className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border py-2.5 ${
+                                            form.status === 'inactive'
+                                                ? 'border-red-500 bg-red-50'
+                                                : 'border-border bg-background'
+                                        }`}
                                         onPress={() =>
                                             setForm({
                                                 ...form,
@@ -964,13 +950,12 @@ export default function ManageTenant() {
                                         <Ionicons
                                             name="close-circle"
                                             size={18}
-                                            color={form.status === 'inactive' ? '#ef4444' : '#94a3b8'}
+                                            color={form.status === 'inactive' ? uiColors.destructive : uiColors.subtleForeground}
                                         />
                                         <Text
-                                            style={[
-                                                styles.statusToggleText,
-                                                form.status === 'inactive' && styles.statusToggleTextInactive,
-                                            ]}
+                                            className={`text-xs font-bold ${
+                                                form.status === 'inactive' ? 'text-red-700' : 'text-muted-foreground'
+                                            }`}
                                         >
                                             Nonaktif (Keluar)
                                         </Text>
@@ -978,16 +963,17 @@ export default function ManageTenant() {
                                 </View>
 
                                 {form.status === 'inactive' && (
-                                    <View style={{ marginTop: 12 }}>
-                                        <Text style={styles.formLabel}>Tanggal Keluar</Text>
-                                        <TextInput
-                                            style={styles.formInput}
+                                    <View className="mt-3">
+                                        <Label className="mb-1.5 text-xs font-bold text-secondary-foreground">
+                                            Tanggal Keluar
+                                        </Label>
+                                        <Input
+                                            className="bg-background"
                                             placeholder="YYYY-MM-DD"
-                                            placeholderTextColor="#94a3b8"
                                             value={form.exit_date}
                                             onChangeText={(v) => setForm({ ...form, exit_date: v })}
                                         />
-                                        <Text style={styles.statusHintText}>
+                                        <Text className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
                                             💡 Mengubah status menjadi Nonaktif akan menandai kamar kos terkait sebagai tersedia (available) kembali.
                                         </Text>
                                     </View>
@@ -995,48 +981,55 @@ export default function ManageTenant() {
                             </View>
                         )}
 
-                        <Text style={styles.formLabel}>Pilih Kamar *</Text>
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Pilih Kamar *
+                        </Label>
                         <TouchableOpacity
-                            style={styles.pickerTrigger}
+                            className="mb-4 h-12 flex-row items-center rounded-xl border border-input bg-card px-3.5"
                             onPress={() => setRoomModalVisible(true)}
                         >
-                            <Ionicons name="bed-outline" size={20} color="#4e73df" />
-                            <Text style={{ flex: 1, marginLeft: 10, color: form.room_id ? '#1e293b' : '#94a3b8' }}>
+                            <Ionicons name="bed-outline" size={20} color={uiColors.primary} />
+                            <Text
+                                className={`ml-2.5 flex-1 text-sm font-medium ${
+                                    form.room_id ? 'text-foreground' : 'text-muted-foreground'
+                                }`}
+                            >
                                 {form.room_id
                                     ? `Kamar ${roomList.find((r) => (r.uuid || r.id) === form.room_id)?.room_number || '-'}`
                                     : 'Klik untuk memilih kamar kost...'}
                             </Text>
-                            <Ionicons name="chevron-down" size={18} color="#94a3b8" />
+                            <Ionicons name="chevron-down" size={18} color={uiColors.subtleForeground} />
                         </TouchableOpacity>
 
-                        <Text style={styles.formLabel}>Nama Lengkap *</Text>
-                        <TextInput
-                            style={styles.formInput}
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Nama Lengkap *
+                        </Label>
+                        <Input
+                            className="mb-4"
                             placeholder="Contoh: Budi Santoso"
-                            placeholderTextColor="#94a3b8"
                             value={form.name}
                             onChangeText={(v) => setForm({ ...form, name: v })}
                         />
 
-                        <View style={{ flexDirection: 'row', gap: 12 }}>
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.formLabel}>Email *</Text>
-                                <TextInput
-                                    style={styles.formInput}
+                        <View className="mb-4 flex-row gap-3">
+                            <View className="flex-1">
+                                <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                    Email *
+                                </Label>
+                                <Input
                                     placeholder="budi@gmail.com"
-                                    placeholderTextColor="#94a3b8"
                                     autoCapitalize="none"
                                     keyboardType="email-address"
                                     value={form.email}
                                     onChangeText={(v) => setForm({ ...form, email: v })}
                                 />
                             </View>
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.formLabel}>No. HP / WA *</Text>
-                                <TextInput
-                                    style={styles.formInput}
+                            <View className="flex-1">
+                                <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                    No. HP / WA *
+                                </Label>
+                                <Input
                                     placeholder="0812..."
-                                    placeholderTextColor="#94a3b8"
                                     keyboardType="phone-pad"
                                     value={form.phone}
                                     onChangeText={(v) => setForm({ ...form, phone: v })}
@@ -1044,40 +1037,44 @@ export default function ManageTenant() {
                             </View>
                         </View>
 
-                        <Text style={styles.formLabel}>Nomor KTP *</Text>
-                        <TextInput
-                            style={styles.formInput}
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Nomor KTP *
+                        </Label>
+                        <Input
+                            className="mb-4"
                             placeholder="3201..."
-                            placeholderTextColor="#94a3b8"
                             keyboardType="numeric"
                             value={form.id_card}
                             onChangeText={(v) => setForm({ ...form, id_card: v })}
                         />
 
-                        <Text style={styles.formLabel}>Alamat Asal</Text>
-                        <TextInput
-                            style={[styles.formInput, { height: 70, textAlignVertical: 'top' }]}
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Alamat Asal
+                        </Label>
+                        <Input
+                            className="mb-4 h-20 py-3"
                             multiline
+                            textAlignVertical="top"
                             placeholder="Alamat asal sesuai KTP"
-                            placeholderTextColor="#94a3b8"
                             value={form.address}
                             onChangeText={(v) => setForm({ ...form, address: v })}
                         />
 
-                        {/* UPLOAD FOTO IDENTITAS KTP */}
-                        <Text style={styles.formLabel}>Foto Identitas KTP (Opsional)</Text>
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Foto Identitas KTP (Opsional)
+                        </Label>
                         {photo || currentPhotoUrl ? (
-                            <View style={styles.ktpPreviewBox}>
+                            <View className="relative mb-3 h-44 overflow-hidden rounded-2xl border border-border bg-secondary">
                                 <Image
                                     source={{
                                         uri: photo || currentPhotoUrl,
-                                        headers: (!photo && currentPhotoUrl && authToken) ? { Authorization: `Bearer ${authToken}` } : undefined,
+                                        headers: !photo && currentPhotoUrl && authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
                                     }}
-                                    style={styles.ktpPreviewImage}
+                                    style={{ width: '100%', height: '100%' }}
                                     contentFit="cover"
                                 />
                                 <TouchableOpacity
-                                    style={styles.ktpRemoveBtn}
+                                    className="absolute right-2.5 top-2.5 h-8 w-8 items-center justify-center rounded-full bg-destructive"
                                     onPress={() => {
                                         setPhoto(null);
                                         setCurrentPhotoUrl(null);
@@ -1088,73 +1085,74 @@ export default function ManageTenant() {
                             </View>
                         ) : null}
 
-                        <View style={styles.ktpPickerActions}>
+                        <View className="mb-4 flex-row gap-2.5">
                             <TouchableOpacity
-                                style={styles.ktpPickerBtn}
+                                className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-input bg-card py-3"
                                 onPress={pickImageFromGallery}
                                 activeOpacity={0.7}
                             >
-                                <Ionicons name="images-outline" size={18} color="#334155" />
-                                <Text style={styles.ktpPickerBtnText}>
+                                <Ionicons name="images-outline" size={18} color={uiColors.secondaryForeground} />
+                                <Text className="text-xs font-bold text-secondary-foreground">
                                     {photo || currentPhotoUrl ? 'Ganti dari Galeri' : 'Pilih dari Galeri'}
                                 </Text>
                             </TouchableOpacity>
 
                             <TouchableOpacity
-                                style={styles.ktpPickerBtn}
+                                className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-input bg-card py-3"
                                 onPress={takePhotoWithCamera}
                                 activeOpacity={0.7}
                             >
-                                <Ionicons name="camera-outline" size={18} color="#334155" />
-                                <Text style={styles.ktpPickerBtnText}>
+                                <Ionicons name="camera-outline" size={18} color={uiColors.secondaryForeground} />
+                                <Text className="text-xs font-bold text-secondary-foreground">
                                     {photo || currentPhotoUrl ? 'Ambil Ulang' : 'Foto Kamera'}
                                 </Text>
                             </TouchableOpacity>
                         </View>
 
-                        <Text style={styles.formLabel}>Tanggal Masuk</Text>
-                        <TextInput
-                            style={styles.formInput}
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Tanggal Masuk
+                        </Label>
+                        <Input
+                            className="mb-4"
                             placeholder="YYYY-MM-DD"
-                            placeholderTextColor="#94a3b8"
                             value={form.entry_date}
                             onChangeText={(v) => setForm({ ...form, entry_date: v })}
                         />
 
                         {editMode ? (
-                            <>
-                                <Text style={styles.formLabel}>Password Baru (kosongkan jika tidak ganti)</Text>
-                                <TextInput
-                                    style={styles.formInput}
+                            <View className="mb-4">
+                                <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                    Password Baru (kosongkan jika tidak ganti)
+                                </Label>
+                                <Input
                                     placeholder="Password baru..."
-                                    placeholderTextColor="#94a3b8"
                                     secureTextEntry
                                     value={form.password}
                                     onChangeText={(v) => setForm({ ...form, password: v })}
                                 />
-                            </>
+                            </View>
                         ) : null}
 
-                        <View style={styles.divider} />
-                        <Text style={styles.sectionSubtitle}>Kontak Darurat</Text>
+                        <Separator className="my-4" />
+                        <Text className="mb-3 text-sm font-bold text-foreground">Kontak Darurat</Text>
 
-                        <View style={{ flexDirection: 'row', gap: 12 }}>
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.formLabel}>Hubungan</Text>
-                                <TextInput
-                                    style={styles.formInput}
+                        <View className="mb-6 flex-row gap-3">
+                            <View className="flex-1">
+                                <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                    Hubungan
+                                </Label>
+                                <Input
                                     placeholder="Orang Tua / Saudara"
-                                    placeholderTextColor="#94a3b8"
                                     value={form.emergency_contact_name}
                                     onChangeText={(v) => setForm({ ...form, emergency_contact_name: v })}
                                 />
                             </View>
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.formLabel}>No. HP Darurat</Text>
-                                <TextInput
-                                    style={styles.formInput}
+                            <View className="flex-1">
+                                <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                    No. HP Darurat
+                                </Label>
+                                <Input
                                     placeholder="0813..."
-                                    placeholderTextColor="#94a3b8"
                                     keyboardType="phone-pad"
                                     value={form.emergency_contact_phone}
                                     onChangeText={(v) => setForm({ ...form, emergency_contact_phone: v })}
@@ -1162,18 +1160,15 @@ export default function ManageTenant() {
                             </View>
                         </View>
 
-                        <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-                            <Text style={styles.saveBtnText}>
+                        <Button variant="navy" className="h-14 rounded-2xl" onPress={handleSave}>
+                            <Text className="text-sm font-bold text-white">
                                 {editMode ? 'SIMPAN PERUBAHAN' : 'DAFTARKAN PENGHUNI'}
                             </Text>
-                        </TouchableOpacity>
-
-                        <View style={{ height: insets.bottom + 40 }} />
+                        </Button>
                     </ScrollView>
                 </View>
             </Modal>
 
-            {/* ROOM SELECTOR MODAL */}
             <Modal
                 visible={roomModalVisible}
                 transparent
@@ -1181,12 +1176,12 @@ export default function ManageTenant() {
                 onRequestClose={() => setRoomModalVisible(false)}
                 statusBarTranslucent
             >
-                <View style={styles.modalBg}>
+                <View className="flex-1 items-center justify-center bg-slate-900/60 p-5">
                     <TouchableWithoutFeedback onPress={() => setRoomModalVisible(false)}>
-                        <View style={StyleSheet.absoluteFillObject} />
+                        <View className="absolute inset-0" />
                     </TouchableWithoutFeedback>
-                    <View style={styles.roomModalBox}>
-                        <Text style={styles.roomModalTitle}>
+                    <View className="max-h-[75%] w-full max-w-[440px] rounded-3xl bg-card p-5 shadow-2xl">
+                        <Text className="mb-3 text-center text-base font-bold text-foreground">
                             {editMode ? 'Pilih Kamar' : 'Pilih Kamar Tersedia'}
                         </Text>
                         <FlatList
@@ -1194,41 +1189,38 @@ export default function ManageTenant() {
                             keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
                             renderItem={({ item }) => (
                                 <TouchableOpacity
-                                    style={styles.roomSelectItem}
+                                    className="flex-row items-center border-b border-border py-3"
                                     onPress={() => {
-                                        // Save UUID
                                         setForm({ ...form, room_id: item.uuid || item.id });
                                         setRoomModalVisible(false);
                                     }}
                                 >
-                                    <View style={styles.roomItemIcon}>
-                                        <Ionicons name="business" size={20} color="#1e3a8a" />
+                                    <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent">
+                                        <Ionicons name="business" size={20} color={uiColors.navyRoyal} />
                                     </View>
-                                    <View style={{ marginLeft: 12, flex: 1 }}>
-                                        <Text style={styles.roomNumber}>Kamar {item.room_number}</Text>
-                                        <Text style={styles.roomPrice}>
+                                    <View className="ml-3 flex-1">
+                                        <Text className="text-sm font-bold text-foreground">
+                                            Kamar {item.room_number}
+                                        </Text>
+                                        <Text className="text-xs text-muted-foreground">
                                             {formatRupiah(item.price)} • {item.status?.toUpperCase()}
                                         </Text>
                                     </View>
                                 </TouchableOpacity>
                             )}
                             ListEmptyComponent={
-                                <Text style={{ textAlign: 'center', padding: 20, color: '#94a3b8' }}>
+                                <Text className="py-6 text-center text-sm text-muted-foreground">
                                     Tidak ada kamar tersedia.
                                 </Text>
                             }
                         />
-                        <TouchableOpacity
-                            style={styles.closeRoomModalBtn}
-                            onPress={() => setRoomModalVisible(false)}
-                        >
-                            <Text style={styles.closeRoomModalText}>Batal</Text>
-                        </TouchableOpacity>
+                        <Button variant="secondary" className="mt-3" onPress={() => setRoomModalVisible(false)}>
+                            <Text className="font-semibold text-secondary-foreground">Batal</Text>
+                        </Button>
                     </View>
                 </View>
             </Modal>
 
-            {/* MODAL SUKSES PENDAFTARAN & WHATSAPP */}
             <SmoothModal
                 visible={showSuccessModal}
                 onClose={() => {
@@ -1238,72 +1230,60 @@ export default function ManageTenant() {
                 type="center"
                 contentStyle={{ padding: 22, maxWidth: 440 }}
             >
-                <View style={styles.successIconBadge}>
-                    <Ionicons name="checkmark-circle" size={50} color="#10b981" />
+                <View className="items-center">
+                    <View className="mb-3 h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
+                        <Ionicons name="checkmark-circle" size={46} color={uiColors.success} />
+                    </View>
+                    <Text className="text-center text-lg font-bold text-foreground">
+                        Penghuni Berhasil Didaftarkan!
+                    </Text>
+                    <Text className="mb-4 mt-1 text-center text-xs leading-5 text-muted-foreground">
+                        Data penghuni telah tersimpan dan bot telah menjadwalkan pesan sambutan.
+                    </Text>
+
+                    <View className="mb-4 w-full rounded-2xl border border-border bg-secondary/40 p-4">
+                        <SuccessRow label="Nama Penghuni" value={successTenantData?.name || '-'} bold />
+                        <SuccessRow label="Nomor Kamar" value={`Kamar ${successTenantData?.roomNumber || '-'}`} />
+                        <SuccessRow label="No. WhatsApp" value={successTenantData?.phone || '-'} />
+                        <SuccessRow label="Email Login" value={successTenantData?.email || '-'} isLast />
+                    </View>
+
+                    <Button
+                        className="mb-2.5 w-full gap-2 bg-[#16a34a]"
+                        onPress={() => {
+                            if (successTenantData?.waUrl) {
+                                Linking.openURL(successTenantData.waUrl).catch(() => {
+                                    showAlert('Error', 'Gagal membuka aplikasi WhatsApp.', 'error');
+                                });
+                            } else if (successTenantData?.messageText && successTenantData?.phone) {
+                                const cleanPhone = successTenantData.phone.replace(/\D/g, '');
+                                const waPhone = cleanPhone.startsWith('0') ? '62' + cleanPhone.slice(1) : cleanPhone;
+                                const fallbackUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(successTenantData.messageText)}`;
+                                Linking.openURL(fallbackUrl).catch(() => {
+                                    showAlert('Error', 'Gagal membuka aplikasi WhatsApp.', 'error');
+                                });
+                            } else {
+                                showAlert('Info', 'Tautan WhatsApp tidak tersedia.', 'info');
+                            }
+                        }}
+                    >
+                        <Ionicons name="logo-whatsapp" size={18} color="#ffffff" />
+                        <Text className="text-xs font-bold text-white">Kirim Sambutan via WhatsApp</Text>
+                    </Button>
+
+                    <Button
+                        variant="secondary"
+                        className="w-full"
+                        onPress={() => {
+                            setShowSuccessModal(false);
+                            setSuccessTenantData(null);
+                        }}
+                    >
+                        <Text className="text-xs font-semibold text-secondary-foreground">Selesai & Tutup</Text>
+                    </Button>
                 </View>
-                <Text style={styles.successModalTitle}>Penghuni Berhasil Didaftarkan!</Text>
-                <Text style={styles.successModalSubtitle}>
-                    Data penghuni telah tersimpan dan bot telah menjadwalkan pesan sambutan.
-                </Text>
-
-                <View style={styles.strukContainer}>
-                    <View style={styles.strukRow}>
-                        <Text style={styles.strukLabel}>Nama Penghuni</Text>
-                        <Text style={styles.strukValBold}>{successTenantData?.name || '-'}</Text>
-                    </View>
-                    <View style={styles.strukRow}>
-                        <Text style={styles.strukLabel}>Nomor Kamar</Text>
-                        <Text style={styles.strukVal}>Kamar {successTenantData?.roomNumber || '-'}</Text>
-                    </View>
-                    <View style={styles.strukRow}>
-                        <Text style={styles.strukLabel}>No. WhatsApp</Text>
-                        <Text style={styles.strukVal}>{successTenantData?.phone || '-'}</Text>
-                    </View>
-                    <View style={styles.strukRow}>
-                        <Text style={styles.strukLabel}>Email Login</Text>
-                        <Text style={styles.strukVal}>{successTenantData?.email || '-'}</Text>
-                    </View>
-                </View>
-
-                {/* Tombol Kirim WhatsApp */}
-                <TouchableOpacity
-                    style={styles.waButton}
-                    onPress={() => {
-                        if (successTenantData?.waUrl) {
-                            Linking.openURL(successTenantData.waUrl).catch(() => {
-                                Alert.alert('Error', 'Gagal membuka aplikasi WhatsApp.');
-                            });
-                        } else if (successTenantData?.messageText && successTenantData?.phone) {
-                            const cleanPhone = successTenantData.phone.replace(/\D/g, '');
-                            const waPhone = cleanPhone.startsWith('0') ? '62' + cleanPhone.slice(1) : cleanPhone;
-                            const fallbackUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(successTenantData.messageText)}`;
-                            Linking.openURL(fallbackUrl).catch(() => {
-                                Alert.alert('Error', 'Gagal membuka aplikasi WhatsApp.');
-                            });
-                        } else {
-                            Alert.alert('Info', 'Tautan WhatsApp tidak tersedia.');
-                        }
-                    }}
-                    activeOpacity={0.8}
-                >
-                    <Ionicons name="logo-whatsapp" size={18} color="#ffffff" style={{ marginRight: 8 }} />
-                    <Text style={styles.waButtonText}>Kirim Sambutan via WhatsApp</Text>
-                </TouchableOpacity>
-
-                {/* Tombol Selesai */}
-                <TouchableOpacity
-                    style={styles.doneBtn}
-                    onPress={() => {
-                        setShowSuccessModal(false);
-                        setSuccessTenantData(null);
-                    }}
-                    activeOpacity={0.8}
-                >
-                    <Text style={styles.doneBtnText}>Selesai & Tutup</Text>
-                </TouchableOpacity>
             </SmoothModal>
 
-            {/* FULLSCREEN KTP PREVIEW MODAL */}
             <Modal
                 visible={Boolean(fullPhotoUrl)}
                 transparent
@@ -1311,13 +1291,14 @@ export default function ManageTenant() {
                 onRequestClose={() => setFullPhotoUrl(null)}
                 statusBarTranslucent
             >
-                <View style={styles.fullPhotoModalBg}>
+                <View className="flex-1 items-center justify-center bg-black/95 p-4">
                     <TouchableWithoutFeedback onPress={() => setFullPhotoUrl(null)}>
-                        <View style={StyleSheet.absoluteFillObject} />
+                        <View className="absolute inset-0" />
                     </TouchableWithoutFeedback>
                     <StatusBar barStyle="light-content" backgroundColor="#000000" />
                     <TouchableOpacity
-                        style={styles.fullPhotoCloseBtn}
+                        style={{ top: insets.top + 16 }}
+                        className="absolute right-5 z-10 rounded-full bg-white/15 p-2"
                         onPress={() => setFullPhotoUrl(null)}
                         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                     >
@@ -1330,7 +1311,7 @@ export default function ManageTenant() {
                                 uri: fullPhotoUrl,
                                 headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
                             }}
-                            style={styles.fullPhotoImage}
+                            style={{ width: '100%', height: '80%' }}
                             contentFit="contain"
                         />
                     ) : null}
@@ -1348,3 +1329,12 @@ export default function ManageTenant() {
         </View>
     );
 }
+
+const SuccessRow = ({ label, value, bold = false, isLast = false }) => (
+    <View className={`flex-row items-center justify-between gap-4 ${isLast ? '' : 'mb-2'}`}>
+        <Text className="text-xs text-muted-foreground">{label}</Text>
+        <Text className={`flex-1 text-right text-xs ${bold ? 'font-bold text-foreground' : 'font-semibold text-foreground'}`}>
+            {value}
+        </Text>
+    </View>
+);

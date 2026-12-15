@@ -1,14 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef } from 'react';
-import {
-    Animated,
-    Easing,
-    StyleSheet,
-    Text,
-    View,
-} from 'react-native';
-import { colors, moderateScale, responsiveFont } from '../styles/theme';
+import { Animated, Easing, Text, View } from 'react-native';
+import { uiColors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 export default function LoadingScreen({
     title = '',
@@ -22,14 +17,12 @@ export default function LoadingScreen({
     const fadeAnim = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
-        // Fade in entrance
         Animated.timing(fadeAnim, {
             toValue: 1,
             duration: 350,
             useNativeDriver: true,
         }).start();
 
-        // 1. Continuous smooth rotation
         const spinLoop = Animated.loop(
             Animated.timing(spinAnim, {
                 toValue: 1,
@@ -39,7 +32,6 @@ export default function LoadingScreen({
             })
         );
 
-        // 2. Continuous pulse on the halo glow
         const pulseLoop = Animated.loop(
             Animated.sequence([
                 Animated.timing(pulseAnim, {
@@ -78,170 +70,58 @@ export default function LoadingScreen({
 
     return (
         <Animated.View
-            style={[
-                styles.container,
-                fullscreen && styles.fullscreen,
-                transparent && styles.transparentBg,
-                { opacity: fadeAnim },
-            ]}
+            style={{ opacity: fadeAnim }}
+            className={cn(
+                'items-center justify-center bg-background p-5',
+                fullscreen && 'min-h-[300px] w-full flex-1',
+                transparent && 'absolute inset-0 z-50 bg-white/85'
+            )}
         >
-            <View style={styles.card}>
-                <View style={styles.animationWrap}>
-                    {/* Pulsing Outer Halo Ring */}
+            <View className="w-[88%] max-w-[360px] items-center justify-center rounded-3xl border border-border bg-card px-8 py-7 shadow-lg shadow-slate-900/10">
+                <View className="relative mb-4 h-[88px] w-[88px] items-center justify-center">
                     <Animated.View
-                        style={[
-                            styles.haloRing,
-                            {
-                                transform: [{ scale: pulseAnim }],
-                                opacity: haloOpacity,
-                            },
-                        ]}
+                        style={{ transform: [{ scale: pulseAnim }], opacity: haloOpacity }}
+                        className="absolute h-[86px] w-[86px] rounded-full bg-blue-100"
                     />
 
-                    {/* Rotating Dashed Spinner Ring */}
                     <Animated.View
-                        style={[
-                            styles.spinnerRing,
-                            {
-                                transform: [{ rotate: spin }],
-                            },
-                        ]}
+                        style={{
+                            transform: [{ rotate: spin }],
+                            borderColor: 'transparent',
+                            borderTopColor: uiColors.primary,
+                            borderRightColor: '#60a5fa',
+                        }}
+                        className="absolute h-[78px] w-[78px] rounded-full border-[3.5px]"
                     />
 
-                    {/* Static Center Circle Icon */}
-                    <View style={styles.centerCircle}>
+                    <View className="h-[58px] w-[58px] overflow-hidden rounded-full shadow-md shadow-blue-600/25">
                         <LinearGradient
                             colors={['#1e3a8a', '#2563eb']}
                             start={{ x: 0, y: 0 }}
                             end={{ x: 1, y: 1 }}
-                            style={styles.innerGradient}
+                            className="flex-1 items-center justify-center"
                         >
                             <Ionicons name={icon} size={28} color="#ffffff" />
                         </LinearGradient>
                     </View>
                 </View>
 
-                {/* Typography */}
-                {Boolean(title) && <Text style={styles.title}>{title}</Text>}
-                <Text style={styles.message}>{message}</Text>
+                {Boolean(title) && (
+                    <Text className="mb-1 text-center text-base font-bold text-foreground">
+                        {title}
+                    </Text>
+                )}
+                <Text className="text-center text-[13px] font-medium text-muted-foreground">
+                    {message}
+                </Text>
 
-                {/* Subtle Progress Track */}
-                <View style={styles.track}>
+                <View className="mt-3.5 h-[3px] w-16 overflow-hidden rounded-full bg-secondary">
                     <Animated.View
-                        style={[
-                            styles.trackBar,
-                            {
-                                transform: [{ scaleX: pulseAnim }],
-                            },
-                        ]}
+                        style={{ transform: [{ scaleX: pulseAnim }] }}
+                        className="flex-1 rounded-full bg-primary"
                     />
                 </View>
             </View>
         </Animated.View>
     );
 }
-
-const styles = StyleSheet.create({
-    container: {
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: moderateScale(20),
-        backgroundColor: '#f8fafc',
-    },
-    fullscreen: {
-        flex: 1,
-        width: '100%',
-        minHeight: 300,
-    },
-    transparentBg: {
-        backgroundColor: 'rgba(255, 255, 255, 0.85)',
-        ...StyleSheet.absoluteFillObject,
-        zIndex: 999,
-    },
-    card: {
-        backgroundColor: '#ffffff',
-        borderRadius: 24,
-        paddingVertical: moderateScale(28),
-        paddingHorizontal: moderateScale(32),
-        alignItems: 'center',
-        justifyContent: 'center',
-        maxWidth: 360,
-        width: '88%',
-        borderWidth: 1,
-        borderColor: '#e2e8f0',
-        elevation: 6,
-        shadowColor: '#0f172a',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.08,
-        shadowRadius: 18,
-    },
-    animationWrap: {
-        width: 88,
-        height: 88,
-        justifyContent: 'center',
-        alignItems: 'center',
-        position: 'relative',
-        marginBottom: 16,
-    },
-    haloRing: {
-        position: 'absolute',
-        width: 86,
-        height: 86,
-        borderRadius: 43,
-        backgroundColor: '#dbeafe',
-    },
-    spinnerRing: {
-        position: 'absolute',
-        width: 78,
-        height: 78,
-        borderRadius: 39,
-        borderWidth: 3.5,
-        borderColor: 'transparent',
-        borderTopColor: colors.bluePrimary,
-        borderRightColor: '#60a5fa',
-        borderBottomColor: 'transparent',
-        borderLeftColor: 'transparent',
-    },
-    centerCircle: {
-        width: 58,
-        height: 58,
-        borderRadius: 29,
-        overflow: 'hidden',
-        elevation: 3,
-        shadowColor: '#2563eb',
-        shadowOpacity: 0.25,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 3 },
-    },
-    innerGradient: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    title: {
-        fontSize: responsiveFont(16),
-        fontWeight: 'bold',
-        color: '#0f172a',
-        textAlign: 'center',
-        marginBottom: 4,
-    },
-    message: {
-        fontSize: responsiveFont(13),
-        color: '#64748b',
-        textAlign: 'center',
-        fontWeight: '500',
-    },
-    track: {
-        width: 64,
-        height: 3,
-        backgroundColor: '#f1f5f9',
-        borderRadius: 2,
-        overflow: 'hidden',
-        marginTop: 14,
-    },
-    trackBar: {
-        flex: 1,
-        backgroundColor: colors.bluePrimary,
-        borderRadius: 2,
-    },
-});

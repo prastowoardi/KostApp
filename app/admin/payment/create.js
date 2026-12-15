@@ -6,7 +6,6 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     Image,
     Linking,
     Platform,
@@ -19,7 +18,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../../components/GlobalAlert';
+import ScreenHeader from '../../../components/ScreenHeader';
 import SmoothModal from '../../../components/SmoothModal';
+import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
+import { Card, CardContent } from '../../../components/ui/card';
+import { Input } from '../../../components/ui/input';
+import { Label } from '../../../components/ui/label';
+import { Separator } from '../../../components/ui/separator';
 import api, { clearAuthSession } from '../../../helpers/api';
 import {
     addMonthsToPeriod,
@@ -31,7 +37,7 @@ import {
     getLocalPeriodString,
     getLocalTimeString,
 } from '../../../helpers/formatters';
-import styles from '../../../styles/adminPaymentCreate.styles';
+import { uiColors } from '../../../lib/theme';
 
 const PAYMENT_METHODS = [
     { key: 'cash', label: 'Tunai (Cash)', icon: 'cash-outline' },
@@ -51,7 +57,7 @@ export default function CreatePayment() {
     const [searchTenant, setSearchTenant] = useState('');
     const [receipt, setReceipt] = useState(null);
     const [showSuccessModal, setShowSuccessModal] = useState(false);
-    const [datePickerType, setDatePickerType] = useState(null); // 'payment' | 'period'
+    const [datePickerType, setDatePickerType] = useState(null);
     const [proofImage, setProofImage] = useState(null);
 
     const [form, setForm] = useState({
@@ -97,7 +103,7 @@ export default function CreatePayment() {
                 router.replace('/');
                 return;
             }
-            Alert.alert('Error', 'Gagal mengambil data penghuni kost.');
+            showAlert('Error', 'Gagal mengambil data penghuni kost.', 'error');
         } finally {
             setFetchingTenants(false);
         }
@@ -286,7 +292,7 @@ export default function CreatePayment() {
     const handleSendWhatsApp = () => {
         const phone = receipt?.tenant_phone || selectedTenant?.phone;
         if (!phone) {
-            return Alert.alert('Nomor Tidak Ditemukan', 'Penghuni ini belum memiliki nomor WhatsApp yang terdaftar.');
+            return showAlert('Nomor Tidak Ditemukan', 'Penghuni ini belum memiliki nomor WhatsApp yang terdaftar.', 'warning');
         }
 
         const cleanPhone = phone.toString().replace(/\D/g, '');
@@ -324,7 +330,7 @@ export default function CreatePayment() {
             `Kwitansi ini adalah bukti pembayaran yang sah. Terima kasih atas kerjasamanya! 🙏✨`;
 
         Linking.openURL(`https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`).catch(() => {
-            Alert.alert('Error', 'Gagal membuka aplikasi WhatsApp.');
+            showAlert('Error', 'Gagal membuka aplikasi WhatsApp.', 'error');
         });
     };
 
@@ -364,82 +370,62 @@ export default function CreatePayment() {
     });
 
     return (
-        <View style={styles.container}>
+        <View className="flex-1 bg-background">
             <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
-            {/* Header */}
-            <LinearGradient
-                colors={['#0f172a', '#1e293b', '#1e3a8a']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.header, { paddingTop: insets.top + 16 }]}
-            >
-                <View style={styles.headerTop}>
-                    <TouchableOpacity
-                        onPress={() => router.back()}
-                        style={styles.backBtn}
-                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons name="chevron-back" size={24} color="white" />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Catat Pembayaran</Text>
-                    <View style={{ width: 40 }} />
-                </View>
-            </LinearGradient>
+            <ScreenHeader title="Catat Pembayaran" />
 
             <ScrollView
-                contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
+                contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 30 }}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
-                {/* Form Card */}
-                <View style={styles.card}>
-                    {/* Tenant Selector */}
-                    <Text style={styles.fieldLabel}>Pilih Penghuni Kost *</Text>
-                    <TouchableOpacity
-                        style={styles.pickerBox}
-                        onPress={() => setTenantPickerVisible(true)}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons name="person-circle-outline" size={22} color="#4e73df" />
-                        <View style={{ flex: 1, marginLeft: 10 }}>
-                            {selectedTenant ? (
-                                <>
-                                    <Text style={styles.pickerTextSelected}>
-                                        {selectedTenant.name || selectedTenant.user?.name}
+                <Card className="mx-auto mb-5 w-full max-w-[680px]">
+                    <CardContent className="p-5 pt-5">
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Pilih Penghuni Kost *
+                        </Label>
+                        <TouchableOpacity
+                            className="mb-4 flex-row items-center rounded-xl border border-input bg-background px-3.5 py-3"
+                            onPress={() => setTenantPickerVisible(true)}
+                            activeOpacity={0.7}
+                        >
+                            <Ionicons name="person-circle-outline" size={24} color={uiColors.primary} />
+                            <View className="mx-3 flex-1">
+                                {selectedTenant ? (
+                                    <>
+                                        <Text className="text-sm font-bold text-foreground">
+                                            {selectedTenant.name || selectedTenant.user?.name}
+                                        </Text>
+                                        <Text className="mt-0.5 text-xs text-muted-foreground">
+                                            Kamar {selectedTenant.room?.room_number || '-'} • {selectedTenant.phone || '-'}
+                                        </Text>
+                                    </>
+                                ) : (
+                                    <Text className="text-sm text-muted-foreground">
+                                        {fetchingTenants ? 'Memuat daftar penghuni...' : 'Pilih nama penghuni / nomor kamar'}
                                     </Text>
-                                    <Text style={styles.pickerSubSelected}>
-                                        Kamar {selectedTenant.room?.room_number || '-'} • {selectedTenant.phone || '-'}
-                                    </Text>
-                                </>
-                            ) : (
-                                <Text style={styles.pickerPlaceholder}>
-                                    {fetchingTenants ? 'Memuat daftar penghuni...' : 'Pilih nama penghuni / nomor kamar'}
-                                </Text>
-                            )}
-                        </View>
-                        <Ionicons name="chevron-down" size={20} color="#94a3b8" />
-                    </TouchableOpacity>
+                                )}
+                            </View>
+                            <Ionicons name="chevron-down" size={20} color={uiColors.subtleForeground} />
+                        </TouchableOpacity>
 
-                    {/* Tenant Payment Status Card */}
-                    {selectedTenant ? (
-                        <View style={styles.tenantPaymentStatusCard}>
-                            <View style={styles.tenantPaymentStatusRow}>
-                                <View style={styles.statusBadgeIcon}>
+                        {selectedTenant ? (
+                            <View className="mb-4 flex-row items-center rounded-2xl border border-sky-200 bg-sky-50 p-3.5">
+                                <View className="h-9 w-9 items-center justify-center rounded-xl bg-sky-100">
                                     <Ionicons
                                         name={selectedTenant.last_paid_period ? 'shield-checkmark' : 'information-circle'}
                                         size={18}
                                         color="#0284c7"
                                     />
                                 </View>
-                                <View style={{ flex: 1 }}>
-                                    <Text style={styles.tenantPaymentStatusTitle}>
+                                <View className="ml-3 flex-1">
+                                    <Text className="text-xs font-bold text-sky-900">
                                         {selectedTenant.last_paid_period
                                             ? `Terakhir Bayar: ${formatPeriodIndo(selectedTenant.last_paid_period)}`
                                             : 'Belum Ada Riwayat Bayar'}
                                     </Text>
-                                    <Text style={styles.tenantPaymentStatusDesc}>
+                                    <Text className="mt-0.5 text-xs text-sky-700">
                                         {selectedTenant.next_period
                                             ? `Pembayaran Selanjutnya: ${formatPeriodIndo(selectedTenant.next_period)}`
                                             : selectedTenant.entry_date
@@ -448,397 +434,372 @@ export default function CreatePayment() {
                                     </Text>
                                 </View>
                             </View>
-                        </View>
-                    ) : null}
+                        ) : null}
 
-                    {/* Period & Payment Date Row */}
-                    <View style={styles.row}>
-                        <View style={{ flex: 1, marginRight: 8 }}>
-                            <Text style={styles.fieldLabel}>Periode Bulan *</Text>
-                            <TouchableOpacity
-                                style={[
-                                    styles.dateBox,
-                                    isPeriodAlreadyPaid && { borderColor: '#fca5a5', backgroundColor: '#fff1f2' },
-                                ]}
-                                onPress={() => setDatePickerType('period')}
-                            >
-                                <Ionicons
-                                    name={isPeriodAlreadyPaid ? 'alert-circle' : 'calendar-outline'}
-                                    size={18}
-                                    color={isPeriodAlreadyPaid ? '#e11d48' : '#4e73df'}
-                                />
-                                <View style={{ flex: 1 }}>
-                                    <Text
-                                        style={[
-                                            styles.dateBoxText,
-                                            isPeriodAlreadyPaid && { color: '#be123c' },
-                                        ]}
-                                        numberOfLines={1}
-                                    >
-                                        {formatPeriodIndo(form.period_month)}
-                                    </Text>
-                                    <Text style={styles.dateBoxSub}>({form.period_month})</Text>
-                                </View>
-                            </TouchableOpacity>
-                        </View>
-
-                        <View style={{ flex: 1, marginLeft: 8 }}>
-                            <Text style={styles.fieldLabel}>Tanggal Bayar *</Text>
-                            <TouchableOpacity
-                                style={styles.dateBox}
-                                onPress={() => setDatePickerType('payment')}
-                            >
-                                <Ionicons name="today-outline" size={18} color="#4e73df" />
-                                <View style={{ flex: 1 }}>
-                                    <Text style={styles.dateBoxText} numberOfLines={1}>
-                                        {formatDate(form.payment_date)}
-                                    </Text>
-                                    <Text style={styles.dateBoxSub}>
-                                        {form.payment_time ? `${form.payment_time} WIB` : form.payment_date}
-                                    </Text>
-                                </View>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-
-                    {/* Period Warning Banner if already paid */}
-                    {isPeriodAlreadyPaid ? (
-                        <View style={styles.periodWarningCard}>
-                            <View style={styles.periodWarningHeader}>
-                                <Ionicons name="warning" size={17} color="#be123c" />
-                                <Text style={styles.periodWarningTitle}>Periode Ini Sudah Lunas!</Text>
-                            </View>
-                            <Text style={styles.periodWarningText}>
-                                Penghuni ini tercatat sudah membayar sewa untuk bulan{' '}
-                                <Text style={{ fontWeight: '700' }}>{formatPeriodIndo(form.period_month)}</Text>.
-                                {selectedTenant?.next_period ? (
-                                    <> Disarankan memilih periode <Text style={{ fontWeight: '700' }}>{formatPeriodIndo(selectedTenant.next_period)}</Text>.</>
-                                ) : null}
-                            </Text>
-                            {selectedTenant?.next_period && selectedTenant.next_period !== form.period_month ? (
+                        <View className="mb-4 flex-row gap-3">
+                            <View className="flex-1">
+                                <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                    Periode Bulan *
+                                </Label>
                                 <TouchableOpacity
-                                    style={styles.periodWarningActionBtn}
-                                    onPress={() => setForm((prev) => ({ ...prev, period_month: selectedTenant.next_period }))}
-                                    activeOpacity={0.8}
-                                >
-                                    <Ionicons name="refresh-outline" size={15} color="#ffffff" />
-                                    <Text style={styles.periodWarningActionText}>
-                                        Gunakan {formatPeriodIndo(selectedTenant.next_period)}
-                                    </Text>
-                                </TouchableOpacity>
-                            ) : null}
-                        </View>
-                    ) : null}
-
-                    {/* Amount */}
-                    <Text style={styles.fieldLabel}>Nominal Pembayaran (Rp) *</Text>
-                    <View style={styles.inputWrap}>
-                        <Text style={styles.currencyPrefix}>Rp</Text>
-                        <TextInput
-                            style={styles.textInput}
-                            placeholder="0"
-                            placeholderTextColor="#94a3b8"
-                            keyboardType="numeric"
-                            value={form.amount ? parseInt(form.amount).toLocaleString('id-ID') : ''}
-                            onChangeText={(val) => {
-                                const raw = val.replace(/\D/g, '');
-                                setForm((prev) => ({ ...prev, amount: raw }));
-                            }}
-                        />
-                    </View>
-
-                    {/* Late Fee */}
-                    <Text style={styles.fieldLabel}>Denda / Biaya Tambahan (Opsional)</Text>
-                    <View style={styles.inputWrap}>
-                        <Text style={styles.currencyPrefix}>Rp</Text>
-                        <TextInput
-                            style={styles.textInput}
-                            placeholder="0"
-                            placeholderTextColor="#94a3b8"
-                            keyboardType="numeric"
-                            value={form.late_fee ? parseInt(form.late_fee).toLocaleString('id-ID') : ''}
-                            onChangeText={(val) => {
-                                const raw = val.replace(/\D/g, '');
-                                setForm((prev) => ({ ...prev, late_fee: raw }));
-                            }}
-                        />
-                    </View>
-
-                    {/* Payment Method */}
-                    <Text style={styles.fieldLabel}>Metode Pembayaran *</Text>
-                    <View style={styles.methodRow}>
-                        {PAYMENT_METHODS.map((method) => {
-                            const isSelected = form.payment_method === method.key;
-                            return (
-                                <TouchableOpacity
-                                    key={method.key}
-                                    style={[
-                                        styles.methodChip,
-                                        isSelected && styles.methodChipSelected,
-                                    ]}
-                                    onPress={() => setForm((prev) => ({ ...prev, payment_method: method.key }))}
+                                    className={`flex-row items-center gap-2 rounded-xl border px-3 py-2.5 ${
+                                        isPeriodAlreadyPaid
+                                            ? 'border-red-300 bg-red-50'
+                                            : 'border-input bg-background'
+                                    }`}
+                                    onPress={() => setDatePickerType('period')}
                                 >
                                     <Ionicons
-                                        name={method.icon}
+                                        name={isPeriodAlreadyPaid ? 'alert-circle' : 'calendar-outline'}
                                         size={18}
-                                        color={isSelected ? '#ffffff' : '#64748b'}
+                                        color={isPeriodAlreadyPaid ? '#e11d48' : uiColors.primary}
                                     />
-                                    <Text
-                                        style={[
-                                            styles.methodChipText,
-                                            isSelected && styles.methodChipTextSelected,
-                                        ]}
-                                    >
-                                        {method.label}
-                                    </Text>
+                                    <View className="flex-1">
+                                        <Text
+                                            className={`text-xs font-bold ${
+                                                isPeriodAlreadyPaid ? 'text-rose-700' : 'text-foreground'
+                                            }`}
+                                            numberOfLines={1}
+                                        >
+                                            {formatPeriodIndo(form.period_month)}
+                                        </Text>
+                                        <Text className="text-[11px] text-muted-foreground">({form.period_month})</Text>
+                                    </View>
                                 </TouchableOpacity>
-                            );
-                        })}
-                    </View>
+                            </View>
 
-                    {/* Notes */}
-                    <Text style={styles.fieldLabel}>Catatan</Text>
-                    <TextInput
-                        style={[styles.textInputFull, { minHeight: 70 }]}
-                        placeholder="Contoh: Lunas via transfer Mandiri"
-                        placeholderTextColor="#94a3b8"
-                        multiline
-                        value={form.notes}
-                        onChangeText={(notes) => setForm((prev) => ({ ...prev, notes }))}
-                        textAlignVertical="top"
-                    />
-
-                    {/* Proof of Payment / Receipt Upload */}
-                    <View style={styles.proofContainer}>
-                        <Text style={styles.fieldLabel}>Bukti Pembayaran / Struk (Opsional)</Text>
-
-                        {proofImage ? (
-                            <View style={styles.proofPreviewWrap}>
-                                <Image source={{ uri: proofImage }} style={styles.proofImage} resizeMode="contain" />
-                                <View style={styles.proofBadge}>
-                                    <Ionicons name="checkmark-circle" size={14} color="#10b981" />
-                                    <Text style={styles.proofBadgeText}>Bukti Terlampir</Text>
-                                </View>
+                            <View className="flex-1">
+                                <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                    Tanggal Bayar *
+                                </Label>
                                 <TouchableOpacity
-                                    style={styles.proofRemoveBtn}
-                                    onPress={() => setProofImage(null)}
-                                    activeOpacity={0.8}
+                                    className="flex-row items-center gap-2 rounded-xl border border-input bg-background px-3 py-2.5"
+                                    onPress={() => setDatePickerType('payment')}
                                 >
-                                    <Ionicons name="trash-outline" size={13} color="#ffffff" />
-                                    <Text style={styles.proofRemoveText}>Hapus</Text>
+                                    <Ionicons name="today-outline" size={18} color={uiColors.primary} />
+                                    <View className="flex-1">
+                                        <Text className="text-xs font-bold text-foreground" numberOfLines={1}>
+                                            {formatDate(form.payment_date)}
+                                        </Text>
+                                        <Text className="text-[11px] text-muted-foreground">
+                                            {form.payment_time ? `${form.payment_time} WIB` : form.payment_date}
+                                        </Text>
+                                    </View>
                                 </TouchableOpacity>
+                            </View>
+                        </View>
+
+                        {isPeriodAlreadyPaid ? (
+                            <View className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 p-3.5">
+                                <View className="mb-1 flex-row items-center gap-1.5">
+                                    <Ionicons name="warning" size={17} color="#be123c" />
+                                    <Text className="text-xs font-bold text-rose-800">Periode Ini Sudah Lunas!</Text>
+                                </View>
+                                <Text className="text-xs leading-5 text-rose-700">
+                                    Penghuni ini tercatat sudah membayar sewa untuk bulan{' '}
+                                    <Text className="font-bold">{formatPeriodIndo(form.period_month)}</Text>.
+                                    {selectedTenant?.next_period ? (
+                                        <> Disarankan memilih periode <Text className="font-bold">{formatPeriodIndo(selectedTenant.next_period)}</Text>.</>
+                                    ) : null}
+                                </Text>
+                                {selectedTenant?.next_period && selectedTenant.next_period !== form.period_month ? (
+                                    <TouchableOpacity
+                                        className="mt-2.5 flex-row items-center justify-center gap-1.5 rounded-xl bg-rose-700 py-2"
+                                        onPress={() => setForm((prev) => ({ ...prev, period_month: selectedTenant.next_period }))}
+                                        activeOpacity={0.8}
+                                    >
+                                        <Ionicons name="refresh-outline" size={15} color="#ffffff" />
+                                        <Text className="text-xs font-bold text-white">
+                                            Gunakan {formatPeriodIndo(selectedTenant.next_period)}
+                                        </Text>
+                                    </TouchableOpacity>
+                                ) : null}
                             </View>
                         ) : null}
 
-                        <View style={styles.proofActionsRow}>
-                            <TouchableOpacity
-                                style={styles.proofPickerBtn}
-                                onPress={pickImageFromGallery}
-                                activeOpacity={0.7}
-                            >
-                                <Ionicons name="images-outline" size={18} color="#2563eb" />
-                                <Text style={styles.proofPickerBtnText}>
-                                    {proofImage ? 'Ganti dari Galeri' : 'Pilih dari Galeri'}
-                                </Text>
-                            </TouchableOpacity>
-
-                            <TouchableOpacity
-                                style={styles.proofPickerBtn}
-                                onPress={takePhotoWithCamera}
-                                activeOpacity={0.7}
-                            >
-                                <Ionicons name="camera-outline" size={18} color="#059669" />
-                                <Text style={styles.proofPickerBtnText}>
-                                    {proofImage ? 'Foto Ulang' : 'Buka Kamera'}
-                                </Text>
-                            </TouchableOpacity>
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Nominal Pembayaran (Rp) *
+                        </Label>
+                        <View className="mb-4 flex-row items-center rounded-xl border border-input bg-background px-3.5">
+                            <Text className="text-sm font-bold text-muted-foreground">Rp</Text>
+                            <TextInput
+                                className="ml-2 h-12 flex-1 text-base font-bold text-foreground"
+                                placeholder="0"
+                                placeholderTextColor={uiColors.subtleForeground}
+                                keyboardType="numeric"
+                                value={form.amount ? parseInt(form.amount).toLocaleString('id-ID') : ''}
+                                onChangeText={(val) => {
+                                    const raw = val.replace(/\D/g, '');
+                                    setForm((prev) => ({ ...prev, amount: raw }));
+                                }}
+                            />
                         </View>
-                    </View>
 
-                    {/* Submit Button */}
-                    <TouchableOpacity
-                        style={[styles.submitButton, submitting && { opacity: 0.8 }]}
-                        onPress={handleSubmit}
-                        disabled={submitting}
-                        activeOpacity={0.8}
-                    >
-                        <LinearGradient
-                            colors={['#0f172a', '#1e3a8a']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 0 }}
-                            style={styles.submitGradient}
-                        >
-                            {submitting ? (
-                                <ActivityIndicator color="#ffffff" />
-                            ) : (
-                                <View style={styles.submitRow}>
-                                    <Ionicons name="checkmark-done" size={20} color="#ffffff" />
-                                    <Text style={styles.submitText}>SIMPAN PEMBAYARAN</Text>
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Denda / Biaya Tambahan (Opsional)
+                        </Label>
+                        <View className="mb-4 flex-row items-center rounded-xl border border-input bg-background px-3.5">
+                            <Text className="text-sm font-bold text-muted-foreground">Rp</Text>
+                            <TextInput
+                                className="ml-2 h-12 flex-1 text-base font-bold text-foreground"
+                                placeholder="0"
+                                placeholderTextColor={uiColors.subtleForeground}
+                                keyboardType="numeric"
+                                value={form.late_fee ? parseInt(form.late_fee).toLocaleString('id-ID') : ''}
+                                onChangeText={(val) => {
+                                    const raw = val.replace(/\D/g, '');
+                                    setForm((prev) => ({ ...prev, late_fee: raw }));
+                                }}
+                            />
+                        </View>
+
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Metode Pembayaran *
+                        </Label>
+                        <View className="mb-4 flex-row flex-wrap gap-2">
+                            {PAYMENT_METHODS.map((method) => {
+                                const isSelected = form.payment_method === method.key;
+                                return (
+                                    <TouchableOpacity
+                                        key={method.key}
+                                        className={`flex-1 min-w-[100px] flex-row items-center justify-center gap-1.5 rounded-xl border py-2.5 px-2 ${
+                                            isSelected
+                                                ? 'border-primary bg-primary'
+                                                : 'border-border bg-secondary'
+                                        }`}
+                                        onPress={() => setForm((prev) => ({ ...prev, payment_method: method.key }))}
+                                    >
+                                        <Ionicons
+                                            name={method.icon}
+                                            size={16}
+                                            color={isSelected ? '#ffffff' : uiColors.mutedForeground}
+                                        />
+                                        <Text
+                                            className={`text-xs font-bold ${
+                                                isSelected ? 'text-white' : 'text-secondary-foreground'
+                                            }`}
+                                            numberOfLines={1}
+                                        >
+                                            {method.label}
+                                        </Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
+
+                        <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                            Catatan
+                        </Label>
+                        <Input
+                            className="mb-4 min-h-[75px] bg-background py-3"
+                            placeholder="Contoh: Lunas via transfer Mandiri"
+                            multiline
+                            value={form.notes}
+                            onChangeText={(notes) => setForm((prev) => ({ ...prev, notes }))}
+                            textAlignVertical="top"
+                        />
+
+                        <View className="mb-6">
+                            <Label className="mb-2 text-xs font-bold uppercase tracking-wider text-secondary-foreground">
+                                Bukti Pembayaran / Struk (Opsional)
+                            </Label>
+
+                            {proofImage ? (
+                                <View className="relative mb-3 h-48 overflow-hidden rounded-2xl border border-border bg-secondary">
+                                    <Image source={{ uri: proofImage }} className="h-full w-full" resizeMode="contain" />
+                                    <Badge variant="softSuccess" className="absolute left-3 top-3 gap-1">
+                                        <Ionicons name="checkmark-circle" size={14} color={uiColors.success} />
+                                        <Text>Bukti Terlampir</Text>
+                                    </Badge>
+                                    <TouchableOpacity
+                                        className="absolute right-3 top-3 flex-row items-center gap-1 rounded-xl bg-destructive px-2.5 py-1.5"
+                                        onPress={() => setProofImage(null)}
+                                        activeOpacity={0.8}
+                                    >
+                                        <Ionicons name="trash-outline" size={13} color="#ffffff" />
+                                        <Text className="text-[11px] font-bold text-white">Hapus</Text>
+                                    </TouchableOpacity>
                                 </View>
-                            )}
-                        </LinearGradient>
-                    </TouchableOpacity>
+                            ) : null}
 
-                    {/* Cancel Button */}
-                    <TouchableOpacity
-                        style={styles.cancelBtn}
-                        onPress={() => router.back()}
-                        disabled={submitting}
-                        activeOpacity={0.8}
-                    >
-                        <Text style={styles.cancelBtnText}>Batal</Text>
-                    </TouchableOpacity>
-                </View>
+                            <View className="flex-row gap-2.5">
+                                <TouchableOpacity
+                                    className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-blue-200 bg-accent py-3"
+                                    onPress={pickImageFromGallery}
+                                    activeOpacity={0.7}
+                                >
+                                    <Ionicons name="images-outline" size={18} color={uiColors.primary} />
+                                    <Text className="text-xs font-bold text-primary">
+                                        {proofImage ? 'Ganti Galeri' : 'Pilih dari Galeri'}
+                                    </Text>
+                                </TouchableOpacity>
 
-                {/* Receipt Card if Success */}
-                {receipt ? (
-                    <View style={styles.receiptCard}>
-                        <View style={styles.receiptHeader}>
-                            <Ionicons name="receipt" size={24} color="#10b981" />
-                            <Text style={styles.receiptTitle}>Struk Transaksi Tersimpan</Text>
-                        </View>
-                        <Text style={styles.receiptInvoice}>
-                            No. Invoice: #{receipt.invoice_number || receipt.invoice || receipt.id}
-                        </Text>
-                        <View style={styles.divider} />
-                        <View style={styles.receiptRow}>
-                            <Text style={styles.receiptLabel}>Penghuni:</Text>
-                            <Text style={styles.receiptValue}>{selectedTenant?.name || receipt.tenant_name || '-'}</Text>
-                        </View>
-                        <View style={styles.receiptRow}>
-                            <Text style={styles.receiptLabel}>Periode:</Text>
-                            <Text style={styles.receiptValue}>{receipt.period || formatPeriodIndo(form.period_month)}</Text>
-                        </View>
-                        <View style={styles.receiptRow}>
-                            <Text style={styles.receiptLabel}>Tanggal Bayar:</Text>
-                            <Text style={styles.receiptValue}>
-                                {receipt.formatted_payment_date ||
-                                 formatPaymentDateTime(receipt.payment_date || form.payment_date, receipt.payment_time || form.payment_time)}
-                            </Text>
-                        </View>
-                        <View style={styles.receiptRow}>
-                            <Text style={styles.receiptLabel}>Total Bayar:</Text>
-                            <Text style={[styles.receiptValue, { color: '#10b981', fontWeight: 'bold' }]}>
-                                {formatRupiah(receipt.total || receipt.amount || form.amount)}
-                            </Text>
-                        </View>
-
-                        {/* WhatsApp Action Button */}
-                        <TouchableOpacity style={styles.cardWaBtn} onPress={handleSendWhatsApp}>
-                            <Ionicons name="logo-whatsapp" size={18} color="#ffffff" />
-                            <Text style={styles.cardWaBtnText}>Kirim Kwitansi via WhatsApp</Text>
-                        </TouchableOpacity>
-
-                        {/* Back to Home Button */}
-                        <TouchableOpacity style={styles.cardHomeBtn} onPress={handleBackToHome}>
-                            <Ionicons name="home-outline" size={18} color="#1e3a8a" />
-                            <Text style={styles.cardHomeBtnText}>Kembali ke Dashboard</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity style={styles.resetBtn} onPress={resetForm}>
-                            <Ionicons name="add-circle-outline" size={18} color="#4e73df" />
-                            <Text style={styles.resetBtnText}>Catat Transaksi Baru</Text>
-                        </TouchableOpacity>
-                    </View>
-                ) : null}
-            </ScrollView>
-
-            {/* Modal Sukses & Kwitansi */}
-            <SmoothModal visible={showSuccessModal} onClose={() => setShowSuccessModal(false)} type="center" contentStyle={{ padding: 22, maxWidth: 440 }}>
-                        {/* Icon & Title */}
-                        <View style={styles.successIconBadge}>
-                            <Ionicons name="checkmark-circle" size={48} color="#10b981" />
-                        </View>
-                        <Text style={styles.successModalTitle}>Pembayaran Berhasil Dicatat!</Text>
-                        <Text style={styles.successModalSubtitle}>
-                            Transaksi telah berhasil disimpan ke sistem kos.
-                        </Text>
-
-                        {/* Struk Rincian */}
-                        <View style={styles.strukContainer}>
-                            <View style={styles.strukRow}>
-                                <Text style={styles.strukLabel}>No. Invoice</Text>
-                                <Text style={styles.strukValBold}>
-                                    #{receipt?.invoice || receipt?.payment?.invoice_number || receipt?.id || '-'}
-                                </Text>
-                            </View>
-                            <View style={styles.strukRow}>
-                                <Text style={styles.strukLabel}>Penghuni</Text>
-                                <Text style={styles.strukVal}>
-                                    {receipt?.tenant_name || selectedTenant?.name || selectedTenant?.user?.name || '-'}
-                                </Text>
-                            </View>
-                            <View style={styles.strukRow}>
-                                <Text style={styles.strukLabel}>Kamar</Text>
-                                <Text style={styles.strukVal}>
-                                    Kamar {receipt?.room_number || selectedTenant?.room?.room_number || '-'}
-                                </Text>
-                            </View>
-                            <View style={styles.strukRow}>
-                                <Text style={styles.strukLabel}>Periode</Text>
-                                <Text style={styles.strukVal}>{receipt?.period || formatPeriodIndo(form.period_month)}</Text>
-                            </View>
-                            <View style={styles.strukRow}>
-                                <Text style={styles.strukLabel}>Tanggal Bayar</Text>
-                                <Text style={styles.strukVal}>
-                                    {receipt?.formatted_payment_date ||
-                                     formatPaymentDateTime(receipt?.payment_date || form.payment_date, receipt?.payment_time || form.payment_time)}
-                                </Text>
-                            </View>
-                            <View style={styles.strukDivider} />
-                            <View style={styles.strukRow}>
-                                <Text style={[styles.strukLabel, { fontWeight: 'bold' }]}>Total Bayar</Text>
-                                <Text style={styles.strukTotalVal}>
-                                    {formatRupiah(receipt?.total || form.amount)}
-                                </Text>
-                            </View>
-                            <View style={styles.strukRow}>
-                                <Text style={styles.strukLabel}>Status</Text>
-                                <View style={styles.lunasBadge}>
-                                    <Text style={styles.lunasBadgeText}>LUNAS</Text>
-                                </View>
+                                <TouchableOpacity
+                                    className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 py-3"
+                                    onPress={takePhotoWithCamera}
+                                    activeOpacity={0.7}
+                                >
+                                    <Ionicons name="camera-outline" size={18} color={uiColors.successDark} />
+                                    <Text className="text-xs font-bold text-emerald-700">
+                                        {proofImage ? 'Foto Ulang' : 'Buka Kamera'}
+                                    </Text>
+                                </TouchableOpacity>
                             </View>
                         </View>
 
-                        {/* Tombol Kirim Kwitansi via WhatsApp */}
-                        {/* <TouchableOpacity
-                            style={styles.waButton}
-                            onPress={handleSendWhatsApp}
-                            activeOpacity={0.8}
-                        >
-                            <Ionicons name="logo-whatsapp" size={20} color="#ffffff" />
-                            <Text style={styles.waButtonText}>Kirim Kwitansi via WhatsApp</Text>
-                        </TouchableOpacity> */}
-
-                        {/* Tombol Selesai & Kembali ke Home */}
-                        <TouchableOpacity
-                            style={styles.doneButton}
-                            onPress={handleBackToHome}
-                            activeOpacity={0.8}
+                        <Button
+                            className="h-14 overflow-hidden rounded-2xl p-0"
+                            onPress={handleSubmit}
+                            disabled={submitting}
                         >
                             <LinearGradient
                                 colors={['#0f172a', '#1e3a8a']}
                                 start={{ x: 0, y: 0 }}
                                 end={{ x: 1, y: 0 }}
-                                style={styles.doneGradient}
+                                className="h-full w-full flex-row items-center justify-center gap-2"
                             >
-                                <Ionicons name="home-outline" size={18} color="#ffffff" />
-                                <Text style={styles.doneButtonText}>Selesai & Kembali ke Dashboard</Text>
+                                {submitting ? (
+                                    <ActivityIndicator color="#ffffff" />
+                                ) : (
+                                    <>
+                                        <Ionicons name="checkmark-done" size={20} color="#ffffff" />
+                                        <Text className="text-sm font-bold tracking-wider text-white">
+                                            SIMPAN PEMBAYARAN
+                                        </Text>
+                                    </>
+                                )}
                             </LinearGradient>
-                        </TouchableOpacity>
+                        </Button>
 
-                        {/* Tombol Catat Transaksi Lain */}
-                        <TouchableOpacity
-                            style={styles.recordAnotherBtn}
-                            onPress={handleRecordAnother}
-                            activeOpacity={0.7}
+                        <Button
+                            variant="secondary"
+                            className="mt-3"
+                            onPress={() => router.back()}
+                            disabled={submitting}
                         >
-                            <Ionicons name="add-circle-outline" size={16} color="#64748b" />
-                            <Text style={styles.recordAnotherText}>Catat Transaksi Lain</Text>
-                        </TouchableOpacity>
+                            <Text className="font-semibold text-secondary-foreground">Batal</Text>
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                {receipt ? (
+                    <Card className="mx-auto w-full max-w-[680px] border-emerald-200">
+                        <CardContent className="p-5 pt-5">
+                            <View className="flex-row items-center gap-2">
+                                <Ionicons name="receipt" size={24} color={uiColors.success} />
+                                <Text className="text-base font-bold text-foreground">Struk Transaksi Tersimpan</Text>
+                            </View>
+                            <Text className="mt-1 text-xs font-semibold text-muted-foreground">
+                                No. Invoice: #{receipt.invoice_number || receipt.invoice || receipt.id}
+                            </Text>
+                            <Separator className="my-3.5" />
+
+                            <ReceiptRow label="Penghuni:" value={selectedTenant?.name || receipt.tenant_name || '-'} />
+                            <ReceiptRow label="Periode:" value={receipt.period || formatPeriodIndo(form.period_month)} />
+                            <ReceiptRow
+                                label="Tanggal Bayar:"
+                                value={
+                                    receipt.formatted_payment_date ||
+                                    formatPaymentDateTime(
+                                        receipt.payment_date || form.payment_date,
+                                        receipt.payment_time || form.payment_time
+                                    )
+                                }
+                            />
+                            <View className="mb-4 flex-row items-center justify-between">
+                                <Text className="text-xs font-medium text-muted-foreground">Total Bayar:</Text>
+                                <Text className="text-base font-extrabold text-success">
+                                    {formatRupiah(receipt.total || receipt.amount || form.amount)}
+                                </Text>
+                            </View>
+
+                            <Button className="mb-2.5 gap-2 bg-[#16a34a]" onPress={handleSendWhatsApp}>
+                                <Ionicons name="logo-whatsapp" size={18} color="#ffffff" />
+                                <Text className="text-xs font-bold text-white">Kirim Kwitansi via WhatsApp</Text>
+                            </Button>
+
+                            <Button variant="secondary" className="mb-2.5 gap-2" onPress={handleBackToHome}>
+                                <Ionicons name="home-outline" size={18} color={uiColors.navyRoyal} />
+                                <Text className="text-xs font-bold text-navy-royal">Kembali ke Dashboard</Text>
+                            </Button>
+
+                            <Button variant="outline" className="gap-2" onPress={resetForm}>
+                                <Ionicons name="add-circle-outline" size={18} color={uiColors.primary} />
+                                <Text className="text-xs font-bold text-primary">Catat Transaksi Baru</Text>
+                            </Button>
+                        </CardContent>
+                    </Card>
+                ) : null}
+            </ScrollView>
+
+            <SmoothModal visible={showSuccessModal} onClose={() => setShowSuccessModal(false)} type="center" contentStyle={{ padding: 22, maxWidth: 440 }}>
+                <View className="items-center">
+                    <View className="mb-3 h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
+                        <Ionicons name="checkmark-circle" size={44} color={uiColors.success} />
+                    </View>
+                    <Text className="text-center text-lg font-bold text-foreground">
+                        Pembayaran Berhasil Dicatat!
+                    </Text>
+                    <Text className="mb-4 mt-1 text-center text-xs text-muted-foreground">
+                        Transaksi telah berhasil disimpan ke sistem kos.
+                    </Text>
+
+                    <View className="mb-4 w-full rounded-2xl border border-border bg-secondary/40 p-4">
+                        <ReceiptRow label="No. Invoice" value={`#${receipt?.invoice || receipt?.payment?.invoice_number || receipt?.id || '-'}`} bold />
+                        <ReceiptRow label="Penghuni" value={receipt?.tenant_name || selectedTenant?.name || selectedTenant?.user?.name || '-'} />
+                        <ReceiptRow label="Kamar" value={`Kamar ${receipt?.room_number || selectedTenant?.room?.room_number || '-'}`} />
+                        <ReceiptRow label="Periode" value={receipt?.period || formatPeriodIndo(form.period_month)} />
+                        <ReceiptRow
+                            label="Tanggal Bayar"
+                            value={
+                                receipt?.formatted_payment_date ||
+                                formatPaymentDateTime(
+                                    receipt?.payment_date || form.payment_date,
+                                    receipt?.payment_time || form.payment_time
+                                )
+                            }
+                        />
+                        <Separator className="my-2.5" />
+                        <View className="mb-2 flex-row items-center justify-between">
+                            <Text className="text-xs font-bold text-foreground">Total Bayar</Text>
+                            <Text className="text-base font-extrabold text-success">
+                                {formatRupiah(receipt?.total || form.amount)}
+                            </Text>
+                        </View>
+                        <View className="flex-row items-center justify-between">
+                            <Text className="text-xs text-muted-foreground">Status</Text>
+                            <Badge variant="softSuccess" className="px-2.5 py-0.5">
+                                <Text className="text-[10px]">LUNAS</Text>
+                            </Badge>
+                        </View>
+                    </View>
+
+                    <Button
+                        className="mb-2.5 w-full overflow-hidden rounded-xl p-0"
+                        onPress={handleBackToHome}
+                    >
+                        <LinearGradient
+                            colors={['#0f172a', '#1e3a8a']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            className="h-full w-full flex-row items-center justify-center gap-2"
+                        >
+                            <Ionicons name="home-outline" size={18} color="#ffffff" />
+                            <Text className="text-xs font-bold text-white">Selesai & Kembali ke Dashboard</Text>
+                        </LinearGradient>
+                    </Button>
+
+                    <TouchableOpacity
+                        className="flex-row items-center justify-center gap-1.5 py-2"
+                        onPress={handleRecordAnother}
+                        activeOpacity={0.7}
+                    >
+                        <Ionicons name="add-circle-outline" size={16} color={uiColors.mutedForeground} />
+                        <Text className="text-xs font-semibold text-muted-foreground">Catat Transaksi Lain</Text>
+                    </TouchableOpacity>
+                </View>
             </SmoothModal>
 
-            {/* Date Picker Modal */}
             <DateTimePickerModal
                 isVisible={!!datePickerType}
                 mode="date"
@@ -846,69 +807,67 @@ export default function CreatePayment() {
                 onCancel={() => setDatePickerType(null)}
             />
 
-            {/* Tenant Picker Modal */}
             <SmoothModal
                 visible={tenantPickerVisible}
                 onClose={() => setTenantPickerVisible(false)}
                 type="bottom"
                 contentStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 20 }}
             >
-                <View style={styles.modalHeader}>
-                    <Text style={styles.modalTitle}>Pilih Penghuni Kost</Text>
+                <View className="mb-3 flex-row items-center justify-between pt-2">
+                    <Text className="text-lg font-bold text-foreground">Pilih Penghuni Kost</Text>
                     <TouchableOpacity onPress={() => setTenantPickerVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                        <Ionicons name="close" size={24} color="#64748b" />
+                        <Ionicons name="close" size={24} color={uiColors.mutedForeground} />
                     </TouchableOpacity>
                 </View>
 
-                        <View style={styles.searchBar}>
-                            <Ionicons name="search" size={18} color="#94a3b8" />
-                            <TextInput
-                                style={styles.searchInput}
-                                placeholder="Cari nama atau nomor kamar..."
-                                placeholderTextColor="#94a3b8"
-                                value={searchTenant}
-                                onChangeText={setSearchTenant}
-                            />
-                        </View>
+                <View className="mb-3 flex-row items-center rounded-xl border border-input bg-background px-3">
+                    <Ionicons name="search" size={18} color={uiColors.subtleForeground} />
+                    <TextInput
+                        className="ml-2 h-11 flex-1 text-sm text-foreground"
+                        placeholder="Cari nama atau nomor kamar..."
+                        placeholderTextColor={uiColors.subtleForeground}
+                        value={searchTenant}
+                        onChangeText={setSearchTenant}
+                    />
+                </View>
 
-                        <ScrollView style={{ maxHeight: 350 }}>
-                            {filteredTenants.length > 0 ? (
-                                filteredTenants.map((item, idx) => (
-                                    <TouchableOpacity
-                                        key={idx}
-                                        style={styles.tenantListItem}
-                                        onPress={() => selectTenant(item)}
-                                    >
-                                        <View style={styles.tenantIconCircle}>
-                                            <Ionicons name="bed" size={18} color="#4e73df" />
-                                        </View>
-                                        <View style={{ flex: 1, marginLeft: 12 }}>
-                                            <Text style={styles.tenantListName}>
-                                                {item.name || item.user?.name}
-                                            </Text>
-                                            <Text style={styles.tenantListSub}>
-                                                Kamar {item.room?.room_number || '-'} • Tarif:{' '}
-                                                {formatRupiah(item.room?.price || 0)}
-                                            </Text>
-                                            {item.next_period ? (
-                                                <View style={styles.tenantListNextPeriodBadge}>
-                                                    <Text style={styles.tenantListNextPeriodText}>
-                                                        {item.last_paid_period
-                                                            ? `Terakhir: ${formatPeriodIndo(item.last_paid_period)} → Next: ${formatPeriodIndo(item.next_period)}`
-                                                            : `Periode: ${formatPeriodIndo(item.next_period)}`}
-                                                    </Text>
-                                                </View>
-                                            ) : null}
-                                        </View>
-                                        <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
-                                    </TouchableOpacity>
-                                ))
-                            ) : (
-                                <View style={{ padding: 30, alignItems: 'center' }}>
-                                    <Text style={{ color: '#94a3b8' }}>Penghuni tidak ditemukan.</Text>
+                <ScrollView style={{ maxHeight: 350 }}>
+                    {filteredTenants.length > 0 ? (
+                        filteredTenants.map((item, idx) => (
+                            <TouchableOpacity
+                                key={idx}
+                                className="flex-row items-center border-b border-border py-3"
+                                onPress={() => selectTenant(item)}
+                            >
+                                <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent">
+                                    <Ionicons name="bed" size={18} color={uiColors.primary} />
                                 </View>
-                            )}
-                        </ScrollView>
+                                <View className="mx-3 flex-1">
+                                    <Text className="text-sm font-bold text-foreground">
+                                        {item.name || item.user?.name}
+                                    </Text>
+                                    <Text className="mt-0.5 text-xs text-muted-foreground">
+                                        Kamar {item.room?.room_number || '-'} • Tarif: {formatRupiah(item.room?.price || 0)}
+                                    </Text>
+                                    {item.next_period ? (
+                                        <Badge variant="softPrimary" className="mt-1.5 self-start px-2 py-0.5">
+                                            <Text className="text-[10px]">
+                                                {item.last_paid_period
+                                                    ? `Terakhir: ${formatPeriodIndo(item.last_paid_period)} → Next: ${formatPeriodIndo(item.next_period)}`
+                                                    : `Periode: ${formatPeriodIndo(item.next_period)}`}
+                                            </Text>
+                                        </Badge>
+                                    ) : null}
+                                </View>
+                                <Ionicons name="chevron-forward" size={18} color={uiColors.input} />
+                            </TouchableOpacity>
+                        ))
+                    ) : (
+                        <View className="items-center py-8">
+                            <Text className="text-sm text-muted-foreground">Penghuni tidak ditemukan.</Text>
+                        </View>
+                    )}
+                </ScrollView>
             </SmoothModal>
 
             <GlobalAlert
@@ -922,3 +881,12 @@ export default function CreatePayment() {
         </View>
     );
 }
+
+const ReceiptRow = ({ label, value, bold = false }) => (
+    <View className="mb-2 flex-row items-center justify-between gap-4">
+        <Text className="text-xs text-muted-foreground">{label}</Text>
+        <Text className={`flex-1 text-right text-xs ${bold ? 'font-bold text-foreground' : 'font-semibold text-foreground'}`}>
+            {value}
+        </Text>
+    </View>
+);

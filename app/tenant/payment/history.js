@@ -1,20 +1,23 @@
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
-    ActivityIndicator,
     FlatList,
     RefreshControl,
     StatusBar,
     Text,
     TouchableOpacity,
     View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import api, { clearAuthSession } from "../../../helpers/api";
-import { formatRupiah, formatDate, formatMonthYear } from "../../../helpers/formatters";
-import styles from "../../../styles/tenantPaymentHistory.styles";
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import LoadingScreen from '../../../components/LoadingScreen';
+import ScreenHeader from '../../../components/ScreenHeader';
+import { Badge } from '../../../components/ui/badge';
+import { Card, CardContent } from '../../../components/ui/card';
+import { Separator } from '../../../components/ui/separator';
+import api, { clearAuthSession } from '../../../helpers/api';
+import { formatDate, formatMonthYear, formatRupiah } from '../../../helpers/formatters';
+import { uiColors } from '../../../lib/theme';
 
 export default function PaymentHistory() {
   const insets = useSafeAreaInsets();
@@ -34,10 +37,10 @@ export default function PaymentHistory() {
         setPayments([]);
       }
     } catch (error) {
-      console.log("Error fetch payment history:", error.response?.data || error.message);
+      console.log('Error fetch payment history:', error.response?.data || error.message);
       if (error.response?.status === 401) {
         await clearAuthSession();
-        router.replace("/");
+        router.replace('/');
       }
     } finally {
       setLoading(false);
@@ -45,9 +48,11 @@ export default function PaymentHistory() {
     }
   }, [router]);
 
-  useEffect(() => {
-    fetchHistory();
-  }, [fetchHistory]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchHistory();
+    }, [fetchHistory])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -56,107 +61,96 @@ export default function PaymentHistory() {
 
   const renderItem = ({ item }) => {
     if (!item) return null;
-    const statusLower = (item.status || "").toLowerCase();
-    const isPaid = statusLower === "paid" || statusLower === "lunas" || statusLower === "verified";
-    const isPending = statusLower === "pending";
+    const statusLower = (item.status || '').toLowerCase();
+    const isPaid = statusLower === 'paid' || statusLower === 'lunas' || statusLower === 'verified';
+    const isPending = statusLower === 'pending';
 
-    const statusBg = isPaid ? "#ecfdf5" : isPending ? "#fffbeb" : "#fef2f2";
-    const statusColor = isPaid ? "#10b981" : isPending ? "#f59e0b" : "#ef4444";
-    const statusLabel = isPaid ? "Lunas" : isPending ? "Menunggu" : "Ditolak";
+    const statusVariant = isPaid ? 'softSuccess' : isPending ? 'softWarning' : 'softDestructive';
+    const statusLabel = isPaid ? 'Lunas' : isPending ? 'Menunggu' : 'Ditolak';
     const targetId = item.uuid || item.id;
 
     return (
-      <TouchableOpacity
-        style={styles.card}
-        onPress={() =>
-          router.push({
-            pathname: "/tenant/payment/detail",
-            params: { id: targetId },
-          })
-        }
-        activeOpacity={0.8}
-      >
-        <View style={styles.cardHeader}>
-          <View style={styles.invoiceRow}>
-            <Ionicons name="receipt-outline" size={16} color="#4e73df" />
-            <Text style={styles.invoiceText}>#{item.invoice_number || "INV-000"}</Text>
-          </View>
-          <View style={[styles.statusBadge, { backgroundColor: statusBg }]}>
-            <Text style={[styles.statusBadgeText, { color: statusColor }]}>
-              {statusLabel}
-            </Text>
-          </View>
-        </View>
+      <Card className="mb-3.5" asChild>
+        <TouchableOpacity
+          onPress={() =>
+            router.push({
+              pathname: '/tenant/payment/detail',
+              params: { id: targetId },
+            })
+          }
+          activeOpacity={0.8}
+        >
+          <CardContent className="p-4 pt-4">
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center gap-2">
+                <Ionicons name="receipt-outline" size={16} color={uiColors.primary} />
+                <Text className="text-sm font-bold text-foreground">
+                  #{item.invoice_number || 'INV-000'}
+                </Text>
+              </View>
+              <Badge variant={statusVariant}>
+                <Text>{statusLabel}</Text>
+              </Badge>
+            </View>
 
-        <View style={styles.divider} />
+            <Separator className="my-3" />
 
-        <View style={styles.cardBody}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.periodLabel}>Periode Sewa</Text>
-            <Text style={styles.periodValue}>
-              {item.period_month ? formatMonthYear(item.period_month) : "-"}
-            </Text>
-            <Text style={styles.paymentDate}>
-              Dibayar: {formatDate(item.payment_date || item.created_at)}
-            </Text>
-          </View>
+            <View className="flex-row items-center justify-between">
+              <View className="flex-1 pr-3">
+                <Text className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Periode Sewa
+                </Text>
+                <Text className="mt-0.5 text-base font-bold text-foreground">
+                  {item.period_month ? formatMonthYear(item.period_month) : '-'}
+                </Text>
+                <Text className="mt-1 text-xs text-muted-foreground">
+                  Dibayar: {formatDate(item.payment_date || item.created_at)}
+                </Text>
+              </View>
 
-          <View style={{ alignItems: "flex-end" }}>
-            <Text style={styles.amountLabel}>Total Tagihan</Text>
-            <Text style={styles.amountValue}>
-              {formatRupiah(item.total || item.amount || 0)}
-            </Text>
-          </View>
-        </View>
-      </TouchableOpacity>
+              <View className="items-end">
+                <Text className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Total Tagihan
+                </Text>
+                <Text className="mt-0.5 text-base font-bold text-primary">
+                  {formatRupiah(item.total || item.amount || 0)}
+                </Text>
+              </View>
+            </View>
+          </CardContent>
+        </TouchableOpacity>
+      </Card>
     );
   };
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-background">
       <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
-      {/* Header */}
-      <LinearGradient
-        colors={["#0f172a", "#1e293b", "#1e3a8a"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.header, { paddingTop: insets.top + 16 }]}
-      >
-        <View style={styles.headerTop}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={24} color="white" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Riwayat Pembayaran</Text>
-          <View style={{ width: 40 }} />
-        </View>
-      </LinearGradient>
+      <ScreenHeader title="Riwayat Pembayaran" />
 
       {loading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#1e3a8a" />
-          <Text style={styles.loadingText}>Memuat riwayat transaksi...</Text>
-        </View>
+        <LoadingScreen title="Riwayat Pembayaran" message="Memuat riwayat transaksi..." icon="receipt-outline" />
       ) : (
         <FlatList
           data={payments}
           keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
           renderItem={renderItem}
-          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={["#2563eb"]}
-              tintColor="#2563eb"
+              colors={[uiColors.primary]}
+              tintColor={uiColors.primary}
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="receipt-outline" size={56} color="#cbd5e1" />
-              <Text style={styles.emptyTitle}>Belum Ada Pembayaran</Text>
-              <Text style={styles.emptySubtitle}>
+            <View className="flex-1 items-center justify-center py-16">
+              <Ionicons name="receipt-outline" size={56} color={uiColors.input} />
+              <Text className="mt-3 text-lg font-bold text-foreground">Belum Ada Pembayaran</Text>
+              <Text className="mt-1.5 max-w-[280px] text-center text-sm leading-5 text-muted-foreground">
                 Riwayat pembayaran sewa kamar Anda akan muncul di sini.
               </Text>
             </View>

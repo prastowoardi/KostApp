@@ -5,61 +5,62 @@ import {
     Animated,
     Easing,
     Modal,
-    StyleSheet,
     Text,
     TouchableOpacity,
     TouchableWithoutFeedback,
     View,
 } from 'react-native';
+import { uiColors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
-const GlobalAlert = ({ 
-    visible, 
-    title, 
-    message, 
-    type = 'success', 
-    onClose, 
-    onConfirm, 
-    confirmText = "OK", 
-    cancelText = "Batal",
-    isConfirmation = false
+const GlobalAlert = ({
+    visible,
+    title,
+    message,
+    type = 'success',
+    onClose,
+    onConfirm,
+    confirmText = 'OK',
+    cancelText = 'Batal',
+    isConfirmation = false,
 }) => {
     const isConfirmMode = isConfirmation || type === 'confirmation';
 
     const config = {
-        success: { 
-            icon: 'checkmark-circle', 
-            color: '#10b981', 
-            bg: '#ecfdf5',
-            btn: '#10b981',
-            haptic: Haptics.NotificationFeedbackType.Success
+        success: {
+            icon: 'checkmark-circle',
+            color: uiColors.success,
+            bgClass: 'bg-emerald-50',
+            btnClass: 'bg-success',
+            haptic: Haptics.NotificationFeedbackType.Success,
         },
-        error: { 
-            icon: 'close-circle', 
-            color: '#ef4444', 
-            bg: '#fef2f2',
-            btn: '#ef4444',
-            haptic: Haptics.NotificationFeedbackType.Error
+        error: {
+            icon: 'close-circle',
+            color: uiColors.destructive,
+            bgClass: 'bg-red-50',
+            btnClass: 'bg-destructive',
+            haptic: Haptics.NotificationFeedbackType.Error,
         },
-        warning: { 
-            icon: 'warning', 
-            color: '#f59e0b', 
-            bg: '#fffbeb',
-            btn: '#f59e0b',
-            haptic: Haptics.NotificationFeedbackType.Warning
+        warning: {
+            icon: 'warning',
+            color: uiColors.warning,
+            bgClass: 'bg-amber-50',
+            btnClass: 'bg-warning',
+            haptic: Haptics.NotificationFeedbackType.Warning,
         },
-        info: { 
-            icon: 'information-circle', 
-            color: '#2563eb', 
-            bg: '#eff6ff',
-            btn: '#2563eb',
-            haptic: Haptics.ImpactFeedbackStyle.Light
+        info: {
+            icon: 'information-circle',
+            color: uiColors.primary,
+            bgClass: 'bg-accent',
+            btnClass: 'bg-primary',
+            haptic: Haptics.ImpactFeedbackStyle.Light,
         },
-        confirmation: { 
-            icon: 'help-circle-outline', 
-            color: '#1e3a8a', 
-            bg: '#eff6ff',
-            btn: '#1e3a8a',
-            haptic: Haptics.ImpactFeedbackStyle.Medium
+        confirmation: {
+            icon: 'help-circle-outline',
+            color: uiColors.navyRoyal,
+            bgClass: 'bg-accent',
+            btnClass: 'bg-navy-royal',
+            haptic: Haptics.ImpactFeedbackStyle.Medium,
         },
     };
 
@@ -79,7 +80,6 @@ const GlobalAlert = ({
             translateYAnim.setValue(20);
             iconScaleAnim.setValue(0.6);
 
-            // Trigger gentle haptic feedback
             try {
                 if (theme.haptic) {
                     if (type === 'confirmation' || type === 'info') {
@@ -155,7 +155,7 @@ const GlobalAlert = ({
         return parts.map((part, index) => {
             if (part.startsWith('*') && part.endsWith('*')) {
                 return (
-                    <Text key={index} style={{ fontWeight: 'bold', color: '#1e293b' }}>
+                    <Text key={index} className="font-bold text-slate-800">
                         {part.replace(/\*/g, '')}
                     </Text>
                 );
@@ -176,65 +176,59 @@ const GlobalAlert = ({
             onRequestClose={onClose}
             statusBarTranslucent
         >
-            <View style={styles.overlay}>
+            <View className="flex-1 items-center justify-center p-7">
                 <TouchableWithoutFeedback onPress={!isConfirmMode ? onClose : null}>
-                    <Animated.View style={[styles.backdrop, { opacity: backdropAnim }]} />
+                    <Animated.View
+                        style={{ opacity: backdropAnim }}
+                        className="absolute inset-0 bg-slate-900/65"
+                    />
                 </TouchableWithoutFeedback>
 
                 <Animated.View
-                    style={[
-                        styles.alertBox,
-                        {
-                            transform: [
-                                { translateY: translateYAnim },
-                                { scale: scaleAnim },
-                            ],
-                        },
-                    ]}
+                    style={{
+                        transform: [{ translateY: translateYAnim }, { scale: scaleAnim }],
+                    }}
+                    className="max-h-[90%] w-full max-w-[420px] items-center rounded-[26px] border border-border bg-card px-6 pb-6 pt-7 shadow-2xl"
                 >
-                    {/* Icon Section with pop animation */}
                     <Animated.View
-                        style={[
-                            styles.iconContainer,
-                            {
-                                backgroundColor: theme.bg,
-                                transform: [{ scale: iconScaleAnim }],
-                            },
-                        ]}
+                        style={{ transform: [{ scale: iconScaleAnim }] }}
+                        className={cn('mb-4 h-20 w-20 items-center justify-center rounded-full', theme.bgClass)}
                     >
                         <Ionicons name={theme.icon} size={46} color={theme.color} />
                     </Animated.View>
-                    
-                    {/* Text Section */}
-                    <Text style={styles.title}>{title}</Text>
-                    <Text style={styles.message}>{renderMessage(message)}</Text>
 
-                    {/* Button Section */}
+                    <Text className="mb-2 text-center text-xl font-bold text-foreground">{title}</Text>
+                    <Text className="mb-6 px-2 text-center text-[15px] leading-[22px] text-muted-foreground">
+                        {renderMessage(message)}
+                    </Text>
+
                     {isConfirmMode ? (
-                        <View style={styles.buttonGroup}>
-                            <TouchableOpacity 
-                                style={[styles.button, styles.cancelBtn]} 
+                        <View className="w-full flex-row gap-3">
+                            <TouchableOpacity
+                                className="flex-1 items-center justify-center rounded-2xl bg-secondary py-3.5"
                                 onPress={onClose}
                                 activeOpacity={0.7}
                             >
-                                <Text style={styles.cancelText}>{cancelText}</Text>
+                                <Text className="text-[15px] font-semibold text-muted-foreground">
+                                    {cancelText}
+                                </Text>
                             </TouchableOpacity>
-                            
-                            <TouchableOpacity 
-                                style={[styles.button, { backgroundColor: theme.btn, flex: 1.5 }]} 
+
+                            <TouchableOpacity
+                                className={cn('flex-[1.5] items-center justify-center rounded-2xl py-3.5', theme.btnClass)}
                                 onPress={onConfirm}
                                 activeOpacity={0.75}
                             >
-                                <Text style={styles.buttonText}>{confirmText}</Text>
+                                <Text className="text-[15px] font-bold text-white">{confirmText}</Text>
                             </TouchableOpacity>
                         </View>
                     ) : (
-                        <TouchableOpacity 
-                            style={[styles.button, { backgroundColor: theme.btn }]} 
+                        <TouchableOpacity
+                            className={cn('w-full items-center justify-center rounded-2xl py-3.5', theme.btnClass)}
                             onPress={onConfirm || onClose}
                             activeOpacity={0.75}
                         >
-                            <Text style={styles.buttonText}>{confirmText}</Text>
+                            <Text className="text-[15px] font-bold text-white">{confirmText}</Text>
                         </TouchableOpacity>
                     )}
                 </Animated.View>
@@ -242,84 +236,5 @@ const GlobalAlert = ({
         </Modal>
     );
 };
-
-const styles = StyleSheet.create({
-    overlay: {
-        flex: 1,
-        ...StyleSheet.absoluteFillObject,
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 28,
-    },
-    backdrop: {
-        ...StyleSheet.absoluteFillObject,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-    },
-    alertBox: {
-        width: '100%',
-        maxWidth: 420,
-        maxHeight: '90%',
-        backgroundColor: '#ffffff',
-        borderRadius: 26,
-        paddingHorizontal: 26,
-        paddingTop: 28,
-        paddingBottom: 24,
-        alignItems: 'center',
-        elevation: 24,
-        shadowColor: '#0f172a',
-        shadowOffset: { width: 0, height: 12 },
-        shadowOpacity: 0.25,
-        shadowRadius: 24,
-    },
-    iconContainer: {
-        width: 82,
-        height: 82,
-        borderRadius: 41,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginBottom: 18,
-    },
-    title: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: '#0f172a',
-        marginBottom: 8,
-        textAlign: 'center',
-    },
-    message: {
-        fontSize: 15,
-        color: '#64748b',
-        textAlign: 'center',
-        lineHeight: 22,
-        marginBottom: 24,
-        paddingHorizontal: 8,
-    },
-    button: {
-        width: '100%',
-        paddingVertical: 14,
-        borderRadius: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    buttonText: {
-        color: 'white',
-        fontWeight: '700',
-        fontSize: 15,
-    },
-    buttonGroup: { 
-        flexDirection: 'row', 
-        width: '100%', 
-        gap: 12,
-    },
-    cancelBtn: { 
-        flex: 1, 
-        backgroundColor: '#f1f5f9',
-    },
-    cancelText: { 
-        color: '#64748b', 
-        fontWeight: '600', 
-        fontSize: 15,
-    },
-});
 
 export default GlobalAlert;

@@ -7,7 +7,6 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     Image,
     Platform,
     ScrollView,
@@ -18,21 +17,16 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../components/GlobalAlert';
+import ScreenHeader from '../../components/ScreenHeader';
+import { Badge } from '../../components/ui/badge';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent } from '../../components/ui/card';
+import { Separator } from '../../components/ui/separator';
 import api, { clearAuthSession } from '../../helpers/api';
-import { formatRupiah, formatMonthYear } from '../../helpers/formatters';
-import styles from '../../styles/tenantPayment.styles';
+import { formatMonthYear, formatRupiah } from '../../helpers/formatters';
+import { uiColors } from '../../lib/theme';
 
 const BANK_ACCOUNTS = [
-    // {
-    //     id: 'mandiri',
-    //     bankName: 'Bank Mandiri',
-    //     accountNumber: '1360014406059',
-    //     displayNumber: '136-001-440-6059',
-    //     accountHolder: 'Prastowo Ardi Widigdo',
-    //     badgeColor: '#1e3a8a',
-    //     badgeBg: '#eff6ff',
-    //     logo: require('../../assets/images/banks/mandiri.png'),
-    // },
     {
         id: 'jago',
         bankName: 'Bank Jago',
@@ -110,7 +104,11 @@ export default function PaymentScreen() {
             }
         } catch (error) {
             console.log('Error pick gallery:', error);
-            showAlert('Gagal Memilih Foto', 'Terjadi kesalahan saat membuka galeri foto: ' + (error?.message || 'Silakan coba lagi.'), 'error');
+            showAlert(
+                'Gagal Memilih Foto',
+                'Terjadi kesalahan saat membuka galeri foto: ' + (error?.message || 'Silakan coba lagi.'),
+                'error'
+            );
         }
     };
 
@@ -118,7 +116,11 @@ export default function PaymentScreen() {
         try {
             const { status } = await ImagePicker.requestCameraPermissionsAsync();
             if (status !== 'granted') {
-                return showAlert('Izin Kamera Diperlukan', 'Aplikasi memerlukan izin kamera untuk memotret bukti transfer pembayaran.', 'warning');
+                return showAlert(
+                    'Izin Kamera Diperlukan',
+                    'Aplikasi memerlukan izin kamera untuk memotret bukti transfer pembayaran.',
+                    'warning'
+                );
             }
 
             // Call without options map to use native defaults safely
@@ -129,7 +131,11 @@ export default function PaymentScreen() {
             }
         } catch (error) {
             console.log('Error take camera:', error);
-            showAlert('Gagal Memotret', 'Terjadi kesalahan saat membuka kamera: ' + (error?.message || 'Silakan coba lagi.'), 'error');
+            showAlert(
+                'Gagal Memotret',
+                'Terjadi kesalahan saat membuka kamera: ' + (error?.message || 'Silakan coba lagi.'),
+                'error'
+            );
         }
     };
 
@@ -200,233 +206,242 @@ export default function PaymentScreen() {
                 setCopiedBankId(null);
             }, 2500);
         } catch {
-            Alert.alert(
+            showAlert(
                 `Nomor Rekening ${bank.bankName}`,
-                `No. Rek: ${bank.accountNumber}\na/n ${bank.accountHolder}\n\nSilakan transfer sesuai nominal tagihan sewa.`
+                `No. Rek: ${bank.accountNumber}\na/n ${bank.accountHolder}\n\nSilakan transfer sesuai nominal tagihan sewa.`,
+                'info'
             );
         }
     };
 
     return (
-        <View style={styles.container}>
+        <View className="flex-1 bg-background">
             <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
-            {/* Header */}
-            <LinearGradient
-                colors={['#0f172a', '#1e293b', '#1e3a8a']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.header, { paddingTop: insets.top + 16 }]}
-            >
-                <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-                        <Ionicons name="chevron-back" size={24} color="white" />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Konfirmasi Bayar</Text>
-                    <View style={{ width: 40 }} />
-                </View>
-            </LinearGradient>
+            <ScreenHeader title="Konfirmasi Bayar" />
 
             <ScrollView
-                contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
+                contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 30 }}
                 showsVerticalScrollIndicator={false}
             >
-                {/* Bill Card */}
-                <View style={styles.infoCard}>
-                    <Text style={styles.infoTitle}>Detail Tagihan Sewa</Text>
+                <Card className="mx-auto mb-5 w-full max-w-[680px]">
+                    <CardContent className="p-5 pt-5">
+                        <Text className="mb-3.5 text-base font-bold text-foreground">Detail Tagihan Sewa</Text>
 
-                    <View style={styles.row}>
-                        <Text style={styles.label}>Periode Bulan</Text>
-                        <Text style={styles.value}>{formatMonthYear(new Date())}</Text>
-                    </View>
-
-                    <View style={styles.row}>
-                        <Text style={styles.label}>Total Tagihan</Text>
-                        <Text style={[styles.value, { color: '#10b981', fontWeight: 'bold', fontSize: 16 }]}>
-                            {formatRupiah(billData?.bill_amount || 0)}
-                        </Text>
-                    </View>
-
-                    <View style={styles.divider} />
-
-                    {/* Bank Transfer Destination */}
-                    <Text style={styles.bankTitle}>Pilihan Rekening Tujuan Transfer:</Text>
-                    {BANK_ACCOUNTS.map((bank) => (
-                        <View key={bank.id} style={styles.bankCard}>
-                            <View style={styles.bankCardHeader}>
-                                <View style={styles.bankLogoWrap}>
-                                    <Image
-                                        source={bank.logo}
-                                        style={styles.bankLogo}
-                                        resizeMode="contain"
-                                    />
-                                </View>
-                                <View style={[styles.bankBadge, { backgroundColor: bank.badgeBg }]}>
-                                    <Text style={[styles.bankBadgeText, { color: bank.badgeColor }]}>
-                                        {bank.bankName}
-                                    </Text>
-                                </View>
-                            </View>
-
-                            <View style={styles.bankCardBody}>
-                                <View style={{ flex: 1, paddingRight: 8 }}>
-                                    <Text style={styles.bankHolderLabel}>Nomor Rekening</Text>
-                                    <Text style={[styles.bankNumber, { color: bank.badgeColor }]}>
-                                        {bank.displayNumber}
-                                    </Text>
-                                    <Text style={styles.bankHolder}>a/n {bank.accountHolder}</Text>
-                                </View>
-                                <TouchableOpacity
-                                    style={[
-                                        styles.copyBtn,
-                                        {
-                                            backgroundColor: copiedBankId === bank.id ? '#ecfdf5' : bank.badgeBg,
-                                            borderColor: copiedBankId === bank.id ? '#10b981' : bank.badgeColor + '30',
-                                        },
-                                    ]}
-                                    onPress={() => handleCopyAccount(bank)}
-                                    activeOpacity={0.7}
-                                >
-                                    <Ionicons
-                                        name={copiedBankId === bank.id ? 'checkmark-circle' : 'copy-outline'}
-                                        size={15}
-                                        color={copiedBankId === bank.id ? '#10b981' : bank.badgeColor}
-                                    />
-                                    <Text
-                                        style={[
-                                            styles.copyText,
-                                            { color: copiedBankId === bank.id ? '#10b981' : bank.badgeColor },
-                                        ]}
-                                    >
-                                        {copiedBankId === bank.id ? 'Tersalin!' : 'Salin'}
-                                    </Text>
-                                </TouchableOpacity>
-                            </View>
+                        <View className="mb-2 flex-row items-center justify-between">
+                            <Text className="text-sm text-muted-foreground">Periode Bulan</Text>
+                            <Text className="text-sm font-semibold text-foreground">{formatMonthYear(new Date())}</Text>
                         </View>
-                    ))}
-                </View>
 
-                {/* Upload Section */}
-                <Text style={styles.sectionTitle}>Unggah Bukti Transfer</Text>
-
-                {image ? (
-                    <View style={styles.previewCard}>
-                        <View style={styles.previewImageWrap}>
-                            <Image source={{ uri: image }} style={styles.previewImage} resizeMode="contain" />
-                            <View style={styles.proofBadge}>
-                                <Ionicons name="checkmark-circle" size={14} color="#10b981" />
-                                <Text style={styles.proofBadgeText}>Bukti Siap Dikirim</Text>
-                            </View>
-                        </View>
-                        <View style={styles.previewActions}>
-                            <TouchableOpacity
-                                style={styles.cameraBtn}
-                                onPress={takePhotoFromCamera}
-                                activeOpacity={0.7}
-                            >
-                                <Ionicons name="camera-outline" size={16} color="#059669" />
-                                <Text style={styles.cameraBtnText}>Foto Ulang</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                style={styles.changeBtn}
-                                onPress={pickImageFromGallery}
-                                activeOpacity={0.7}
-                            >
-                                <Ionicons name="images-outline" size={16} color="#2563eb" />
-                                <Text style={styles.changeBtnText}>Ganti Galeri</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                style={styles.removeBtn}
-                                onPress={() => setImage(null)}
-                                activeOpacity={0.7}
-                            >
-                                <Ionicons name="trash-outline" size={16} color="#ef4444" />
-                                <Text style={styles.removeBtnText}>Hapus</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                ) : (
-                    <View style={styles.directOptionsWrap}>
-                        {/* Opsi 1: Buka Kamera */}
-                        <TouchableOpacity
-                            style={styles.optionCard}
-                            onPress={takePhotoFromCamera}
-                            disabled={loading}
-                            activeOpacity={0.75}
-                        >
-                            <View style={[styles.optionIconCircle, { backgroundColor: '#ecfdf5' }]}>
-                                <Ionicons name="camera" size={26} color="#059669" />
-                            </View>
-                            <View style={styles.optionInfo}>
-                                <View style={styles.optionTitleRow}>
-                                    <Text style={styles.optionTitle}>Buka Kamera</Text>
-                                    <View style={styles.optionBadgeGreen}>
-                                        <Text style={styles.optionBadgeTextGreen}>Foto Langsung</Text>
-                                    </View>
-                                </View>
-                                <Text style={styles.optionDesc}>
-                                    Potret fisik struk ATM, teller bank, atau nota pembayaran
-                                </Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-                        </TouchableOpacity>
-
-                        {/* Opsi 2: Pilih dari Galeri */}
-                        <TouchableOpacity
-                            style={styles.optionCard}
-                            onPress={pickImageFromGallery}
-                            disabled={loading}
-                            activeOpacity={0.75}
-                        >
-                            <View style={[styles.optionIconCircle, { backgroundColor: '#eff6ff' }]}>
-                                <Ionicons name="images" size={26} color="#2563eb" />
-                            </View>
-                            <View style={styles.optionInfo}>
-                                <View style={styles.optionTitleRow}>
-                                    <Text style={styles.optionTitle}>Pilih dari Galeri</Text>
-                                    <View style={styles.optionBadgeBlue}>
-                                        <Text style={styles.optionBadgeTextBlue}>Screenshot / File</Text>
-                                    </View>
-                                </View>
-                                <Text style={styles.optionDesc}>
-                                    Unggah screenshot bukti transfer m-banking atau e-wallet
-                                </Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-                        </TouchableOpacity>
-
-                        {/* Tips Box */}
-                        <View style={styles.modalTipsBox}>
-                            <Ionicons name="information-circle" size={18} color="#2563eb" />
-                            <Text style={styles.modalTipsText}>
-                                Format didukung: JPG, PNG, WEBP (maks. 5MB). Pastikan tanggal & nominal transfer terlihat jelas.
+                        <View className="flex-row items-center justify-between">
+                            <Text className="text-sm text-muted-foreground">Total Tagihan</Text>
+                            <Text className="text-base font-bold text-success">
+                                {formatRupiah(billData?.bill_amount || 0)}
                             </Text>
                         </View>
-                    </View>
-                )}
 
-                <TouchableOpacity
-                    style={[styles.submitBtn, loading && { opacity: 0.8 }]}
-                    onPress={submitPayment}
-                    disabled={loading}
-                    activeOpacity={0.8}
-                >
-                    <LinearGradient
-                        colors={['#0f172a', '#1e3a8a']}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                        style={styles.gradientBtn}
-                    >
-                        {loading ? (
-                            <ActivityIndicator color="white" />
-                        ) : (
-                            <View style={styles.btnContent}>
-                                <Ionicons name="checkmark-circle" size={20} color="white" />
-                                <Text style={styles.btnText}>KIRIM BUKTI PEMBAYARAN</Text>
+                        <Separator className="my-4" />
+
+                        <Text className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            Pilihan Rekening Tujuan Transfer:
+                        </Text>
+
+                        {BANK_ACCOUNTS.map((bank) => {
+                            const isCopied = copiedBankId === bank.id;
+                            return (
+                                <View
+                                    key={bank.id}
+                                    className="rounded-2xl border border-border bg-secondary/40 p-4"
+                                >
+                                    <View className="mb-3 flex-row items-center justify-between">
+                                        <View className="h-9 w-24 items-start justify-center">
+                                            <Image source={bank.logo} className="h-8 w-20" resizeMode="contain" />
+                                        </View>
+                                        <View
+                                            style={{ backgroundColor: bank.badgeBg }}
+                                            className="rounded-full px-3 py-1"
+                                        >
+                                            <Text style={{ color: bank.badgeColor }} className="text-xs font-bold">
+                                                {bank.bankName}
+                                            </Text>
+                                        </View>
+                                    </View>
+
+                                    <View className="flex-row items-center justify-between">
+                                        <View className="flex-1 pr-2">
+                                            <Text className="text-[11px] font-medium text-muted-foreground">
+                                                Nomor Rekening
+                                            </Text>
+                                            <Text
+                                                style={{ color: bank.badgeColor }}
+                                                className="mt-0.5 text-lg font-extrabold tracking-wide"
+                                            >
+                                                {bank.displayNumber}
+                                            </Text>
+                                            <Text className="mt-0.5 text-xs text-secondary-foreground">
+                                                a/n {bank.accountHolder}
+                                            </Text>
+                                        </View>
+
+                                        <TouchableOpacity
+                                            style={{
+                                                backgroundColor: isCopied ? uiColors.successSoft : bank.badgeBg,
+                                                borderColor: isCopied ? uiColors.success : bank.badgeColor + '30',
+                                            }}
+                                            className="flex-row items-center gap-1.5 rounded-xl border px-3.5 py-2"
+                                            onPress={() => handleCopyAccount(bank)}
+                                            activeOpacity={0.7}
+                                        >
+                                            <Ionicons
+                                                name={isCopied ? 'checkmark-circle' : 'copy-outline'}
+                                                size={15}
+                                                color={isCopied ? uiColors.success : bank.badgeColor}
+                                            />
+                                            <Text
+                                                style={{ color: isCopied ? uiColors.success : bank.badgeColor }}
+                                                className="text-xs font-bold"
+                                            >
+                                                {isCopied ? 'Tersalin!' : 'Salin'}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    </View>
+                                </View>
+                            );
+                        })}
+                    </CardContent>
+                </Card>
+
+                <View className="mx-auto w-full max-w-[680px]">
+                    <Text className="mb-3 text-base font-bold text-foreground">Unggah Bukti Transfer</Text>
+
+                    {image ? (
+                        <Card className="mb-5">
+                            <CardContent className="p-4 pt-4">
+                                <View className="relative h-64 overflow-hidden rounded-2xl bg-secondary">
+                                    <Image source={{ uri: image }} className="h-full w-full" resizeMode="contain" />
+                                    <Badge variant="softSuccess" className="absolute right-3 top-3 gap-1">
+                                        <Ionicons name="checkmark-circle" size={14} color={uiColors.success} />
+                                        <Text>Bukti Siap Dikirim</Text>
+                                    </Badge>
+                                </View>
+
+                                <View className="mt-3.5 flex-row gap-2">
+                                    <TouchableOpacity
+                                        className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 py-2.5"
+                                        onPress={takePhotoFromCamera}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Ionicons name="camera-outline" size={16} color={uiColors.successDark} />
+                                        <Text className="text-xs font-bold text-emerald-700">Foto Ulang</Text>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                        className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-accent py-2.5"
+                                        onPress={pickImageFromGallery}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Ionicons name="images-outline" size={16} color={uiColors.primary} />
+                                        <Text className="text-xs font-bold text-primary">Ganti Galeri</Text>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                        className="flex-row items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5"
+                                        onPress={() => setImage(null)}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Ionicons name="trash-outline" size={16} color={uiColors.destructive} />
+                                        <Text className="text-xs font-bold text-destructive">Hapus</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <View className="mb-5 gap-3">
+                            <Card asChild>
+                                <TouchableOpacity
+                                    onPress={takePhotoFromCamera}
+                                    disabled={loading}
+                                    activeOpacity={0.75}
+                                >
+                                    <CardContent className="flex-row items-center p-4 pt-4">
+                                        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50">
+                                            <Ionicons name="camera" size={26} color={uiColors.successDark} />
+                                        </View>
+                                        <View className="mx-3 flex-1">
+                                            <View className="flex-row items-center gap-2">
+                                                <Text className="text-sm font-bold text-foreground">Buka Kamera</Text>
+                                                <Badge variant="softSuccess" className="px-2 py-0.5">
+                                                    <Text className="text-[10px]">Foto Langsung</Text>
+                                                </Badge>
+                                            </View>
+                                            <Text className="mt-1 text-xs leading-4 text-muted-foreground">
+                                                Potret fisik struk ATM, teller bank, atau nota pembayaran
+                                            </Text>
+                                        </View>
+                                        <Ionicons name="chevron-forward" size={18} color={uiColors.subtleForeground} />
+                                    </CardContent>
+                                </TouchableOpacity>
+                            </Card>
+
+                            <Card asChild>
+                                <TouchableOpacity
+                                    onPress={pickImageFromGallery}
+                                    disabled={loading}
+                                    activeOpacity={0.75}
+                                >
+                                    <CardContent className="flex-row items-center p-4 pt-4">
+                                        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-accent">
+                                            <Ionicons name="images" size={26} color={uiColors.primary} />
+                                        </View>
+                                        <View className="mx-3 flex-1">
+                                            <View className="flex-row items-center gap-2">
+                                                <Text className="text-sm font-bold text-foreground">Pilih dari Galeri</Text>
+                                                <Badge variant="softPrimary" className="px-2 py-0.5">
+                                                    <Text className="text-[10px]">Screenshot / File</Text>
+                                                </Badge>
+                                            </View>
+                                            <Text className="mt-1 text-xs leading-4 text-muted-foreground">
+                                                Unggah screenshot bukti transfer m-banking atau e-wallet
+                                            </Text>
+                                        </View>
+                                        <Ionicons name="chevron-forward" size={18} color={uiColors.subtleForeground} />
+                                    </CardContent>
+                                </TouchableOpacity>
+                            </Card>
+
+                            <View className="flex-row items-start gap-2.5 rounded-2xl border border-blue-200 bg-accent p-3.5">
+                                <Ionicons name="information-circle" size={18} color={uiColors.primary} />
+                                <Text className="flex-1 text-xs leading-4 text-accent-foreground">
+                                    Format didukung: JPG, PNG, WEBP (maks. 5MB). Pastikan tanggal & nominal transfer terlihat jelas.
+                                </Text>
                             </View>
-                        )}
-                    </LinearGradient>
-                </TouchableOpacity>
+                        </View>
+                    )}
+
+                    <Button
+                        className="h-14 overflow-hidden rounded-2xl p-0"
+                        onPress={submitPayment}
+                        disabled={loading}
+                    >
+                        <LinearGradient
+                            colors={['#0f172a', '#1e3a8a']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            className="h-full w-full flex-row items-center justify-center gap-2"
+                        >
+                            {loading ? (
+                                <ActivityIndicator color="#ffffff" />
+                            ) : (
+                                <>
+                                    <Ionicons name="checkmark-circle" size={20} color="#ffffff" />
+                                    <Text className="text-sm font-bold tracking-wider text-white">
+                                        KIRIM BUKTI PEMBAYARAN
+                                    </Text>
+                                </>
+                            )}
+                        </LinearGradient>
+                    </Button>
+                </View>
             </ScrollView>
 
             <GlobalAlert

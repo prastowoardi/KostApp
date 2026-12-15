@@ -1,10 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { LinearGradient } from "expo-linear-gradient";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-    Alert,
     BackHandler,
     Linking,
     Platform,
@@ -15,25 +14,29 @@ import {
     ToastAndroid,
     TouchableOpacity,
     View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import GlobalAlert from "../../components/GlobalAlert";
-import LoadingScreen from "../../components/LoadingScreen";
-import SmoothModal from "../../components/SmoothModal";
-import api, { clearAuthSession, getCleanToken } from "../../helpers/api";
-import { formatRupiah } from "../../helpers/formatters";
-import { useAppStateResume } from "../../helpers/useAppStateResume";
-import { syncPushTokenWithBackend } from "../../helpers/notificationHelper";
-import styles from "../../styles/tenantDashboard.styles";
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import GlobalAlert from '../../components/GlobalAlert';
+import LoadingScreen from '../../components/LoadingScreen';
+import SmoothModal from '../../components/SmoothModal';
+import { Badge } from '../../components/ui/badge';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent } from '../../components/ui/card';
+import { Separator } from '../../components/ui/separator';
+import api, { clearAuthSession, getCleanToken } from '../../helpers/api';
+import { formatRupiah } from '../../helpers/formatters';
+import { syncPushTokenWithBackend } from '../../helpers/notificationHelper';
+import { useAppStateResume } from '../../helpers/useAppStateResume';
+import { uiColors } from '../../lib/theme';
 
-const OWNER_WHATSAPP = "https://wa.me/6285111203521";
+const OWNER_WHATSAPP = 'https://wa.me/6285111203521';
 
 export default function TenantDashboard() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
   const [data, setData] = useState(null);
-  const [tenantName, setTenantName] = useState("Penghuni");
+  const [tenantName, setTenantName] = useState('Penghuni');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [rulesModalVisible, setRulesModalVisible] = useState(false);
@@ -45,9 +48,9 @@ export default function TenantDashboard() {
 
   const [alertConfig, setAlertConfig] = useState({
     visible: false,
-    title: "",
-    message: "",
-    type: "info",
+    title: '',
+    message: '',
+    type: 'info',
     onConfirm: () => {},
   });
 
@@ -60,7 +63,7 @@ export default function TenantDashboard() {
       const cleanToken = await getCleanToken();
       if (!cleanToken) {
         await clearAuthSession();
-        router.replace("/");
+        router.replace('/');
         return;
       }
 
@@ -68,27 +71,25 @@ export default function TenantDashboard() {
       if (response.data) {
         setData(response.data);
         dataRef.current = response.data;
-        AsyncStorage.setItem("cached_tenant_data", JSON.stringify(response.data)).catch(() => {});
+        AsyncStorage.setItem('cached_tenant_data', JSON.stringify(response.data)).catch(() => {});
       }
     } catch (error) {
-      console.log("Error Fetch Tenant Dashboard:", error?.response?.status, error?.message);
+      console.log('Error Fetch Tenant Dashboard:', error?.response?.status, error?.message);
       if (error?.response?.status === 401) {
         await clearAuthSession();
-        router.replace("/");
+        router.replace('/');
         return;
       }
-      // If error occurs, keep existing cached/fetched data
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, [router]);
 
-  // Initial mount: load cached data immediately for instant display, then revalidate
   useEffect(() => {
     let isMounted = true;
 
-    AsyncStorage.getItem("userData").then((userStr) => {
+    AsyncStorage.getItem('userData').then((userStr) => {
       if (userStr && isMounted) {
         try {
           const u = JSON.parse(userStr);
@@ -97,11 +98,11 @@ export default function TenantDashboard() {
       }
     });
 
-    AsyncStorage.getItem("cached_tenant_data").then((cachedStr) => {
+    AsyncStorage.getItem('cached_tenant_data').then((cachedStr) => {
       if (cachedStr && isMounted) {
         try {
           const parsed = JSON.parse(cachedStr);
-          if (parsed && typeof parsed === "object") {
+          if (parsed && typeof parsed === 'object') {
             setData(parsed);
             dataRef.current = parsed;
             setLoading(false);
@@ -113,7 +114,6 @@ export default function TenantDashboard() {
       fetchData({ silent: false });
     });
 
-    // Sync push notification token in background
     syncPushTokenWithBackend().catch(() => {});
 
     return () => {
@@ -121,28 +121,24 @@ export default function TenantDashboard() {
     };
   }, [fetchData]);
 
-  // Auto-refresh when app resumes from background / inactivity
   useAppStateResume(() => {
     fetchData({ silent: true });
   });
 
-  // Auto-refresh when screen gains focus
   useFocusEffect(
     useCallback(() => {
       fetchData({ silent: true });
     }, [fetchData])
   );
 
-  // Double-tap Back to exit on Android with safety for open modals
   useFocusEffect(
     useCallback(() => {
       let backPressCount = 0;
       let backTimer = null;
 
       const onBackPress = () => {
-        if (Platform.OS !== "android") return false;
+        if (Platform.OS !== 'android') return false;
 
-        // If rules modal or alert is open, dismiss it first
         if (rulesModalVisible) {
           setRulesModalVisible(false);
           return true;
@@ -155,7 +151,7 @@ export default function TenantDashboard() {
 
         if (backPressCount === 0) {
           backPressCount += 1;
-          ToastAndroid.show("Tekan sekali lagi untuk keluar", ToastAndroid.SHORT);
+          ToastAndroid.show('Tekan sekali lagi untuk keluar', ToastAndroid.SHORT);
           backTimer = setTimeout(() => {
             backPressCount = 0;
           }, 2000);
@@ -167,10 +163,7 @@ export default function TenantDashboard() {
         }
       };
 
-      const subscription = BackHandler.addEventListener(
-        "hardwareBackPress",
-        onBackPress
-      );
+      const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
 
       return () => {
         if (backTimer) clearTimeout(backTimer);
@@ -187,22 +180,28 @@ export default function TenantDashboard() {
   const handleLogout = () => {
     setAlertConfig({
       visible: true,
-      title: "Konfirmasi Keluar",
-      message: "Apakah Anda yakin ingin keluar dari akun penghuni?",
-      type: "confirmation",
+      title: 'Konfirmasi Keluar',
+      message: 'Apakah Anda yakin ingin keluar dari akun penghuni?',
+      type: 'confirmation',
       onConfirm: async () => {
         await clearAuthSession();
         setAlertConfig((prev) => ({ ...prev, visible: false }));
-        router.replace("/");
+        router.replace('/');
       },
     });
   };
 
   const handleContactOwner = () => {
-    const defaultMsg = `Halo Pengelola Serrata Kost, saya ${data?.name || "penghuni"} (Kamar ${data?.room_number || "-"}), ingin menanyakan terkait kos.`;
+    const defaultMsg = `Halo Pengelola Serrata Kost, saya ${data?.name || 'penghuni'} (Kamar ${data?.room_number || '-'}), ingin menanyakan terkait kos.`;
     const url = `${OWNER_WHATSAPP}?text=${encodeURIComponent(defaultMsg)}`;
     Linking.openURL(url).catch(() => {
-      Alert.alert("Error", "Gagal membuka aplikasi WhatsApp.");
+      setAlertConfig({
+        visible: true,
+        title: 'Error',
+        message: 'Gagal membuka aplikasi WhatsApp.',
+        type: 'error',
+        onConfirm: () => setAlertConfig((prev) => ({ ...prev, visible: false })),
+      });
     });
   };
 
@@ -216,12 +215,12 @@ export default function TenantDashboard() {
     );
   }
 
-  const paymentStatus = (data?.payment_status || "Belum Bayar").toLowerCase();
-  const isLunas = paymentStatus === "lunas" || paymentStatus === "paid";
-  const isPending = paymentStatus === "pending" || paymentStatus === "waiting";
+  const paymentStatus = (data?.payment_status || 'Belum Bayar').toLowerCase();
+  const isLunas = paymentStatus === 'lunas' || paymentStatus === 'paid';
+  const isPending = paymentStatus === 'pending' || paymentStatus === 'waiting';
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-background">
       <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
       <ScrollView
@@ -231,239 +230,258 @@ export default function TenantDashboard() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={["#2563eb"]}
+            colors={[uiColors.primary]}
             tintColor="#ffffff"
           />
         }
       >
-        {/* HEADER GRADIENT WITH NATURAL INTEGRATED HERO */}
         <LinearGradient
-          colors={["#0f172a", "#1e293b", "#1e3a8a"]}
+          colors={['#0f172a', '#1e293b', '#1e3a8a']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.header, { paddingTop: insets.top + 16 }]}
+          style={{ paddingTop: insets.top + 16 }}
+          className="rounded-b-[32px] px-5 pb-7"
         >
-          {/* Top Row: Brand & Logout */}
-          <View style={styles.headerTop}>
-            <View>
-              <View style={styles.brandTag}>
-                <View style={styles.brandDot} />
-                <Text style={styles.brandTagText}>Serrata Kost • Penghuni</Text>
+          <View className="mb-5 flex-row items-center justify-between">
+            <View className="flex-1 pr-3">
+              <View className="mb-1.5 flex-row items-center gap-1.5 self-start rounded-full border border-white/15 bg-white/10 px-2.5 py-1">
+                <View className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <Text className="text-[11px] font-semibold text-blue-100">Serrata Kost • Penghuni</Text>
               </View>
-              <Text style={styles.greetingText}>Selamat Datang,</Text>
-              <Text style={styles.userName} numberOfLines={1}>{data?.name || tenantName || "Penghuni"}</Text>
+              <Text className="text-xs text-slate-300">Selamat Datang,</Text>
+              <Text className="text-2xl font-bold text-white" numberOfLines={1}>
+                {data?.name || tenantName || 'Penghuni'}
+              </Text>
             </View>
-            <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn} activeOpacity={0.75}>
+            <TouchableOpacity
+              onPress={handleLogout}
+              activeOpacity={0.75}
+              className="h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/15"
+            >
               <Ionicons name="log-out-outline" size={20} color="#ffffff" />
             </TouchableOpacity>
           </View>
 
-          {/* Integrated Room & Due Date Card */}
-          <View style={styles.roomHeroCard}>
-            <View style={styles.roomHeroCol}>
-              <View style={styles.roomIconWrap}>
-                <Ionicons name="bed" size={20} color="#2563eb" />
+          <Card className="rounded-2xl border-white/15 bg-white shadow-lg">
+            <CardContent className="flex-row items-center p-4 pt-4">
+              <View className="flex-1 flex-row items-center">
+                <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent">
+                  <Ionicons name="bed" size={20} color={uiColors.primary} />
+                </View>
+                <View className="ml-2.5 flex-1">
+                  <Text className="text-[11px] font-medium text-muted-foreground">Nomor Kamar</Text>
+                  <Text className="text-sm font-bold text-foreground">Kamar {data?.room_number || '-'}</Text>
+                </View>
               </View>
-              <View style={{ marginLeft: 10, flex: 1 }}>
-                <Text style={styles.roomHeroLabel}>Nomor Kamar</Text>
-                <Text style={styles.roomHeroVal}>Kamar {data?.room_number || "-"}</Text>
-              </View>
-            </View>
 
-            <View style={styles.roomHeroDivider} />
+              <View className="mx-3 h-9 w-px bg-border" />
 
-            <View style={styles.roomHeroCol}>
-              <View
-                style={[
-                  styles.roomIconWrap,
-                  { backgroundColor: isLunas ? "#ecfdf5" : isPending ? "#fffbeb" : "#fef2f2" },
-                ]}
-              >
-                <Ionicons
-                  name="calendar"
-                  size={20}
-                  color={isLunas ? "#10b981" : isPending ? "#f59e0b" : "#ef4444"}
-                />
+              <View className="flex-1 flex-row items-center">
+                <View
+                  className={`h-10 w-10 items-center justify-center rounded-xl ${
+                    isLunas ? 'bg-emerald-50' : isPending ? 'bg-amber-50' : 'bg-red-50'
+                  }`}
+                >
+                  <Ionicons
+                    name="calendar"
+                    size={20}
+                    color={isLunas ? uiColors.success : isPending ? uiColors.warning : uiColors.destructive}
+                  />
+                </View>
+                <View className="ml-2.5 flex-1">
+                  <Text className="text-[11px] font-medium text-muted-foreground">Jatuh Tempo</Text>
+                  <Text className="text-sm font-bold text-foreground">{data?.due_date || '-'}</Text>
+                </View>
               </View>
-              <View style={{ marginLeft: 10, flex: 1 }}>
-                <Text style={styles.roomHeroLabel}>Jatuh Tempo</Text>
-                <Text style={styles.roomHeroVal}>{data?.due_date || "-"}</Text>
-              </View>
-            </View>
-          </View>
+            </CardContent>
+          </Card>
         </LinearGradient>
 
-        <View style={styles.content}>
-          {/* SECTION 1: SMART BILL CARD */}
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Status Tagihan Kamar</Text>
+        <View className="mx-auto w-full max-w-[760px] px-5 pt-5">
+          <View className="mb-3 flex-row items-center justify-between">
+            <Text className="text-base font-bold text-foreground">Status Tagihan Kamar</Text>
             {isLunas ? (
-              <View style={styles.miniStatusBadgePaid}>
-                <Ionicons name="shield-checkmark" size={14} color="#10b981" />
-                <Text style={styles.miniStatusBadgePaidText}>Aman</Text>
-              </View>
+              <Badge variant="softSuccess" className="gap-1">
+                <Ionicons name="shield-checkmark" size={13} color={uiColors.success} />
+                <Text>Aman</Text>
+              </Badge>
             ) : null}
           </View>
 
           {isLunas ? (
-            /* Card Kondisi LUNAS */
-            <View style={styles.billCardPaid}>
-              <View style={styles.billCardPaidTop}>
-                <View style={styles.billIconCirclePaid}>
-                  <Ionicons name="checkmark-done" size={26} color="#10b981" />
-                </View>
-                <View style={{ flex: 1, marginLeft: 14 }}>
-                  <View style={styles.paidBadgeRow}>
-                    <View style={styles.paidBadge}>
-                      <Text style={styles.paidBadgeText}>LUNAS</Text>
+            <Card className="border-emerald-200">
+              <CardContent className="p-4 pt-4">
+                <View className="flex-row items-center">
+                  <View className="h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50">
+                    <Ionicons name="checkmark-done" size={26} color={uiColors.success} />
+                  </View>
+                  <View className="ml-3.5 flex-1">
+                    <View className="mb-1 flex-row items-center gap-2">
+                      <Badge variant="softSuccess" className="px-2.5 py-0.5">
+                        <Text className="text-[10px]">LUNAS</Text>
+                      </Badge>
+                      <Text className="text-xs font-medium text-muted-foreground">Periode Aktif</Text>
                     </View>
-                    <Text style={styles.paidSubInfo}>Periode Aktif</Text>
+                    <Text className="text-base font-bold text-foreground">Tagihan Periode Ini Beres! 🎉</Text>
+                    <Text className="mt-0.5 text-xs text-muted-foreground">
+                      Jatuh tempo berikutnya pada{' '}
+                      <Text className="font-bold text-foreground">{data?.due_date || '-'}</Text>
+                    </Text>
                   </View>
-                  <Text style={styles.billPaidTitle}>Tagihan Periode Ini Beres! 🎉</Text>
-                  <Text style={styles.billPaidDesc}>
-                    Jatuh tempo berikutnya pada{" "}
-                    <Text style={{ fontWeight: "700", color: "#1e293b" }}>{data?.due_date || "-"}</Text>
-                  </Text>
                 </View>
-              </View>
-              <View style={styles.billCardPaidDivider} />
-              <TouchableOpacity
-                style={styles.billCardPaidAction}
-                onPress={() => {
-                  if (data?.latest_payment_id) {
-                    router.push({
-                      pathname: "/tenant/payment/detail",
-                      params: { id: data.latest_payment_id },
-                    });
-                  } else {
-                    router.push("/tenant/payment/history");
-                  }
-                }}
-                activeOpacity={0.7}
-              >
-                <Ionicons name="receipt-outline" size={16} color="#2563eb" />
-                <Text style={styles.billCardPaidActionText}>Lihat Detail & Bukti Pembayaran</Text>
-                <Ionicons name="chevron-forward" size={16} color="#2563eb" style={{ marginLeft: "auto" }} />
-              </TouchableOpacity>
-            </View>
-          ) : isPending ? (
-            /* Card Kondisi MENUNGGU VERIFIKASI */
-            <View style={styles.billCardPending}>
-              <View style={styles.billCardPendingTop}>
-                <View style={styles.billIconCirclePending}>
-                  <Ionicons name="time" size={26} color="#f59e0b" />
-                </View>
-                <View style={{ flex: 1, marginLeft: 14 }}>
-                  <View style={styles.pendingBadge}>
-                    <Text style={styles.pendingBadgeText}>MENUNGGU VERIFIKASI</Text>
-                  </View>
-                  <Text style={styles.billPendingAmount}>{formatRupiah(data?.bill_amount || 0)}</Text>
-                  <Text style={styles.billPendingDesc}>
-                    Bukti transfer Anda sudah terkirim dan sedang dicek oleh pengelola.
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.billCardPendingDivider} />
-              <TouchableOpacity
-                style={styles.billCardPendingAction}
-                onPress={() => {
-                  if (data?.latest_payment_id) {
-                    router.push({
-                      pathname: "/tenant/payment/detail",
-                      params: { id: data.latest_payment_id },
-                    });
-                  } else {
-                    router.push("/tenant/payment/history");
-                  }
-                }}
-                activeOpacity={0.7}
-              >
-                <Ionicons name="eye-outline" size={16} color="#d97706" />
-                <Text style={styles.billCardPendingActionText}>Cek Status Bukti Transfer</Text>
-                <Ionicons name="chevron-forward" size={16} color="#d97706" style={{ marginLeft: "auto" }} />
-              </TouchableOpacity>
-            </View>
-          ) : (
-            /* Card Kondisi BELUM BAYAR */
-            <View style={styles.billCardUnpaid}>
-              <View style={styles.billCardUnpaidTop}>
-                <View style={{ flex: 1 }}>
-                  <View style={styles.unpaidBadgeRow}>
-                    <View style={styles.unpaidBadge}>
-                      <Text style={styles.unpaidBadgeText}>BELUM BAYAR</Text>
-                    </View>
-                    {data?.days_left_msg ? (
-                      <Text style={styles.unpaidDaysMsg} numberOfLines={1}>{data.days_left_msg}</Text>
-                    ) : null}
-                  </View>
-                  <Text style={styles.billUnpaidLabel}>Total Tagihan Sewa Kamar</Text>
-                  <Text style={styles.billUnpaidAmount}>{formatRupiah(data?.bill_amount || 0)}</Text>
-                </View>
-                <View style={styles.billUnpaidIconWrap}>
-                  <Ionicons name="alert-circle" size={32} color="#ef4444" />
-                </View>
-              </View>
 
-              <TouchableOpacity
-                style={styles.payNowBtn}
-                onPress={() => router.push("/tenant/payment")}
-                activeOpacity={0.85}
-              >
-                <LinearGradient
-                  colors={["#0f172a", "#1e3a8a"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.payNowGradient}
+                <Separator className="my-3.5" />
+
+                <TouchableOpacity
+                  className="flex-row items-center"
+                  onPress={() => {
+                    if (data?.latest_payment_id) {
+                      router.push({
+                        pathname: '/tenant/payment/detail',
+                        params: { id: data.latest_payment_id },
+                      });
+                    } else {
+                      router.push('/tenant/payment/history');
+                    }
+                  }}
+                  activeOpacity={0.7}
                 >
-                  <Ionicons name="card-outline" size={18} color="#ffffff" style={{ marginRight: 8 }} />
-                  <Text style={styles.payNowText}>BAYAR SEKARANG</Text>
-                  <Ionicons name="arrow-forward" size={16} color="#ffffff" style={{ marginLeft: 6 }} />
-                </LinearGradient>
-              </TouchableOpacity>
-            </View>
+                  <Ionicons name="receipt-outline" size={16} color={uiColors.primary} />
+                  <Text className="ml-2 flex-1 text-xs font-bold text-primary">
+                    Lihat Detail & Bukti Pembayaran
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={uiColors.primary} />
+                </TouchableOpacity>
+              </CardContent>
+            </Card>
+          ) : isPending ? (
+            <Card className="border-amber-200">
+              <CardContent className="p-4 pt-4">
+                <View className="flex-row items-center">
+                  <View className="h-12 w-12 items-center justify-center rounded-2xl bg-amber-50">
+                    <Ionicons name="time" size={26} color={uiColors.warning} />
+                  </View>
+                  <View className="ml-3.5 flex-1">
+                    <Badge variant="softWarning" className="mb-1 self-start px-2.5 py-0.5">
+                      <Text className="text-[10px]">MENUNGGU VERIFIKASI</Text>
+                    </Badge>
+                    <Text className="text-xl font-extrabold text-foreground">
+                      {formatRupiah(data?.bill_amount || 0)}
+                    </Text>
+                    <Text className="mt-0.5 text-xs leading-4 text-muted-foreground">
+                      Bukti transfer Anda sudah terkirim dan sedang dicek oleh pengelola.
+                    </Text>
+                  </View>
+                </View>
+
+                <Separator className="my-3.5" />
+
+                <TouchableOpacity
+                  className="flex-row items-center"
+                  onPress={() => {
+                    if (data?.latest_payment_id) {
+                      router.push({
+                        pathname: '/tenant/payment/detail',
+                        params: { id: data.latest_payment_id },
+                      });
+                    } else {
+                      router.push('/tenant/payment/history');
+                    }
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="eye-outline" size={16} color={uiColors.warningDark} />
+                  <Text className="ml-2 flex-1 text-xs font-bold text-amber-700">
+                    Cek Status Bukti Transfer
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={uiColors.warningDark} />
+                </TouchableOpacity>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card className="border-red-200">
+              <CardContent className="p-4 pt-4">
+                <View className="mb-4 flex-row items-center">
+                  <View className="flex-1">
+                    <View className="mb-1.5 flex-row items-center gap-2">
+                      <Badge variant="softDestructive" className="px-2.5 py-0.5">
+                        <Text className="text-[10px]">BELUM BAYAR</Text>
+                      </Badge>
+                      {data?.days_left_msg ? (
+                        <Text className="flex-1 text-xs font-semibold text-destructive" numberOfLines={1}>
+                          {data.days_left_msg}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Text className="text-xs font-medium text-muted-foreground">Total Tagihan Sewa Kamar</Text>
+                    <Text className="mt-0.5 text-2xl font-extrabold text-foreground">
+                      {formatRupiah(data?.bill_amount || 0)}
+                    </Text>
+                  </View>
+                  <View className="h-12 w-12 items-center justify-center rounded-2xl bg-red-50">
+                    <Ionicons name="alert-circle" size={30} color={uiColors.destructive} />
+                  </View>
+                </View>
+
+                <Button
+                  className="h-12 overflow-hidden rounded-xl p-0"
+                  onPress={() => router.push('/tenant/payment')}
+                >
+                  <LinearGradient
+                    colors={['#0f172a', '#1e3a8a']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    className="h-full w-full flex-row items-center justify-center gap-2"
+                  >
+                    <Ionicons name="card-outline" size={18} color="#ffffff" />
+                    <Text className="text-sm font-bold text-white">BAYAR SEKARANG</Text>
+                    <Ionicons name="arrow-forward" size={16} color="#ffffff" />
+                  </LinearGradient>
+                </Button>
+              </CardContent>
+            </Card>
           )}
 
-          {/* SECTION 2: LAYANAN PENGHUNI (6 GRID ITEMS) */}
-          <Text style={[styles.sectionTitle, { marginTop: 20 }]}>Layanan Penghuni</Text>
-          <View style={styles.menuGrid}>
+          <Text className="mb-3 mt-6 text-base font-bold text-foreground">Layanan Penghuni</Text>
+          <View className="flex-row flex-wrap justify-between gap-y-3">
             <ActionMenu
               icon="card-outline"
               title="Bayar Tagihan"
               subtitle="Upload transfer"
-              color="#10b981"
-              bgColor="#ecfdf5"
-              onPress={() => router.push("/tenant/payment")}
+              color={uiColors.success}
+              bgClass="bg-emerald-50"
+              onPress={() => router.push('/tenant/payment')}
             />
             <ActionMenu
               icon="wallet-outline"
               title="Riwayat Bayar"
               subtitle="Kwitansi sewa"
-              color="#2563eb"
-              bgColor="#eff6ff"
-              onPress={() => router.push("/tenant/payment/history")}
+              color={uiColors.primary}
+              bgClass="bg-accent"
+              onPress={() => router.push('/tenant/payment/history')}
             />
             <ActionMenu
               icon="megaphone-outline"
               title="Lapor Keluhan"
               subtitle="Fasilitas rusak"
-              color="#f59e0b"
-              bgColor="#fffbeb"
-              onPress={() => router.push("/tenant/report")}
+              color={uiColors.warning}
+              bgClass="bg-amber-50"
+              onPress={() => router.push('/tenant/report')}
             />
             <ActionMenu
               icon="receipt-outline"
               title="Riwayat Laporan"
               subtitle="Status proses"
               color="#8b5cf6"
-              bgColor="#f5f3ff"
-              onPress={() => router.push("/tenant/complaint-history")}
+              bgClass="bg-violet-50"
+              onPress={() => router.push('/tenant/complaint-history')}
             />
             <ActionMenu
               icon="shield-checkmark-outline"
               title="Tata Tertib"
               subtitle="Aturan kost"
               color="#0284c7"
-              bgColor="#f0f9ff"
+              bgClass="bg-sky-50"
               onPress={() => setRulesModalVisible(true)}
             />
             <ActionMenu
@@ -471,166 +489,86 @@ export default function TenantDashboard() {
               title="Profil Saya"
               subtitle="Info akun"
               color="#475569"
-              bgColor="#f1f5f9"
-              onPress={() => router.push("/tenant/profile")}
+              bgClass="bg-secondary"
+              onPress={() => router.push('/tenant/profile')}
             />
           </View>
 
-          {/* SECTION 3: BANTUAN & KONTAK PENGELOLA (WHATSAPP) */}
-          <View style={styles.helpCard}>
-            <View style={styles.helpHeader}>
-              <View style={styles.helpIconWrap}>
-                <Ionicons name="logo-whatsapp" size={22} color="#16a34a" />
+          <Card className="mt-5 border-emerald-200 bg-emerald-50/50">
+            <CardContent className="p-4 pt-4">
+              <View className="mb-3.5 flex-row items-center">
+                <View className="h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100">
+                  <Ionicons name="logo-whatsapp" size={22} color={uiColors.whatsapp} />
+                </View>
+                <View className="ml-3 flex-1">
+                  <Text className="text-sm font-bold text-foreground">Butuh Bantuan Langsung?</Text>
+                  <Text className="mt-0.5 text-xs leading-4 text-muted-foreground">
+                    Ada kendala darurat kamar atau pertanyaan seputar kos? Hubungi pengelola langsung via WhatsApp.
+                  </Text>
+                </View>
               </View>
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={styles.helpTitle}>Butuh Bantuan Langsung?</Text>
-                <Text style={styles.helpSub}>
-                  Ada kendala darurat kamar atau pertanyaan seputar kos? Hubungi pengelola langsung via WhatsApp.
-                </Text>
-              </View>
-            </View>
-            <TouchableOpacity
-              style={styles.helpWaBtn}
-              onPress={handleContactOwner}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="chatbubbles" size={16} color="#ffffff" style={{ marginRight: 8 }} />
-              <Text style={styles.helpWaBtnText}>Chat Pengelola Kost</Text>
-            </TouchableOpacity>
-          </View>
+
+              <Button
+                className="h-11 gap-2 rounded-xl bg-[#16a34a]"
+                onPress={handleContactOwner}
+              >
+                <Ionicons name="chatbubbles" size={16} color="#ffffff" />
+                <Text className="text-xs font-bold text-white">Chat Pengelola Kost</Text>
+              </Button>
+            </CardContent>
+          </Card>
         </View>
       </ScrollView>
 
-      {/* MODAL TATA TERTIB KOST */}
       <SmoothModal
         visible={rulesModalVisible}
         onClose={() => setRulesModalVisible(false)}
         type="bottom"
         contentStyle={{ paddingHorizontal: 22, paddingTop: 6, paddingBottom: insets.bottom + 20 }}
       >
-        <View style={styles.modalHeader}>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Ionicons name="shield-checkmark" size={22} color="#1e3a8a" style={{ marginRight: 8 }} />
-            <Text style={styles.modalTitle}>Tata Tertib Serrata Kost</Text>
+        <View className="mb-3 flex-row items-center justify-between pt-2">
+          <View className="flex-row items-center gap-2">
+            <Ionicons name="shield-checkmark" size={22} color={uiColors.navyRoyal} />
+            <Text className="text-lg font-bold text-foreground">Tata Tertib Serrata Kost</Text>
           </View>
           <TouchableOpacity onPress={() => setRulesModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Ionicons name="close" size={24} color="#64748b" />
+            <Ionicons name="close" size={24} color={uiColors.mutedForeground} />
           </TouchableOpacity>
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }}>
-          {/* UMUM */}
-          <View style={styles.ruleCategoryHeader}>
-            <Ionicons name="location" size={16} color="#1e3a8a" />
-            <Text style={styles.ruleCategoryTitle}>KETENTUAN UMUM</Text>
-          </View>
-          <RuleItem
-            num="1"
-            title="Ketenangan & Keamanan"
-            desc="Saling menjaga ketenangan dan keamanan ya, biar waktu istirahat makin pol dan nyaman."
-          />
-          <RuleItem
-            num="2"
-            title="Bebas Miras & Narkoba"
-            desc="Lingkungan Serrata Kost wajib bersih dari Miras, Narkoba, atau barang terlarang lainnya."
-          />
-          <RuleItem
-            num="3"
-            title="No Smoking Inside"
-            desc="Dilarang merokok di dalam kamar. Kamar harus tetap bersih dan wangi tanpa asap rokok."
-          />
-          <RuleItem
-            num="4"
-            title="Hewan Peliharaan"
-            desc="Mohon maaf, Serrata Kost belum bisa menerima anabul atau hewan peliharaan apa pun."
-          />
-          <RuleItem
-            num="5"
-            title="Etika & Norma"
-            desc="Saling menjaga etika bersosialisasi dan menghindari tindakan asusila demi kenyamanan bersama."
-          />
-          <RuleItem
-            num="6"
-            title="Jaga Nama Baik"
-            desc="Mari kita jaga nama baik Serrata Kost bersama-sama di mana pun berada."
-          />
-          <RuleItem
-            num="7"
-            title="Pembayaran Tepat Waktu"
-            desc="Pembayaran sewa kost wajib tepat waktu sesuai tanggal jatuh tempo yang telah disepakati."
-          />
+          <RuleCategory icon="location" title="KETENTUAN UMUM" />
+          <RuleItem num="1" title="Ketenangan & Keamanan" desc="Saling menjaga ketenangan dan keamanan ya, biar waktu istirahat makin pol dan nyaman." />
+          <RuleItem num="2" title="Bebas Miras & Narkoba" desc="Lingkungan Serrata Kost wajib bersih dari Miras, Narkoba, atau barang terlarang lainnya." />
+          <RuleItem num="3" title="No Smoking Inside" desc="Dilarang merokok di dalam kamar. Kamar harus tetap bersih dan wangi tanpa asap rokok." />
+          <RuleItem num="4" title="Hewan Peliharaan" desc="Mohon maaf, Serrata Kost belum bisa menerima anabul atau hewan peliharaan apa pun." />
+          <RuleItem num="5" title="Etika & Norma" desc="Saling menjaga etika bersosialisasi dan menghindari tindakan asusila demi kenyamanan bersama." />
+          <RuleItem num="6" title="Jaga Nama Baik" desc="Mari kita jaga nama baik Serrata Kost bersama-sama di mana pun berada." />
+          <RuleItem num="7" title="Pembayaran Tepat Waktu" desc="Pembayaran sewa kost wajib tepat waktu sesuai tanggal jatuh tempo yang telah disepakati." />
 
-          {/* JAM KEGIATAN & TAMU */}
-          <View style={styles.ruleCategoryHeader}>
-            <Ionicons name="time" size={16} color="#1e3a8a" />
-            <Text style={styles.ruleCategoryTitle}>JAM KEGIATAN & TAMU</Text>
-          </View>
-          <RuleItem
-            num="8"
-            title="Jam Malam (Pukul 22.00 WIB)"
-            desc="Batas jam malam maksimal pukul 22.00 WIB. Jika terpaksa pulang larut, wajib mengabari Ibu Kost terlebih dahulu."
-          />
-          <RuleItem
-            num="9"
-            title="Tamu Lawan Jenis"
-            desc="Khusus tamu laki-laki dilarang masuk ke dalam kamar (bertemu di area teras/tamu saja)."
-          />
-          <RuleItem
-            num="10"
-            title="Keluarga Menginap"
-            desc="Jika ada keluarga yang ingin menginap, wajib konfirmasi dan izin ke Ibu Kost terlebih dahulu (maksimal 2 orang)."
-          />
+          <RuleCategory icon="time" title="JAM KEGIATAN & TAMU" />
+          <RuleItem num="8" title="Jam Malam (Pukul 22.00 WIB)" desc="Batas jam malam maksimal pukul 22.00 WIB. Jika terpaksa pulang larut, wajib mengabari Ibu Kost terlebih dahulu." />
+          <RuleItem num="9" title="Tamu Lawan Jenis" desc="Khusus tamu laki-laki dilarang masuk ke dalam kamar (bertemu di area teras/tamu saja)." />
+          <RuleItem num="10" title="Keluarga Menginap" desc="Jika ada keluarga yang ingin menginap, wajib konfirmasi dan izin ke Ibu Kost terlebih dahulu (maksimal 2 orang)." />
 
-          {/* KEBERSIHAN & KERAPIHAN */}
-          <View style={styles.ruleCategoryHeader}>
-            <Ionicons name="sparkles" size={16} color="#1e3a8a" />
-            <Text style={styles.ruleCategoryTitle}>KEBERSIHAN & KERAPIHAN</Text>
-          </View>
-          <RuleItem
-            num="11"
-            title="Kamar & Kamar Mandi"
-            desc="Kamar dan kamar mandi pribadi wajib dijaga tetap bersih dan rapi agar semakin betah."
-          />
-          <RuleItem
-            num="12"
-            title="Pembuangan Sampah"
-            desc="Buang sampah pada tempatnya. Dilarang keras membuang sampah, tisu, atau pembalut ke dalam kloset agar tidak mampet."
-          />
-          <RuleItem
-            num="13"
-            title="Tempat Jemuran"
-            desc="Jemur pakaian di area jemuran yang sudah disediakan, jangan menjemur di depan kamar agar lingkungan tetap rapi."
-          />
+          <RuleCategory icon="sparkles" title="KEBERSIHAN & KERAPIHAN" />
+          <RuleItem num="11" title="Kamar & Kamar Mandi" desc="Kamar dan kamar mandi pribadi wajib dijaga tetap bersih dan rapi agar semakin betah." />
+          <RuleItem num="12" title="Pembuangan Sampah" desc="Buang sampah pada tempatnya. Dilarang keras membuang sampah, tisu, atau pembalut ke dalam kloset agar tidak mampet." />
+          <RuleItem num="13" title="Tempat Jemuran" desc="Jemur pakaian di area jemuran yang sudah disediakan, jangan menjemur di depan kamar agar lingkungan tetap rapi." />
 
-          {/* FASILITAS KOST */}
-          <View style={styles.ruleCategoryHeader}>
-            <Ionicons name="water" size={16} color="#1e3a8a" />
-            <Text style={styles.ruleCategoryTitle}>FASILITAS KOST</Text>
-          </View>
-          <RuleItem
-            num="14"
-            title="Penggunaan Bijak"
-            desc="Gunakan seluruh fasilitas kost dengan bijak, tertib, dan penuh rasa tanggung jawab."
-          />
-          <RuleItem
-            num="15"
-            title="Tanggung Jawab Kerusakan"
-            desc="Jika terjadi kerusakan fasilitas akibat kelalaian pribadi, biaya perbaikannya ditanggung oleh penghuni."
-          />
-          <RuleItem
-            num="16"
-            title="Hemat Air & Energi"
-            desc="Hemat penggunaan air dan listrik ya Kak, gunakan secukupnya saja sesuai kebutuhan."
-          />
+          <RuleCategory icon="water" title="FASILITAS KOST" />
+          <RuleItem num="14" title="Penggunaan Bijak" desc="Gunakan seluruh fasilitas kost dengan bijak, tertib, dan penuh rasa tanggung jawab." />
+          <RuleItem num="15" title="Tanggung Jawab Kerusakan" desc="Jika terjadi kerusakan fasilitas akibat kelalaian pribadi, biaya perbaikannya ditanggung oleh penghuni." />
+          <RuleItem num="16" title="Hemat Air & Energi" desc="Hemat penggunaan air dan listrik ya Kak, gunakan secukupnya saja sesuai kebutuhan." />
         </ScrollView>
 
-        <TouchableOpacity
-          style={styles.closeRulesBtn}
+        <Button
+          variant="navy"
+          className="mt-4"
           onPress={() => setRulesModalVisible(false)}
-          activeOpacity={0.8}
         >
-          <Text style={styles.closeRulesText}>Saya Mengerti & Patuh</Text>
-        </TouchableOpacity>
+          <Text className="font-bold text-white">Saya Mengerti & Patuh</Text>
+        </Button>
       </SmoothModal>
 
       <GlobalAlert
@@ -640,33 +578,48 @@ export default function TenantDashboard() {
         type={alertConfig.type}
         onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
         onConfirm={alertConfig.onConfirm}
-        confirmText="Keluar"
+        confirmText={alertConfig.type === 'confirmation' ? 'Keluar' : 'OK'}
         cancelText="Batal"
       />
     </View>
   );
 }
 
-const ActionMenu = ({ icon, title, subtitle, color, bgColor, onPress }) => (
-  <TouchableOpacity style={styles.menuItem} onPress={onPress} activeOpacity={0.75}>
-    <View style={[styles.iconCircle, { backgroundColor: bgColor }]}>
-      <Ionicons name={icon} size={24} color={color} />
-    </View>
-    <Text style={styles.menuLabel} numberOfLines={1}>{title}</Text>
-    {subtitle ? (
-      <Text style={styles.menuSubLabel} numberOfLines={1}>{subtitle}</Text>
-    ) : null}
-  </TouchableOpacity>
+const ActionMenu = ({ icon, title, subtitle, color, bgClass, onPress }) => (
+  <Card className="w-[31.5%]" asChild>
+    <TouchableOpacity onPress={onPress} activeOpacity={0.75}>
+      <CardContent className="items-center px-2 py-4 pt-4">
+        <View className={`mb-2 h-11 w-11 items-center justify-center rounded-2xl ${bgClass}`}>
+          <Ionicons name={icon} size={22} color={color} />
+        </View>
+        <Text className="text-center text-xs font-bold text-foreground" numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text className="mt-0.5 text-center text-[10px] text-muted-foreground" numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </CardContent>
+    </TouchableOpacity>
+  </Card>
+);
+
+const RuleCategory = ({ icon, title }) => (
+  <View className="mb-2.5 mt-3 flex-row items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5">
+    <Ionicons name={icon} size={15} color={uiColors.navyRoyal} />
+    <Text className="text-xs font-bold text-navy-royal">{title}</Text>
+  </View>
 );
 
 const RuleItem = ({ num, title, desc }) => (
-  <View style={styles.ruleRow}>
-    <View style={styles.ruleBadge}>
-      <Text style={styles.ruleNum}>{num}</Text>
+  <View className="mb-3 flex-row items-start">
+    <View className="mt-0.5 h-6 w-6 items-center justify-center rounded-full bg-secondary">
+      <Text className="text-[11px] font-bold text-navy-royal">{num}</Text>
     </View>
-    <View style={{ flex: 1, marginLeft: 12 }}>
-      <Text style={styles.ruleHeading}>{title}</Text>
-      <Text style={styles.ruleDesc}>{desc}</Text>
+    <View className="ml-3 flex-1">
+      <Text className="text-xs font-bold text-foreground">{title}</Text>
+      <Text className="mt-0.5 text-xs leading-4 text-muted-foreground">{desc}</Text>
     </View>
   </View>
 );

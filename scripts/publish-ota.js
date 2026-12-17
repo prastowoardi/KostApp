@@ -28,7 +28,7 @@ const bumpMajor = args.includes('--major');
 const versionArg = args.find((arg) => arg.startsWith('--version=') || arg.startsWith('-v='));
 const branchArg = args.find((arg) => arg.startsWith('--branch=') || arg.startsWith('-b='));
 const messageArg = args.find((arg) => arg.startsWith('--message=') || arg.startsWith('-m='));
-const positionalMsg = args.find((arg) => !arg.startsWith('-'));
+const positionalMsg = args.filter((arg) => !arg.startsWith('-')).join(' ');
 
 let nextVersion = appVersion;
 if (versionArg) {
@@ -76,43 +76,38 @@ const env = {
 };
 
 const isWindows = process.platform === 'win32';
-const npxCmd = isWindows ? 'npx.cmd' : 'npx';
+const npxCli = path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npx-cli.js');
+const runNpx = (npxArgs, opts) => {
+    if (isWindows && fs.existsSync(npxCli)) {
+        return spawnSync(process.execPath, [npxCli, ...npxArgs], opts);
+    }
+    return spawnSync(isWindows ? 'npx.cmd' : 'npx', npxArgs, { ...opts, shell: isWindows });
+};
 
 // Ensure the EAS update channel exists and points to the target branch
-const channelCheck = spawnSync(
-    npxCmd,
-    ['eas-cli', 'channel:view', branch],
-    {
-        cwd: projectRoot,
-        env,
-        stdio: 'ignore',
-    }
-);
+const channelCheck = runNpx(['eas-cli', 'channel:view', branch], {
+    cwd: projectRoot,
+    env,
+    stdio: 'ignore',
+});
 
 if (channelCheck.status !== 0) {
     console.log(`🔗 Membuat channel EAS "${branch}" dan menghubungkannya ke branch "${branch}"...`);
-    spawnSync(
-        npxCmd,
-        ['eas-cli', 'channel:create', branch, '--non-interactive'],
-        {
-            cwd: projectRoot,
-            env,
-            stdio: 'inherit',
-        }
-    );
-}
-
-const result = spawnSync(
-    npxCmd,
-    ['eas-cli', 'update', '--branch', branch, '--message', message],
-    {
+    runNpx(['eas-cli', 'channel:create', branch, '--non-interactive'], {
         cwd: projectRoot,
         env,
         stdio: 'inherit',
-    }
-);
+    });
+}
+
+const result = runNpx(['eas-cli', 'update', '--branch', branch, '--message', message], {
+    cwd: projectRoot,
+    env,
+    stdio: 'inherit',
+});
 
 if (result.status !== 0) {
+    if (result.error) console.error(result.error.message);
     console.error('\n❌ Publish OTA gagal! Pastikan sudah login (`npx eas-cli login`) dan runtimeVersion cocok.');
     process.exit(result.status || 1);
 }

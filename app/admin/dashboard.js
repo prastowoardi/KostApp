@@ -24,6 +24,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GlobalAlert from "../../components/GlobalAlert";
 import LoadingScreen from "../../components/LoadingScreen";
+import SmoothModal from "../../components/SmoothModal";
 import api, { clearAuthSession, getCleanToken } from "../../helpers/api";
 import { formatRupiah, getInitials, formatMonthYear, getStorageUrl, getFallbackStorageUrl } from "../../helpers/formatters";
 import { useAppStateResume } from "../../helpers/useAppStateResume";
@@ -422,6 +423,8 @@ export default function AdminDashboard() {
                                     styles.netProfitAmount,
                                     { color: (stats?.net_profit || 0) >= 0 ? "#059669" : "#dc2626" },
                                 ]}
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
                             >
                                 {formatRupiah(stats?.net_profit || 0)}
                             </Text>
@@ -431,18 +434,18 @@ export default function AdminDashboard() {
                         <View style={styles.cashflowRow}>
                             <View style={styles.cashflowChipIn}>
                                 <Ionicons name="arrow-down-circle" size={16} color="#10b981" />
-                                <View style={{ marginLeft: 6 }}>
+                                <View style={{ marginLeft: 6, flex: 1 }}>
                                     <Text style={styles.cashflowLabel}>Pemasukan</Text>
-                                    <Text style={styles.cashflowValIn}>
+                                    <Text style={styles.cashflowValIn} numberOfLines={1} adjustsFontSizeToFit>
                                         {formatRupiah(stats?.monthly_income || 0)}
                                     </Text>
                                 </View>
                             </View>
                             <View style={styles.cashflowChipOut}>
                                 <Ionicons name="arrow-up-circle" size={16} color="#ef4444" />
-                                <View style={{ marginLeft: 6 }}>
+                                <View style={{ marginLeft: 6, flex: 1 }}>
                                     <Text style={styles.cashflowLabel}>Pengeluaran</Text>
-                                    <Text style={styles.cashflowValOut}>
+                                    <Text style={styles.cashflowValOut} numberOfLines={1} adjustsFontSizeToFit>
                                         {formatRupiah(stats?.monthly_expense || 0)}
                                     </Text>
                                 </View>
@@ -702,7 +705,7 @@ export default function AdminDashboard() {
                                         <Text style={styles.complaintTitle} numberOfLines={1}>
                                             {c.title}
                                         </Text>
-                                        <Text style={styles.complaintSub}>
+                                        <Text style={styles.complaintSub} numberOfLines={1}>
                                             Kamar {c.room} • {c.tenant_name} • {c.created_at}
                                         </Text>
                                     </View>
@@ -867,19 +870,12 @@ export default function AdminDashboard() {
             </ScrollView>
 
             {/* PAYMENT DETAIL MODAL */}
-            <Modal
+            <SmoothModal
                 visible={!!selectedPayment}
-                transparent={true}
-                animationType="slide"
-                onRequestClose={() => setSelectedPayment(null)}
-                statusBarTranslucent
+                onClose={() => setSelectedPayment(null)}
+                type="bottom"
+                contentStyle={{ paddingBottom: insets.bottom + 16, maxHeight: '90%' }}
             >
-                <View style={styles.payModalOverlay}>
-                    <TouchableWithoutFeedback onPress={() => setSelectedPayment(null)}>
-                        <View style={styles.payModalBackdropTouch} />
-                    </TouchableWithoutFeedback>
-                    <View style={[styles.payModalSheet, { paddingBottom: insets.bottom + 16 }]}>
-                        <View style={styles.payModalIndicator} />
                         <View style={styles.payModalHeader}>
                             <Text style={styles.payModalTitle}>Detail Pembayaran</Text>
                             <TouchableOpacity
@@ -899,7 +895,7 @@ export default function AdminDashboard() {
                             {(() => {
                                 if (!selectedPayment) return null;
                                 const statusRaw = (selectedPayment.status_raw || selectedPayment.status || '').toLowerCase();
-                                const isSuccess = statusRaw === 'paid' || statusRaw === 'lunas' || statusRaw === 'verified' || statusRaw === 'success';
+                                const isSuccess = statusRaw === 'paid' || statusRaw === 'lunas' || statusRaw === 'verified' || statusRaw === 'approved' || statusRaw === 'success';
                                 const isPending = statusRaw === 'pending';
                                 const statusColor = isSuccess ? '#10b981' : isPending ? '#f59e0b' : '#ef4444';
                                 const statusBg = isSuccess ? '#ecfdf5' : isPending ? '#fffbeb' : '#fef2f2';
@@ -1041,9 +1037,7 @@ export default function AdminDashboard() {
                                 );
                             })()}
                         </ScrollView>
-                    </View>
-                </View>
-            </Modal>
+            </SmoothModal>
 
             {/* FULLSCREEN IMAGE ZOOM MODAL */}
             <Modal

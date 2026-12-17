@@ -6,7 +6,9 @@ import {
     ActivityIndicator,
     FlatList,
     Image,
+    KeyboardAvoidingView,
     Linking,
+    Platform,
     RefreshControl,
     ScrollView,
     StatusBar,
@@ -321,7 +323,7 @@ export default function FinanceIndex() {
                             {item.description || item.title || 'Transaksi Keuangan'}
                         </Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, flexWrap: 'wrap', gap: 6 }}>
-                            <Text style={styles.transSub}>
+                            <Text style={[styles.transSub, { flexShrink: 1 }]} numberOfLines={1}>
                                 {item.category || 'Umum'} • {formatDate(item.transaction_date)}
                             </Text>
                             {hasReceipt && (
@@ -348,7 +350,6 @@ export default function FinanceIndex() {
                             if (receiptUri.toLowerCase().includes('.pdf')) {
                                 Linking.openURL(receiptUri).catch(() => {});
                             } else {
-                                const rawReceipt = item.receipt_file || item.payment?.receipt_file;
                                 setSelectedReceipt({
                                     invoice_number: item.payment?.invoice_number || `INV-${item.id_finance || item.id || ''}`,
                                     file_url: receiptUri,
@@ -372,7 +373,7 @@ export default function FinanceIndex() {
                     }}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                    <Ionicons name="create-outline" size={17} color="#4e73df" />
+                    <Ionicons name="create-outline" size={17} color="#2563eb" />
                 </TouchableOpacity>
                 <TouchableOpacity
                     style={[styles.cardDeleteBtn, deletingId === targetId && { opacity: 0.6 }]}
@@ -451,7 +452,7 @@ export default function FinanceIndex() {
                             <Ionicons name="arrow-down" size={16} color="#10b981" />
                         </View>
                         <Text style={styles.balanceLabel}>Pemasukan</Text>
-                        <Text style={[styles.balanceVal, { color: '#10b981' }]}>
+                        <Text style={[styles.balanceVal, { color: '#10b981' }]} numberOfLines={1} adjustsFontSizeToFit>
                             {formatRupiah(displayIncome)}
                         </Text>
                     </View>
@@ -461,7 +462,7 @@ export default function FinanceIndex() {
                             <Ionicons name="arrow-up" size={16} color="#ef4444" />
                         </View>
                         <Text style={styles.balanceLabel}>Pengeluaran</Text>
-                        <Text style={[styles.balanceVal, { color: '#ef4444' }]}>
+                        <Text style={[styles.balanceVal, { color: '#ef4444' }]} numberOfLines={1} adjustsFontSizeToFit>
                             {formatRupiah(displayExpense)}
                         </Text>
                     </View>
@@ -583,6 +584,7 @@ export default function FinanceIndex() {
                 type="bottom"
                 contentStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 16, maxHeight: '85%' }}
             >
+                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
                 <View style={styles.modalHeader}>
                     <Text style={styles.modalTitle}>Filter Laporan Keuangan</Text>
                     <TouchableOpacity onPress={() => setFilterModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -767,6 +769,7 @@ export default function FinanceIndex() {
                                 <Text style={styles.applyFilterText}>Terapkan Filter</Text>
                             </TouchableOpacity>
                         </View>
+                </KeyboardAvoidingView>
             </SmoothModal>
 
             {/* Quick Receipt Preview Modal */}

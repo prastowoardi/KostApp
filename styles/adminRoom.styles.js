@@ -4,17 +4,7 @@ import { responsiveFont, moderateScale } from './theme';
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f9fc',
-    },
-    center: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    loadingText: {
-        marginTop: 10,
-        color: '#64748b',
-        fontSize: responsiveFont(14),
+        backgroundColor: '#f8fafc',
     },
     header: {
         paddingHorizontal: moderateScale(20),
@@ -162,18 +152,6 @@ export default StyleSheet.create({
         color: '#94a3b8',
         marginTop: 4,
     },
-    overlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'flex-end',
-    },
-    detailContainer: {
-        backgroundColor: '#ffffff',
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        padding: 24,
-        maxHeight: '88%',
-    },
     detailHeader: {
         alignItems: 'center',
         marginBottom: 16,
@@ -303,11 +281,14 @@ export default StyleSheet.create({
     },
     typeRow: {
         flexDirection: 'row',
+        flexWrap: 'wrap',
         gap: 8,
     },
     typeChip: {
         flex: 1,
+        minWidth: '30%',
         paddingVertical: 10,
+        paddingHorizontal: 8,
         borderRadius: 10,
         borderWidth: 1,
         borderColor: '#e2e8f0',

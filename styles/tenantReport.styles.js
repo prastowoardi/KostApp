@@ -4,7 +4,7 @@ import { responsiveFont, moderateScale } from './theme';
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f9fc',
+        backgroundColor: '#f8fafc',
     },
     header: {
         paddingHorizontal: moderateScale(20),
@@ -133,7 +133,7 @@ export default StyleSheet.create({
     addPhotoText: {
         fontSize: responsiveFont(12),
         fontWeight: '600',
-        color: '#4e73df',
+        color: '#2563eb',
         marginTop: 2,
     },
     submitBtn: {

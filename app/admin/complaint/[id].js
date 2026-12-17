@@ -5,7 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Image,
+    KeyboardAvoidingView,
     Modal,
+    Platform,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -177,7 +179,7 @@ export default function AdminComplaintDetail() {
                 style={[styles.header, { paddingTop: insets.top + 16 }]}
             >
                 <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                         <Ionicons name="chevron-back" size={24} color="white" />
                     </TouchableOpacity>
                     <Text style={styles.headerTitle}>Detail Komplain</Text>
@@ -185,23 +187,25 @@ export default function AdminComplaintDetail() {
                 </View>
             </LinearGradient>
 
-            <ScrollView
-                contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
-                showsVerticalScrollIndicator={false}
-            >
-                {/* Tenant Card */}
-                <View style={styles.tenantCard}>
-                    <View style={styles.tenantAvatar}>
-                        <Ionicons name="person" size={24} color="#4e73df" />
-                    </View>
-                    <View style={{ marginLeft: 12, flex: 1 }}>
-                        <Text style={styles.tenantName}>
-                            {complaint.tenant?.user?.name || complaint.tenant?.name || 'Penghuni'}
-                        </Text>
-                        <Text style={styles.roomSub}>
-                            Kamar {complaint.room?.room_number || '-'} • Dilaporkan {formatDate(complaint.created_at, true)}
-                        </Text>
-                    </View>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+                <ScrollView
+                    contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    {/* Tenant Card */}
+                    <View style={styles.tenantCard}>
+                        <View style={styles.tenantAvatar}>
+                            <Ionicons name="person" size={24} color="#2563eb" />
+                        </View>
+                        <View style={{ marginLeft: 12, flex: 1, paddingRight: 8 }}>
+                            <Text style={styles.tenantName} numberOfLines={1}>
+                                {complaint.tenant?.user?.name || complaint.tenant?.name || 'Penghuni'}
+                            </Text>
+                            <Text style={styles.roomSub} numberOfLines={1}>
+                                Kamar {complaint.room?.room_number || '-'} • Dilaporkan {formatDate(complaint.created_at, true)}
+                            </Text>
+                        </View>
                     <View style={[styles.statusBadge, { backgroundColor: currentStatusConfig.bg }]}>
                         <Text style={[styles.statusBadgeText, { color: currentStatusConfig.color }]}>
                             {currentStatusConfig.label}
@@ -324,7 +328,8 @@ export default function AdminComplaintDetail() {
                         <ActivityIndicator size="small" color="#2563eb" style={{ marginTop: 12 }} />
                     ) : null}
                 </View>
-            </ScrollView>
+                </ScrollView>
+            </KeyboardAvoidingView>
 
             <GlobalAlert
                 visible={alertConfig.visible}

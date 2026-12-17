@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { responsiveFont, moderateScale } from './theme';
 
 export default StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F8F9FC" },
+  container: { flex: 1, backgroundColor: "#f8fafc" },
   centered: {
     flex: 1,
     justifyContent: "center",

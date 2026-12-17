@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     FlatList,
+    KeyboardAvoidingView,
+    Platform,
     RefreshControl,
     StatusBar,
     Text,
@@ -161,11 +163,11 @@ export default function AdminComplaints() {
         <View style={styles.divider} />
 
         <View style={styles.cardFooter}>
-          <View>
-            <Text style={styles.tenantName}>
+          <View style={{ flex: 1, paddingRight: 10 }}>
+            <Text style={styles.tenantName} numberOfLines={1}>
               {item.tenant?.user?.name || item.tenant?.name || "Penghuni"}
             </Text>
-            <Text style={styles.roomText}>
+            <Text style={styles.roomText} numberOfLines={1}>
               Kamar {item.room?.room_number || "-"} • {formatDate(item.created_at)}
             </Text>
           </View>
@@ -179,7 +181,7 @@ export default function AdminComplaints() {
               setModalVisible(true);
             }}
           >
-            <Ionicons name="chatbubble-ellipses-outline" size={15} color="#4e73df" />
+            <Ionicons name="chatbubble-ellipses-outline" size={15} color="#2563eb" />
             <Text style={styles.quickRespondText}>Respon</Text>
           </TouchableOpacity>
         </View>
@@ -199,7 +201,7 @@ export default function AdminComplaints() {
         style={[styles.header, { paddingTop: insets.top + 16 }]}
       >
         <View style={styles.headerTop}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Ionicons name="chevron-back" size={24} color="white" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Komplain Penghuni</Text>
@@ -276,7 +278,8 @@ export default function AdminComplaints() {
         type="bottom"
         contentStyle={{ paddingHorizontal: 22, paddingTop: 6, paddingBottom: insets.bottom + 20 }}
       >
-        <View style={styles.modalHeader}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          <View style={styles.modalHeader}>
           <Text style={styles.modalTitle}>Tanggapi Komplain</Text>
           <TouchableOpacity onPress={() => setModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Ionicons name="close" size={24} color="#64748b" />
@@ -323,6 +326,7 @@ export default function AdminComplaints() {
             )}
           </TouchableOpacity>
         </View>
+        </KeyboardAvoidingView>
       </SmoothModal>
 
       <GlobalAlert

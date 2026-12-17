@@ -4,7 +4,7 @@ import { responsiveFont, moderateScale } from './theme';
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f9fc',
+        backgroundColor: '#f8fafc',
     },
     header: {
         paddingHorizontal: moderateScale(20),
@@ -115,7 +115,7 @@ export default StyleSheet.create({
     currencyPrefix: {
         fontSize: 15,
         fontWeight: 'bold',
-        color: '#4e73df',
+        color: '#2563eb',
         marginRight: 6,
     },
     amountInput: {
@@ -162,7 +162,7 @@ export default StyleSheet.create({
         gap: 8,
     },
     uploadText: {
-        color: '#4e73df',
+        color: '#2563eb',
         fontSize: 13,
         fontWeight: '600',
     },
@@ -268,18 +268,6 @@ export default StyleSheet.create({
         color: '#475569',
         fontWeight: '700',
         fontSize: 14,
-    },
-    modalBg: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'center',
-        padding: 24,
-    },
-    categorySheet: {
-        backgroundColor: '#ffffff',
-        borderRadius: 20,
-        padding: 20,
-        maxHeight: '70%',
     },
     modalHeader: {
         flexDirection: 'row',

@@ -466,20 +466,6 @@ export default StyleSheet.create({
   },
 
   /* RULES MODAL */
-  modalBg: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "flex-end",
-  },
-  modalSheet: {
-    backgroundColor: "#ffffff",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    padding: moderateScale(24),
-    maxWidth: 680,
-    width: "100%",
-    alignSelf: "center",
-  },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",

@@ -6,18 +6,6 @@ export default StyleSheet.create({
         flex: 1,
         backgroundColor: "#f8fafc",
     },
-    loadingWrap: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: "#f8fafc",
-    },
-    loadingText: {
-        marginTop: 12,
-        color: "#64748b",
-        fontSize: responsiveFont(14),
-        fontWeight: "500",
-    },
     header: {
         paddingHorizontal: moderateScale(20),
         paddingBottom: moderateScale(36),
@@ -367,6 +355,7 @@ export default StyleSheet.create({
     dueItemSubRow: {
         flexDirection: "row",
         alignItems: "center",
+        flexWrap: "wrap",
         marginTop: 4,
     },
     dueItemSubText: {
@@ -622,6 +611,7 @@ export default StyleSheet.create({
     paySubRow: {
         flexDirection: "row",
         alignItems: "center",
+        flexWrap: "wrap",
         marginTop: 2,
     },
     paySubText: {
@@ -675,30 +665,6 @@ export default StyleSheet.create({
         textAlign: "center",
     },
     // Payment Detail Modal Styles
-    payModalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        justifyContent: 'flex-end',
-    },
-    payModalBackdropTouch: {
-        ...StyleSheet.absoluteFillObject,
-    },
-    payModalSheet: {
-        backgroundColor: '#ffffff',
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        maxHeight: '90%',
-        paddingBottom: 24,
-    },
-    payModalIndicator: {
-        width: 44,
-        height: 5,
-        borderRadius: 3,
-        backgroundColor: '#cbd5e1',
-        alignSelf: 'center',
-        marginTop: 12,
-        marginBottom: 8,
-    },
     payModalHeader: {
         flexDirection: 'row',
         alignItems: 'center',

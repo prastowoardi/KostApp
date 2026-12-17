@@ -78,8 +78,8 @@ export default function PaymentHistory() {
       >
         <View style={styles.cardHeader}>
           <View style={styles.invoiceRow}>
-            <Ionicons name="receipt-outline" size={16} color="#4e73df" />
-            <Text style={styles.invoiceText}>#{item.invoice_number || "INV-000"}</Text>
+            <Ionicons name="receipt-outline" size={16} color="#2563eb" />
+            <Text style={styles.invoiceText} numberOfLines={1}>#{item.invoice_number || "INV-000"}</Text>
           </View>
           <View style={[styles.statusBadge, { backgroundColor: statusBg }]}>
             <Text style={[styles.statusBadgeText, { color: statusColor }]}>
@@ -124,7 +124,7 @@ export default function PaymentHistory() {
         style={[styles.header, { paddingTop: insets.top + 16 }]}
       >
         <View style={styles.headerTop}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Ionicons name="chevron-back" size={24} color="white" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Riwayat Pembayaran</Text>

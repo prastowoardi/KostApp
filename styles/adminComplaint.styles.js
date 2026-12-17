@@ -4,17 +4,7 @@ import { responsiveFont, moderateScale } from './theme';
 export default StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f8f9fc",
-  },
-  center: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  loadingText: {
-    marginTop: 10,
-    color: "#64748b",
-    fontSize: responsiveFont(14),
+    backgroundColor: "#f8fafc",
   },
   header: {
     paddingHorizontal: moderateScale(20),
@@ -156,7 +146,7 @@ export default StyleSheet.create({
   quickRespondText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#4e73df",
+    color: "#2563eb",
   },
   emptyContainer: {
     alignItems: "center",
@@ -174,17 +164,6 @@ export default StyleSheet.create({
     color: "#94a3b8",
     textAlign: "center",
     marginTop: 4,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "flex-end",
-  },
-  modalSheet: {
-    backgroundColor: "#ffffff",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 20,
   },
   modalHeader: {
     flexDirection: "row",

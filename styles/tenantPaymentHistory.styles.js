@@ -4,7 +4,7 @@ import { responsiveFont, moderateScale } from './theme';
 export default StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f8f9fc",
+    backgroundColor: "#f8fafc",
   },
   centered: {
     flex: 1,
@@ -68,11 +68,14 @@ export default StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+    flex: 1,
+    marginRight: 8,
   },
   invoiceText: {
     fontSize: responsiveFont(14),
     fontWeight: "bold",
     color: "#1e293b",
+    flexShrink: 1,
   },
   statusBadge: {
     paddingHorizontal: 10,
@@ -92,6 +95,7 @@ export default StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
+    gap: 12,
   },
   periodLabel: {
     fontSize: responsiveFont(12),

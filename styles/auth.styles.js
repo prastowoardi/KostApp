@@ -10,7 +10,7 @@ const isTallDevice = SCREEN_HEIGHT >= 800;
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#F8F9FC',
+        backgroundColor: '#f8fafc',
     },
     scrollContent: {
         flexGrow: 1,

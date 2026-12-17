@@ -131,7 +131,7 @@ export default function ComplaintHistoryScreen() {
           </View>
           <View style={styles.detailLink}>
             <Text style={styles.detailLinkText}>Lihat Detail</Text>
-            <Ionicons name="chevron-forward" size={14} color="#4e73df" />
+            <Ionicons name="chevron-forward" size={14} color="#2563eb" />
           </View>
         </View>
       </TouchableOpacity>
@@ -150,7 +150,7 @@ export default function ComplaintHistoryScreen() {
         style={[styles.header, { paddingTop: insets.top + 16 }]}
       >
         <View style={styles.headerTop}>
-          <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
+          <TouchableOpacity onPress={handleBack} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Ionicons name="chevron-back" size={24} color="white" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Riwayat Komplain</Text>

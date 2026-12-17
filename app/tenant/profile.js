@@ -118,7 +118,7 @@ export default function ProfileScreen() {
         style={[styles.header, { paddingTop: insets.top + 16 }]}
       >
         <View style={styles.headerTop}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Ionicons name="chevron-back" size={24} color="white" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Profil Saya</Text>
@@ -129,7 +129,7 @@ export default function ProfileScreen() {
           <View style={styles.avatarCircle}>
             <Text style={styles.avatarInitial}>{userInitial}</Text>
           </View>
-          <Text style={styles.heroName}>{userName}</Text>
+          <Text style={styles.heroName} numberOfLines={1}>{userName}</Text>
           <View style={styles.roomPill}>
             <Ionicons name="bed-outline" size={14} color="#ffffff" />
             <Text style={styles.roomPillText}>
@@ -189,7 +189,7 @@ export default function ProfileScreen() {
           <MenuButton
             icon="logo-whatsapp"
             label="Hubungi Pengelola Kost"
-            color="#10b981"
+            color="#16a34a"
             onPress={() => Linking.openURL(OWNER_WHATSAPP).catch(() => {})}
           />
           <MenuButton
@@ -228,7 +228,7 @@ const InfoItem = ({ icon, label, value, onPress }) => (
     activeOpacity={0.7}
   >
     <View style={styles.infoIconCircle}>
-      <Ionicons name={icon} size={18} color="#4e73df" />
+      <Ionicons name={icon} size={18} color="#2563eb" />
     </View>
     <View style={{ flex: 1, marginLeft: 12 }}>
       <Text style={styles.infoLabel}>{label}</Text>
@@ -242,7 +242,7 @@ const MenuButton = ({ icon, label, color = "#1e293b", onPress, showDivider = tru
   <>
     <TouchableOpacity style={styles.menuBtn} onPress={onPress} activeOpacity={0.7}>
       <Ionicons name={icon} size={20} color={color} style={{ marginRight: 12 }} />
-      <Text style={[styles.menuBtnLabel, { color }]}>{label}</Text>
+      <Text style={[styles.menuBtnLabel, { color }]} numberOfLines={1}>{label}</Text>
       <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
     </TouchableOpacity>
     {showDivider ? <View style={styles.divider} /> : null}

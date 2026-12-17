@@ -8,6 +8,7 @@ import {
     ActivityIndicator,
     Alert,
     Image,
+    KeyboardAvoidingView,
     Linking,
     Platform,
     ScrollView,
@@ -388,6 +389,7 @@ export default function CreatePayment() {
                 </View>
             </LinearGradient>
 
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
             <ScrollView
                 contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
                 showsVerticalScrollIndicator={false}
@@ -402,14 +404,14 @@ export default function CreatePayment() {
                         onPress={() => setTenantPickerVisible(true)}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="person-circle-outline" size={22} color="#4e73df" />
+                        <Ionicons name="person-circle-outline" size={22} color="#2563eb" />
                         <View style={{ flex: 1, marginLeft: 10 }}>
                             {selectedTenant ? (
                                 <>
-                                    <Text style={styles.pickerTextSelected}>
+                                    <Text style={styles.pickerTextSelected} numberOfLines={1}>
                                         {selectedTenant.name || selectedTenant.user?.name}
                                     </Text>
-                                    <Text style={styles.pickerSubSelected}>
+                                    <Text style={styles.pickerSubSelected} numberOfLines={1}>
                                         Kamar {selectedTenant.room?.room_number || '-'} • {selectedTenant.phone || '-'}
                                     </Text>
                                 </>
@@ -465,7 +467,7 @@ export default function CreatePayment() {
                                 <Ionicons
                                     name={isPeriodAlreadyPaid ? 'alert-circle' : 'calendar-outline'}
                                     size={18}
-                                    color={isPeriodAlreadyPaid ? '#e11d48' : '#4e73df'}
+                                    color={isPeriodAlreadyPaid ? '#e11d48' : '#2563eb'}
                                 />
                                 <View style={{ flex: 1 }}>
                                     <Text
@@ -488,7 +490,7 @@ export default function CreatePayment() {
                                 style={styles.dateBox}
                                 onPress={() => setDatePickerType('payment')}
                             >
-                                <Ionicons name="today-outline" size={18} color="#4e73df" />
+                                <Ionicons name="today-outline" size={18} color="#2563eb" />
                                 <View style={{ flex: 1 }}>
                                     <Text style={styles.dateBoxText} numberOfLines={1}>
                                         {formatDate(form.payment_date)}
@@ -736,12 +738,13 @@ export default function CreatePayment() {
                         </TouchableOpacity>
 
                         <TouchableOpacity style={styles.resetBtn} onPress={resetForm}>
-                            <Ionicons name="add-circle-outline" size={18} color="#4e73df" />
+                            <Ionicons name="add-circle-outline" size={18} color="#2563eb" />
                             <Text style={styles.resetBtnText}>Catat Transaksi Baru</Text>
                         </TouchableOpacity>
                     </View>
                 ) : null}
             </ScrollView>
+            </KeyboardAvoidingView>
 
             {/* Modal Sukses & Kwitansi */}
             <SmoothModal visible={showSuccessModal} onClose={() => setShowSuccessModal(false)} type="center" contentStyle={{ padding: 22, maxWidth: 440 }}>
@@ -851,8 +854,9 @@ export default function CreatePayment() {
                 visible={tenantPickerVisible}
                 onClose={() => setTenantPickerVisible(false)}
                 type="bottom"
-                contentStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 20 }}
+                contentStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 20, maxHeight: '80%' }}
             >
+                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
                 <View style={styles.modalHeader}>
                     <Text style={styles.modalTitle}>Pilih Penghuni Kost</Text>
                     <TouchableOpacity onPress={() => setTenantPickerVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -871,7 +875,7 @@ export default function CreatePayment() {
                             />
                         </View>
 
-                        <ScrollView style={{ maxHeight: 350 }}>
+                        <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
                             {filteredTenants.length > 0 ? (
                                 filteredTenants.map((item, idx) => (
                                     <TouchableOpacity
@@ -880,7 +884,7 @@ export default function CreatePayment() {
                                         onPress={() => selectTenant(item)}
                                     >
                                         <View style={styles.tenantIconCircle}>
-                                            <Ionicons name="bed" size={18} color="#4e73df" />
+                                            <Ionicons name="bed" size={18} color="#2563eb" />
                                         </View>
                                         <View style={{ flex: 1, marginLeft: 12 }}>
                                             <Text style={styles.tenantListName}>
@@ -909,6 +913,7 @@ export default function CreatePayment() {
                                 </View>
                             )}
                         </ScrollView>
+                </KeyboardAvoidingView>
             </SmoothModal>
 
             <GlobalAlert

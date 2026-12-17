@@ -4,7 +4,7 @@ import { responsiveFont, moderateScale } from './theme';
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f9fc',
+        backgroundColor: '#f8fafc',
     },
     center: {
         flex: 1,
@@ -130,7 +130,9 @@ export default StyleSheet.create({
     receiptRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
+        alignItems: 'flex-start',
         paddingVertical: 7,
+        gap: 12,
     },
     receiptLabel: {
         fontSize: responsiveFont(14),
@@ -140,6 +142,8 @@ export default StyleSheet.create({
         fontSize: responsiveFont(14),
         fontWeight: '600',
         color: '#1e293b',
+        flex: 1,
+        textAlign: 'right',
     },
     totalRow: {
         flexDirection: 'row',
@@ -160,13 +164,13 @@ export default StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#10b981',
+        backgroundColor: '#16a34a',
         paddingVertical: 14,
         borderRadius: 14,
         marginTop: 18,
         gap: 8,
         elevation: 2,
-        shadowColor: '#10b981',
+        shadowColor: '#16a34a',
         shadowOpacity: 0.3,
         shadowRadius: 6,
         shadowOffset: { width: 0, height: 3 },

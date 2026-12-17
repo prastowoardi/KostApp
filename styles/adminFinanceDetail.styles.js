@@ -1,12 +1,10 @@
-import { Dimensions, Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { responsiveFont, moderateScale } from './theme';
-
-const { width, height } = Dimensions.get('window');
 
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f9fc',
+        backgroundColor: '#f8fafc',
     },
     centered: {
         flex: 1,
@@ -69,11 +67,16 @@ export default StyleSheet.create({
         marginTop: 2,
         fontWeight: '600',
     },
+    detailCardWrap: {
+        paddingHorizontal: moderateScale(16),
+        maxWidth: 720,
+        width: '100%',
+        alignSelf: 'center',
+    },
     detailCard: {
         backgroundColor: '#ffffff',
         borderRadius: 20,
         padding: 20,
-        marginHorizontal: 16,
         marginTop: -18,
         borderWidth: 1,
         borderColor: '#e2e8f0',
@@ -128,24 +131,6 @@ export default StyleSheet.create({
     evidenceImage: {
         width: '100%',
         height: '100%',
-    },
-    openFileBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        alignSelf: 'flex-start',
-        marginTop: 10,
-        paddingVertical: 8,
-        paddingHorizontal: 14,
-        backgroundColor: '#f8fafc',
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: '#e2e8f0',
-        gap: 6,
-    },
-    openFileText: {
-        fontSize: responsiveFont(13),
-        fontWeight: '600',
-        color: '#475569',
     },
     zoomOverlay: {
         position: 'absolute',
@@ -245,25 +230,6 @@ export default StyleSheet.create({
         fontWeight: '700',
         fontSize: responsiveFont(14),
     },
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(15, 23, 42, 0.75)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: moderateScale(16),
-    },
-    modalContent: {
-        width: '100%',
-        maxWidth: 480,
-        backgroundColor: '#ffffff',
-        borderRadius: 24,
-        padding: moderateScale(20),
-        alignItems: 'center',
-        elevation: 10,
-        shadowColor: '#000',
-        shadowOpacity: 0.15,
-        shadowRadius: 20,
-    },
     modalHeader: {
         width: '100%',
         flexDirection: 'row',
@@ -294,6 +260,7 @@ export default StyleSheet.create({
     modalTitleRow: {
         flexDirection: 'row',
         alignItems: 'center',
+        flexWrap: 'wrap',
         gap: 8,
     },
     modalTitle: {
@@ -442,22 +409,5 @@ export default StyleSheet.create({
         fontSize: responsiveFont(13),
         fontWeight: '600',
         color: '#2563eb',
-    },
-    modalFooterBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 6,
-        marginTop: 14,
-        paddingVertical: 10,
-        paddingHorizontal: 16,
-        backgroundColor: '#f1f5f9',
-        borderRadius: 10,
-        width: '100%',
-    },
-    modalFooterBtnText: {
-        fontSize: responsiveFont(13),
-        fontWeight: '600',
-        color: '#334155',
     },
 });

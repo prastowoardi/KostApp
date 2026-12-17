@@ -8,6 +8,7 @@ import {
     ActivityIndicator,
     Alert,
     FlatList,
+    KeyboardAvoidingView,
     Linking,
     Modal,
     Platform,
@@ -504,11 +505,11 @@ export default function ManageTenant() {
             >
                 <View style={styles.headerTop}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                             <Ionicons name="chevron-back" size={24} color="white" />
                         </TouchableOpacity>
-                        <View style={{ marginLeft: 10 }}>
-                            <Text style={styles.headerTitle}>Kelola Penghuni</Text>
+                        <View style={{ marginLeft: 10, flex: 1, paddingRight: 8 }}>
+                            <Text style={styles.headerTitle} numberOfLines={1}>Kelola Penghuni</Text>
                             <Text style={styles.headerSub}>Total: {tenants.length} Orang</Text>
                         </View>
                     </View>
@@ -910,13 +911,14 @@ export default function ManageTenant() {
                         <Text style={styles.modalFullTitle}>
                             {editMode ? 'Edit Data Penghuni' : 'Tambah Penghuni Baru'}
                         </Text>
-                        <TouchableOpacity onPress={() => setModalVisible(false)}>
+                        <TouchableOpacity onPress={() => setModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                             <Ionicons name="close" size={26} color="#334155" />
                         </TouchableOpacity>
                     </View>
 
+                    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
                     <ScrollView
-                        style={{ paddingHorizontal: 20 }}
+                        contentContainerStyle={{ paddingHorizontal: 20, maxWidth: 720, width: '100%', alignSelf: 'center' }}
                         showsVerticalScrollIndicator={false}
                         keyboardShouldPersistTaps="handled"
                     >
@@ -1000,8 +1002,8 @@ export default function ManageTenant() {
                             style={styles.pickerTrigger}
                             onPress={() => setRoomModalVisible(true)}
                         >
-                            <Ionicons name="bed-outline" size={20} color="#4e73df" />
-                            <Text style={{ flex: 1, marginLeft: 10, color: form.room_id ? '#1e293b' : '#94a3b8' }}>
+                            <Ionicons name="bed-outline" size={20} color="#2563eb" />
+                            <Text style={{ flex: 1, marginLeft: 10, color: form.room_id ? '#1e293b' : '#94a3b8' }} numberOfLines={1}>
                                 {form.room_id
                                     ? `Kamar ${roomList.find((r) => (r.uuid || r.id) === form.room_id)?.room_number || '-'}`
                                     : 'Klik untuk memilih kamar kost...'}
@@ -1056,7 +1058,7 @@ export default function ManageTenant() {
 
                         <Text style={styles.formLabel}>Alamat Asal</Text>
                         <TextInput
-                            style={[styles.formInput, { height: 70, textAlignVertical: 'top' }]}
+                            style={[styles.formInput, { minHeight: 70, textAlignVertical: 'top' }]}
                             multiline
                             placeholder="Alamat asal sesuai KTP"
                             placeholderTextColor="#94a3b8"
@@ -1162,30 +1164,33 @@ export default function ManageTenant() {
                             </View>
                         </View>
 
-                        <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-                            <Text style={styles.saveBtnText}>
-                                {editMode ? 'SIMPAN PERUBAHAN' : 'DAFTARKAN PENGHUNI'}
-                            </Text>
+                        <TouchableOpacity
+                            style={[styles.saveBtn, loading && { opacity: 0.7 }]}
+                            onPress={handleSave}
+                            disabled={loading}
+                        >
+                            {loading ? (
+                                <ActivityIndicator size="small" color="#ffffff" />
+                            ) : (
+                                <Text style={styles.saveBtnText}>
+                                    {editMode ? 'SIMPAN PERUBAHAN' : 'DAFTARKAN PENGHUNI'}
+                                </Text>
+                            )}
                         </TouchableOpacity>
 
                         <View style={{ height: insets.bottom + 40 }} />
                     </ScrollView>
+                    </KeyboardAvoidingView>
                 </View>
             </Modal>
 
             {/* ROOM SELECTOR MODAL */}
-            <Modal
+            <SmoothModal
                 visible={roomModalVisible}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setRoomModalVisible(false)}
-                statusBarTranslucent
+                onClose={() => setRoomModalVisible(false)}
+                type="center"
+                contentStyle={{ padding: 20, maxWidth: 440, maxHeight: '75%' }}
             >
-                <View style={styles.modalBg}>
-                    <TouchableWithoutFeedback onPress={() => setRoomModalVisible(false)}>
-                        <View style={StyleSheet.absoluteFillObject} />
-                    </TouchableWithoutFeedback>
-                    <View style={styles.roomModalBox}>
                         <Text style={styles.roomModalTitle}>
                             {editMode ? 'Pilih Kamar' : 'Pilih Kamar Tersedia'}
                         </Text>
@@ -1224,9 +1229,7 @@ export default function ManageTenant() {
                         >
                             <Text style={styles.closeRoomModalText}>Batal</Text>
                         </TouchableOpacity>
-                    </View>
-                </View>
-            </Modal>
+            </SmoothModal>
 
             {/* MODAL SUKSES PENDAFTARAN & WHATSAPP */}
             <SmoothModal
@@ -1315,9 +1318,8 @@ export default function ManageTenant() {
                     <TouchableWithoutFeedback onPress={() => setFullPhotoUrl(null)}>
                         <View style={StyleSheet.absoluteFillObject} />
                     </TouchableWithoutFeedback>
-                    <StatusBar barStyle="light-content" backgroundColor="#000000" />
                     <TouchableOpacity
-                        style={styles.fullPhotoCloseBtn}
+                        style={[styles.fullPhotoCloseBtn, { top: insets.top + 16 }]}
                         onPress={() => setFullPhotoUrl(null)}
                         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                     >

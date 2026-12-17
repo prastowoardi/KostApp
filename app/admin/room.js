@@ -8,6 +8,7 @@ import {
     Alert,
     FlatList,
     Image,
+    KeyboardAvoidingView,
     Modal,
     Platform,
     RefreshControl,
@@ -496,12 +497,12 @@ export default function RoomManagement() {
                     <View style={styles.roomIcon}>
                         <Ionicons name="bed" size={22} color="#1e3a8a" />
                     </View>
-                    <View style={{ marginLeft: 14, flex: 1 }}>
-                        <Text style={styles.roomNumber}>Kamar {item.room_number}</Text>
-                        <Text style={styles.roomSub}>
+                    <View style={{ marginLeft: 14, flex: 1, paddingRight: 8 }}>
+                        <Text style={styles.roomNumber} numberOfLines={1}>Kamar {item.room_number}</Text>
+                        <Text style={styles.roomSub} numberOfLines={1}>
                             {TYPE_LABELS[item.type] || item.type} • {formatRupiah(item.price)}
                         </Text>
-                        <Text style={[styles.tenantName, { color: tenantName ? '#4e73df' : '#94a3b8' }]}>
+                        <Text style={[styles.tenantName, { color: tenantName ? '#2563eb' : '#94a3b8' }]} numberOfLines={1}>
                             {tenantName ? `Penghuni: ${tenantName}` : 'Belum Ada Penghuni'}
                         </Text>
                     </View>
@@ -535,10 +536,10 @@ export default function RoomManagement() {
                 style={[styles.header, { paddingTop: insets.top + 16 }]}
             >
                 <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                         <Ionicons name="chevron-back" size={24} color="white" />
                     </TouchableOpacity>
-                    <View style={{ marginLeft: 10, flex: 1 }}>
+                    <View style={{ marginLeft: 10, flex: 1, paddingRight: 8 }}>
                         <Text style={styles.headerTitle}>Kelola Kamar</Text>
                         <Text style={styles.headerSub}>Total: {rooms.length} Kamar Unit</Text>
                     </View>
@@ -758,13 +759,14 @@ export default function RoomManagement() {
                         <Text style={styles.modalFullTitle}>
                             {editMode ? `Edit Kamar ${selectedRoom?.room_number}` : 'Tambah Kamar Baru'}
                         </Text>
-                        <TouchableOpacity onPress={() => !saving && setFormModalVisible(false)}>
+                        <TouchableOpacity onPress={() => !saving && setFormModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                             <Ionicons name="close" size={26} color="#334155" />
                         </TouchableOpacity>
                     </View>
 
+                    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
                     <ScrollView
-                        style={{ paddingHorizontal: 20 }}
+                        contentContainerStyle={{ paddingHorizontal: 20, maxWidth: 720, width: '100%', alignSelf: 'center' }}
                         showsVerticalScrollIndicator={false}
                         keyboardShouldPersistTaps="handled"
                     >
@@ -909,7 +911,7 @@ export default function RoomManagement() {
 
                         <Text style={styles.formLabel}>Deskripsi</Text>
                         <TextInput
-                            style={[styles.formInput, { height: 84, textAlignVertical: 'top' }]}
+                            style={[styles.formInput, { minHeight: 84, textAlignVertical: 'top' }]}
                             multiline
                             placeholder="Deskripsi singkat kamar..."
                             placeholderTextColor="#94a3b8"
@@ -1046,6 +1048,7 @@ export default function RoomManagement() {
 
                         <View style={{ height: insets.bottom + 40 }} />
                     </ScrollView>
+                    </KeyboardAvoidingView>
                 </View>
             </Modal>
 

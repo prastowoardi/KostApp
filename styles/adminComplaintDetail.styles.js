@@ -1,12 +1,10 @@
-import { Dimensions, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { responsiveFont, moderateScale } from './theme';
-
-const { width, height } = Dimensions.get('window');
 
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f9fc',
+        backgroundColor: '#f8fafc',
     },
     center: {
         flex: 1,
@@ -27,7 +25,7 @@ export default StyleSheet.create({
     },
     backButton: {
         marginTop: 16,
-        backgroundColor: '#4e73df',
+        backgroundColor: '#2563eb',
         paddingHorizontal: 20,
         paddingVertical: 10,
         borderRadius: 12,
@@ -162,8 +160,8 @@ export default StyleSheet.create({
         gap: 10,
     },
     imageThumb: {
-        width: (width - 76) / 3,
-        height: 90,
+        width: '31.5%',
+        aspectRatio: 1,
         borderRadius: 12,
         overflow: 'hidden',
         backgroundColor: '#f1f5f9',
@@ -228,14 +226,17 @@ export default StyleSheet.create({
     },
     actionGrid: {
         flexDirection: 'row',
+        flexWrap: 'wrap',
         gap: 8,
     },
     statusBtn: {
         flex: 1,
+        minWidth: '30%',
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         paddingVertical: 10,
+        paddingHorizontal: 8,
         borderRadius: 10,
         borderWidth: 1,
         gap: 4,
@@ -251,8 +252,8 @@ export default StyleSheet.create({
         alignItems: 'center',
     },
     fullImg: {
-        width: width * 0.95,
-        height: height * 0.8,
+        width: '94%',
+        height: '80%',
     },
     closeBtn: {
         position: 'absolute',

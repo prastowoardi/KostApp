@@ -176,7 +176,7 @@ export default function ReportScreen() {
                 style={[styles.header, { paddingTop: insets.top + 16 }]}
             >
                 <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                         <Ionicons name="chevron-back" size={24} color="white" />
                     </TouchableOpacity>
                     <Text style={styles.headerTitle}>Buat Laporan Keluhan</Text>
@@ -184,12 +184,12 @@ export default function ReportScreen() {
                 </View>
             </LinearGradient>
 
-            <ScrollView
-                contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-            >
-                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+                <ScrollView
+                    contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                >
                     <View style={styles.formCard}>
                         {/* Title */}
                         <Text style={styles.label}>Judul Keluhan *</Text>
@@ -275,7 +275,7 @@ export default function ReportScreen() {
 
                             {images.length < 5 ? (
                                 <TouchableOpacity style={styles.addPhotoBtn} onPress={handlePickImage}>
-                                    <Ionicons name="camera-outline" size={24} color="#4e73df" />
+                                    <Ionicons name="camera-outline" size={24} color="#2563eb" />
                                     <Text style={styles.addPhotoText}>Tambah</Text>
                                 </TouchableOpacity>
                             ) : null}
@@ -302,8 +302,8 @@ export default function ReportScreen() {
                             </LinearGradient>
                         </TouchableOpacity>
                     </View>
-                </KeyboardAvoidingView>
-            </ScrollView>
+                </ScrollView>
+            </KeyboardAvoidingView>
 
             <GlobalAlert
                 visible={alertConfig.visible}

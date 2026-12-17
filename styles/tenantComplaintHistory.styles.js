@@ -4,7 +4,7 @@ import { responsiveFont, moderateScale } from './theme';
 export default StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f8f9fc",
+    backgroundColor: "#f8fafc",
   },
   centered: {
     flex: 1,
@@ -128,7 +128,7 @@ export default StyleSheet.create({
   detailLinkText: {
     fontSize: responsiveFont(13),
     fontWeight: "700",
-    color: "#4e73df",
+    color: "#2563eb",
   },
   emptyContainer: {
     alignItems: "center",

@@ -119,13 +119,13 @@ export default function VerifyPayment() {
                 <View style={styles.cardHeader}>
                     <View style={styles.headerLeft}>
                         <View style={styles.avatarPill}>
-                            <Ionicons name="person" size={16} color="#4e73df" />
+                            <Ionicons name="person" size={16} color="#2563eb" />
                         </View>
                         <View style={{ marginLeft: 10, flex: 1 }}>
                             <Text style={styles.tenantName} numberOfLines={1}>
                                 {item.tenant?.user?.name || item.tenant?.name || 'Penghuni'}
                             </Text>
-                            <Text style={styles.roomBadge}>
+                            <Text style={styles.roomBadge} numberOfLines={1}>
                                 Kamar {item.room?.room_number || '-'} • {item.invoice_number ? `#${item.invoice_number}` : ''}
                             </Text>
                         </View>
@@ -202,7 +202,7 @@ export default function VerifyPayment() {
                 style={[styles.header, { paddingTop: insets.top + 16 }]}
             >
                 <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                         <Ionicons name="chevron-back" size={24} color="white" />
                     </TouchableOpacity>
                     <Text style={styles.headerTitle}>Verifikasi Pembayaran</Text>

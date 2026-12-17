@@ -245,7 +245,7 @@ export default function TenantDashboard() {
         >
           {/* Top Row: Brand & Logout */}
           <View style={styles.headerTop}>
-            <View>
+            <View style={{ flex: 1, paddingRight: 10 }}>
               <View style={styles.brandTag}>
                 <View style={styles.brandDot} />
                 <Text style={styles.brandTagText}>Serrata Kost • Penghuni</Text>
@@ -266,7 +266,7 @@ export default function TenantDashboard() {
               </View>
               <View style={{ marginLeft: 10, flex: 1 }}>
                 <Text style={styles.roomHeroLabel}>Nomor Kamar</Text>
-                <Text style={styles.roomHeroVal}>Kamar {data?.room_number || "-"}</Text>
+                <Text style={styles.roomHeroVal} numberOfLines={1} adjustsFontSizeToFit>{`Kamar ${data?.room_number || "-"}`}</Text>
               </View>
             </View>
 
@@ -287,7 +287,7 @@ export default function TenantDashboard() {
               </View>
               <View style={{ marginLeft: 10, flex: 1 }}>
                 <Text style={styles.roomHeroLabel}>Jatuh Tempo</Text>
-                <Text style={styles.roomHeroVal}>{data?.due_date || "-"}</Text>
+                <Text style={styles.roomHeroVal} numberOfLines={1} adjustsFontSizeToFit>{data?.due_date || "-"}</Text>
               </View>
             </View>
           </View>
@@ -342,7 +342,7 @@ export default function TenantDashboard() {
                 activeOpacity={0.7}
               >
                 <Ionicons name="receipt-outline" size={16} color="#2563eb" />
-                <Text style={styles.billCardPaidActionText}>Lihat Detail & Bukti Pembayaran</Text>
+                <Text style={[styles.billCardPaidActionText, { flex: 1 }]}>Lihat Detail & Bukti Pembayaran</Text>
                 <Ionicons name="chevron-forward" size={16} color="#2563eb" style={{ marginLeft: "auto" }} />
               </TouchableOpacity>
             </View>
@@ -379,7 +379,7 @@ export default function TenantDashboard() {
                 activeOpacity={0.7}
               >
                 <Ionicons name="eye-outline" size={16} color="#d97706" />
-                <Text style={styles.billCardPendingActionText}>Cek Status Bukti Transfer</Text>
+                <Text style={[styles.billCardPendingActionText, { flex: 1 }]}>Cek Status Bukti Transfer</Text>
                 <Ionicons name="chevron-forward" size={16} color="#d97706" style={{ marginLeft: "auto" }} />
               </TouchableOpacity>
             </View>
@@ -518,7 +518,7 @@ export default function TenantDashboard() {
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }}>
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
           {/* UMUM */}
           <View style={styles.ruleCategoryHeader}>
             <Ionicons name="location" size={16} color="#1e3a8a" />

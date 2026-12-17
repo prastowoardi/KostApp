@@ -113,7 +113,7 @@ export default function ChangePasswordScreen() {
         style={[styles.header, { paddingTop: insets.top + 16 }]}
       >
         <View style={styles.headerTop}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Ionicons name="chevron-back" size={24} color="white" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Ubah Password</Text>
@@ -128,7 +128,7 @@ export default function ChangePasswordScreen() {
       >
         <View style={styles.card}>
           <View style={styles.infoBanner}>
-            <Ionicons name="shield-checkmark-outline" size={20} color="#4e73df" />
+            <Ionicons name="shield-checkmark-outline" size={20} color="#2563eb" />
             <Text style={styles.instruction}>
               Gunakan kombinasi minimal 8 karakter dengan angka dan huruf demi keamanan akun Anda.
             </Text>
@@ -137,7 +137,7 @@ export default function ChangePasswordScreen() {
           {/* Current Password */}
           <Text style={styles.inputLabel}>Password Lama *</Text>
           <View style={styles.inputGroup}>
-            <Ionicons name="lock-closed-outline" size={18} color="#4e73df" style={styles.icon} />
+            <Ionicons name="lock-closed-outline" size={18} color="#2563eb" style={styles.icon} />
             <TextInput
               style={styles.input}
               placeholder="Masukkan password saat ini"
@@ -158,7 +158,7 @@ export default function ChangePasswordScreen() {
           {/* New Password */}
           <Text style={styles.inputLabel}>Password Baru (Min. 8 Karakter) *</Text>
           <View style={styles.inputGroup}>
-            <Ionicons name="key-outline" size={18} color="#4e73df" style={styles.icon} />
+            <Ionicons name="key-outline" size={18} color="#2563eb" style={styles.icon} />
             <TextInput
               style={styles.input}
               placeholder="Masukkan password baru"
@@ -179,7 +179,7 @@ export default function ChangePasswordScreen() {
           {/* Confirmation */}
           <Text style={styles.inputLabel}>Konfirmasi Password Baru *</Text>
           <View style={styles.inputGroup}>
-            <Ionicons name="checkmark-done-outline" size={18} color="#4e73df" style={styles.icon} />
+            <Ionicons name="checkmark-done-outline" size={18} color="#2563eb" style={styles.icon} />
             <TextInput
               style={styles.input}
               placeholder="Ketik ulang password baru"

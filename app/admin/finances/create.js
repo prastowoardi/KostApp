@@ -7,20 +7,19 @@ import {
     ActivityIndicator,
     FlatList,
     Image,
-    Modal,
+    KeyboardAvoidingView,
     Platform,
     ScrollView,
     StatusBar,
-    StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
-    TouchableWithoutFeedback,
     View,
 } from 'react-native';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../../components/GlobalAlert';
+import SmoothModal from '../../../components/SmoothModal';
 import api from '../../../helpers/api';
 import { formatDate, getLocalDateString } from '../../../helpers/formatters';
 import styles from '../../../styles/adminFinanceCreate.styles';
@@ -174,6 +173,7 @@ export default function CreateTransaction() {
                 </View>
             </LinearGradient>
 
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
             <ScrollView
                 contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
                 showsVerticalScrollIndicator={false}
@@ -234,7 +234,7 @@ export default function CreateTransaction() {
                         style={styles.pickerBox}
                         onPress={() => setShowCategoryModal(true)}
                     >
-                        <Ionicons name="grid-outline" size={18} color="#4e73df" />
+                        <Ionicons name="grid-outline" size={18} color="#2563eb" />
                         <Text style={[styles.pickerText, !form.category && { color: '#94a3b8' }]}>
                             {form.category || 'Pilih kategori transaksi...'}
                         </Text>
@@ -264,7 +264,7 @@ export default function CreateTransaction() {
                         style={styles.dateBox}
                         onPress={() => setShowDatePicker(true)}
                     >
-                        <Ionicons name="calendar-outline" size={18} color="#4e73df" />
+                        <Ionicons name="calendar-outline" size={18} color="#2563eb" />
                         <Text style={styles.dateBoxText}>
                             {formatDate(form.transaction_date)}
                         </Text>
@@ -276,7 +276,7 @@ export default function CreateTransaction() {
                     {/* Description */}
                     <Text style={styles.fieldLabel}>Keterangan / Catatan</Text>
                     <TextInput
-                        style={[styles.input, { height: 80, textAlignVertical: 'top' }]}
+                        style={[styles.input, { minHeight: 80, textAlignVertical: 'top' }]}
                         multiline
                         placeholder="Contoh: Pembayaran token listrik gedung A..."
                         placeholderTextColor="#94a3b8"
@@ -298,7 +298,7 @@ export default function CreateTransaction() {
                         </View>
                     ) : (
                         <TouchableOpacity style={styles.uploadBtn} onPress={pickImage}>
-                            <Ionicons name="camera-outline" size={24} color="#4e73df" />
+                            <Ionicons name="camera-outline" size={24} color="#2563eb" />
                             <Text style={styles.uploadText}>Pilih Foto Struk / Bukti</Text>
                         </TouchableOpacity>
                     )}
@@ -338,6 +338,7 @@ export default function CreateTransaction() {
                     </TouchableOpacity>
                 </View>
             </ScrollView>
+            </KeyboardAvoidingView>
 
             {/* Date Picker Modal */}
             <DateTimePickerModal
@@ -352,21 +353,15 @@ export default function CreateTransaction() {
             />
 
             {/* Category Selector Modal */}
-            <Modal
+            <SmoothModal
                 visible={showCategoryModal}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setShowCategoryModal(false)}
-                statusBarTranslucent
+                onClose={() => setShowCategoryModal(false)}
+                type="center"
+                contentStyle={{ padding: 20, maxWidth: 440, maxHeight: '75%' }}
             >
-                <View style={styles.modalBg}>
-                    <TouchableWithoutFeedback onPress={() => setShowCategoryModal(false)}>
-                        <View style={StyleSheet.absoluteFillObject} />
-                    </TouchableWithoutFeedback>
-                    <View style={styles.categorySheet}>
                         <View style={styles.modalHeader}>
                             <Text style={styles.modalTitle}>Pilih Kategori</Text>
-                            <TouchableOpacity onPress={() => setShowCategoryModal(false)}>
+                            <TouchableOpacity onPress={() => setShowCategoryModal(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                                 <Ionicons name="close" size={22} color="#64748b" />
                             </TouchableOpacity>
                         </View>
@@ -394,9 +389,7 @@ export default function CreateTransaction() {
                                 </View>
                             }
                         />
-                    </View>
-                </View>
-            </Modal>
+            </SmoothModal>
 
             <GlobalAlert
                 visible={alertConfig.visible}

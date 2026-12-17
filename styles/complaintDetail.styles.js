@@ -1,12 +1,10 @@
-import { Dimensions, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { responsiveFont, moderateScale } from './theme';
-
-const { width, height } = Dimensions.get('window');
 
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f9fc',
+        backgroundColor: '#f8fafc',
     },
     center: {
         flex: 1,
@@ -156,8 +154,8 @@ export default StyleSheet.create({
         marginTop: 4,
     },
     imageWrapper: {
-        width: (width - 76) / 3,
-        height: 90,
+        width: '31.5%',
+        aspectRatio: 1,
         borderRadius: 12,
         overflow: 'hidden',
         backgroundColor: '#f1f5f9',
@@ -209,8 +207,8 @@ export default StyleSheet.create({
         alignItems: 'center',
     },
     fullImg: {
-        width: width * 0.95,
-        height: height * 0.8,
+        width: '94%',
+        height: '80%',
     },
     closeBtn: {
         position: 'absolute',

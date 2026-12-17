@@ -1,22 +1,10 @@
-import { Dimensions, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { responsiveFont, moderateScale } from './theme';
-
-const { width, height } = Dimensions.get('window');
 
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f9fc',
-    },
-    centered: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    loadingText: {
-        marginTop: 10,
-        color: '#64748b',
-        fontSize: responsiveFont(14),
+        backgroundColor: '#f8fafc',
     },
     header: {
         paddingHorizontal: moderateScale(20),
@@ -109,8 +97,9 @@ export default StyleSheet.create({
     infoRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         marginBottom: 8,
+        gap: 12,
     },
     infoLabel: {
         fontSize: responsiveFont(14),
@@ -120,6 +109,8 @@ export default StyleSheet.create({
         fontSize: responsiveFont(14),
         color: '#1e293b',
         fontWeight: '600',
+        flex: 1,
+        textAlign: 'right',
     },
     amountText: {
         fontSize: responsiveFont(17),
@@ -236,8 +227,8 @@ export default StyleSheet.create({
         alignItems: 'center',
     },
     fullImg: {
-        width: width * 0.95,
-        height: height * 0.8,
+        width: '94%',
+        height: '80%',
     },
     closeBtn: {
         position: 'absolute',

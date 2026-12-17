@@ -4,17 +4,7 @@ import { responsiveFont, moderateScale } from './theme';
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f9fc',
-    },
-    centered: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    loadingText: {
-        marginTop: 10,
-        color: '#64748b',
-        fontSize: responsiveFont(14),
+        backgroundColor: '#f8fafc',
     },
     header: {
         paddingHorizontal: moderateScale(20),
@@ -178,21 +168,6 @@ export default StyleSheet.create({
         color: '#94a3b8',
         marginTop: 4,
     },
-    detailOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'flex-end',
-    },
-    detailContainer: {
-        backgroundColor: '#ffffff',
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        padding: moderateScale(24),
-        maxHeight: '88%',
-        maxWidth: 680,
-        width: '100%',
-        alignSelf: 'center',
-    },
     detailHeader: {
         alignItems: 'center',
         marginBottom: 18,
@@ -347,11 +322,13 @@ export default StyleSheet.create({
     },
     detailActions: {
         flexDirection: 'row',
+        flexWrap: 'wrap',
         gap: 8,
         marginTop: 8,
     },
     detailBtn: {
         flex: 1,
+        minWidth: '45%',
         flexDirection: 'row',
         paddingVertical: moderateScale(12),
         borderRadius: 12,
@@ -457,18 +434,6 @@ export default StyleSheet.create({
         color: '#475569',
         marginBottom: 4,
     },
-    modalBg: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'center',
-        padding: 24,
-    },
-    roomModalBox: {
-        backgroundColor: '#ffffff',
-        borderRadius: 20,
-        padding: 20,
-        maxHeight: '75%',
-    },
     roomModalTitle: {
         fontSize: 17,
         fontWeight: 'bold',
@@ -510,26 +475,6 @@ export default StyleSheet.create({
         color: '#64748b',
         fontWeight: 'bold',
     },
-    successModalBg: {
-        flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.65)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 20,
-    },
-    successModalCard: {
-        backgroundColor: '#ffffff',
-        width: '100%',
-        maxWidth: 380,
-        borderRadius: 24,
-        padding: 24,
-        alignItems: 'center',
-        shadowColor: '#0f172a',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.2,
-        shadowRadius: 20,
-        elevation: 10,
-    },
     successIconBadge: {
         marginBottom: 8,
     },
@@ -558,8 +503,9 @@ export default StyleSheet.create({
     strukRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         paddingVertical: 5,
+        gap: 12,
     },
     strukLabel: {
         fontSize: 12,
@@ -569,11 +515,15 @@ export default StyleSheet.create({
         fontSize: 12,
         color: '#1e293b',
         fontWeight: '500',
+        flex: 1,
+        textAlign: 'right',
     },
     strukValBold: {
         fontSize: 12,
         color: '#1e293b',
         fontWeight: 'bold',
+        flex: 1,
+        textAlign: 'right',
     },
     waButton: {
         width: '100%',
@@ -657,17 +607,6 @@ export default StyleSheet.create({
     },
 
     // KTP Photo in Form
-    ktpUploadBox: {
-        backgroundColor: '#f8fafc',
-        borderWidth: 1.5,
-        borderColor: '#cbd5e1',
-        borderStyle: 'dashed',
-        borderRadius: 14,
-        padding: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 12,
-    },
     ktpPreviewBox: {
         borderRadius: 14,
         overflow: 'hidden',
@@ -798,7 +737,6 @@ export default StyleSheet.create({
     },
     fullPhotoCloseBtn: {
         position: 'absolute',
-        top: 50,
         right: 20,
         zIndex: 20,
         backgroundColor: 'rgba(255, 255, 255, 0.25)',

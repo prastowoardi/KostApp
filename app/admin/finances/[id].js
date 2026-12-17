@@ -6,8 +6,6 @@ import {
     ActivityIndicator,
     Image,
     Linking,
-    Modal,
-    Pressable,
     ScrollView,
     StatusBar,
     Text,
@@ -17,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../../components/GlobalAlert';
 import LoadingScreen from '../../../components/LoadingScreen';
+import SmoothModal from '../../../components/SmoothModal';
 import api, { clearAuthSession } from '../../../helpers/api';
 import { deleteFinanceTransaction } from '../../../helpers/financeApi';
 import { formatRupiah, formatDate, getStorageUrl, getFallbackStorageUrl } from '../../../helpers/formatters';
@@ -213,6 +212,7 @@ export default function FinanceDetail() {
                 </LinearGradient>
 
                 {/* Detail Card */}
+                <View style={styles.detailCardWrap}>
                 <View style={styles.detailCard}>
                     <DetailRow label="Deskripsi" value={item.description || item.title || 'Tanpa keterangan'} />
                     <DetailRow label="Kategori" value={item.category || 'Umum'} />
@@ -319,6 +319,7 @@ export default function FinanceDetail() {
                     <Text style={styles.noteText}>ID Transaksi: #{item.uuid || item.id_finance || item.id}</Text>
                     <Text style={styles.noteText}>Waktu Input: {formatDate(item.created_at, true)}</Text>
                 </View>
+                </View>
 
                 {/* Action Buttons */}
                 <View style={styles.actionContainer}>
@@ -366,15 +367,12 @@ export default function FinanceDetail() {
             </ScrollView>
 
             {/* Modal Image Zoom */}
-            <Modal
+            <SmoothModal
                 visible={isImageModalVisible}
-                transparent={true}
-                animationType="fade"
-                onRequestClose={() => setImageModalVisible(false)}
-                statusBarTranslucent
+                onClose={() => setImageModalVisible(false)}
+                type="center"
+                contentStyle={{ padding: 20, maxWidth: 480, borderRadius: 24 }}
             >
-                <Pressable style={styles.modalOverlay} onPress={() => setImageModalVisible(false)}>
-                    <View style={styles.modalContent} onStartShouldSetResponder={() => true}>
                         <View style={styles.modalHeader}>
                             <View style={styles.modalHeaderLeft}>
                                 <View style={styles.modalBadge}>
@@ -435,9 +433,7 @@ export default function FinanceDetail() {
                                 <Text style={styles.btnCloseText}>Tutup</Text>
                             </TouchableOpacity>
                         </View>
-                    </View>
-                </Pressable>
-            </Modal>
+            </SmoothModal>
 
             <GlobalAlert
                 visible={alertConfig.visible}

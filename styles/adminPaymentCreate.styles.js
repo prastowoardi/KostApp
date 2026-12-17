@@ -4,7 +4,7 @@ import { responsiveFont, moderateScale } from './theme';
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f9fc',
+        backgroundColor: '#f8fafc',
     },
     header: {
         paddingHorizontal: moderateScale(20),
@@ -110,7 +110,7 @@ export default StyleSheet.create({
     currencyPrefix: {
         fontSize: 15,
         fontWeight: 'bold',
-        color: '#4e73df',
+        color: '#2563eb',
         marginRight: 6,
     },
     textInput: {
@@ -225,7 +225,9 @@ export default StyleSheet.create({
     receiptRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
+        alignItems: 'flex-start',
         marginBottom: 6,
+        gap: 12,
     },
     receiptLabel: {
         fontSize: 13,
@@ -235,6 +237,8 @@ export default StyleSheet.create({
         fontSize: 13,
         color: '#1e293b',
         fontWeight: '600',
+        flex: 1,
+        textAlign: 'right',
     },
     resetBtn: {
         flexDirection: 'row',
@@ -249,7 +253,7 @@ export default StyleSheet.create({
     resetBtnText: {
         fontSize: 13,
         fontWeight: 'bold',
-        color: '#4e73df',
+        color: '#2563eb',
     },
     cardWaBtn: {
         flexDirection: 'row',
@@ -283,26 +287,6 @@ export default StyleSheet.create({
         fontWeight: 'bold',
         fontSize: 13,
     },
-    successModalBg: {
-        flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.65)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 20,
-    },
-    successModalCard: {
-        backgroundColor: '#ffffff',
-        width: '100%',
-        maxWidth: 380,
-        borderRadius: 24,
-        padding: 24,
-        alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.2,
-        shadowRadius: 20,
-        elevation: 10,
-    },
     successIconBadge: {
         marginBottom: 8,
     },
@@ -332,8 +316,9 @@ export default StyleSheet.create({
     strukRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         paddingVertical: 4,
+        gap: 12,
     },
     strukLabel: {
         fontSize: 12,
@@ -343,11 +328,15 @@ export default StyleSheet.create({
         fontSize: 12,
         color: '#1e293b',
         fontWeight: '500',
+        flex: 1,
+        textAlign: 'right',
     },
     strukValBold: {
         fontSize: 12,
         color: '#1e293b',
         fontWeight: 'bold',
+        flex: 1,
+        textAlign: 'right',
     },
     strukDivider: {
         height: 1,
@@ -369,23 +358,6 @@ export default StyleSheet.create({
         color: '#059669',
         fontSize: responsiveFont(12),
         fontWeight: 'bold',
-    },
-    waButton: {
-        width: '100%',
-        backgroundColor: '#25D366',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: moderateScale(14),
-        borderRadius: 14,
-        gap: 8,
-        marginBottom: 10,
-        elevation: 2,
-    },
-    waButtonText: {
-        color: '#ffffff',
-        fontWeight: 'bold',
-        fontSize: responsiveFont(15),
     },
     doneButton: {
         width: '100%',
@@ -415,17 +387,6 @@ export default StyleSheet.create({
         fontSize: 12,
         color: '#64748b',
         fontWeight: '600',
-    },
-    modalBg: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'flex-end',
-    },
-    modalSheet: {
-        backgroundColor: '#ffffff',
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        padding: 20,
     },
     modalHeader: {
         flexDirection: 'row',

@@ -4,17 +4,7 @@ import { responsiveFont, moderateScale } from './theme';
 export default StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f9fc',
-    },
-    centered: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    loadingText: {
-        marginTop: 10,
-        color: '#64748b',
-        fontSize: responsiveFont(14),
+        backgroundColor: '#f8fafc',
     },
     header: {
         paddingHorizontal: moderateScale(20),
@@ -242,30 +232,6 @@ export default StyleSheet.create({
         fontWeight: '700',
     },
     // Filter Modal / Bottom Sheet
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.55)',
-        justifyContent: 'flex-end',
-    },
-    modalContainer: {
-        backgroundColor: '#ffffff',
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        paddingHorizontal: moderateScale(20),
-        paddingTop: 16,
-        maxHeight: '85%',
-        maxWidth: 680,
-        width: '100%',
-        alignSelf: 'center',
-    },
-    modalDragHandle: {
-        width: 40,
-        height: 4,
-        borderRadius: 2,
-        backgroundColor: '#cbd5e1',
-        alignSelf: 'center',
-        marginBottom: 12,
-    },
     modalHeader: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -407,25 +373,6 @@ export default StyleSheet.create({
         color: '#059669',
         fontWeight: '700',
     },
-    receiptModalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(15, 23, 42, 0.75)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: moderateScale(16),
-    },
-    receiptModalContent: {
-        width: '100%',
-        maxWidth: 480,
-        backgroundColor: '#ffffff',
-        borderRadius: 24,
-        padding: moderateScale(20),
-        alignItems: 'center',
-        elevation: 10,
-        shadowColor: '#000',
-        shadowOpacity: 0.15,
-        shadowRadius: 20,
-    },
     receiptModalHeader: {
         width: '100%',
         flexDirection: 'row',
@@ -456,6 +403,7 @@ export default StyleSheet.create({
     receiptModalTitleRow: {
         flexDirection: 'row',
         alignItems: 'center',
+        flexWrap: 'wrap',
         gap: 8,
     },
     receiptModalTitle: {

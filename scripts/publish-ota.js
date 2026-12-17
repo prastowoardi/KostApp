@@ -100,7 +100,7 @@ if (channelCheck.status !== 0) {
     });
 }
 
-const result = runNpx(['eas-cli', 'update', '--branch', branch, '--message', message], {
+const result = runNpx(['eas-cli', 'update', '--branch', branch, '--message', message, '--clear-cache'], {
     cwd: projectRoot,
     env,
     stdio: 'inherit',

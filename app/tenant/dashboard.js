@@ -4,7 +4,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-    Alert,
     BackHandler,
     Linking,
     Platform,
@@ -202,7 +201,13 @@ export default function TenantDashboard() {
     const defaultMsg = `Halo Pengelola Serrata Kost, saya ${data?.name || "penghuni"} (Kamar ${data?.room_number || "-"}), ingin menanyakan terkait kos.`;
     const url = `${OWNER_WHATSAPP}?text=${encodeURIComponent(defaultMsg)}`;
     Linking.openURL(url).catch(() => {
-      Alert.alert("Error", "Gagal membuka aplikasi WhatsApp.");
+      setAlertConfig({
+        visible: true,
+        title: "Error",
+        message: "Gagal membuka aplikasi WhatsApp.",
+        type: "error",
+        onConfirm: () => setAlertConfig((prev) => ({ ...prev, visible: false })),
+      });
     });
   };
 

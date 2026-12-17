@@ -6,7 +6,6 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     FlatList,
     KeyboardAvoidingView,
     Linking,
@@ -81,7 +80,7 @@ export default function ManageTenant() {
         emergency_contact_phone: '',
     });
 
-    const showAlert = (title, message, type = 'success', onConfirm = null) => {
+    const showAlert = useCallback((title, message, type = 'success', onConfirm = null) => {
         setAlertConfig({
             visible: true,
             title,
@@ -92,7 +91,7 @@ export default function ManageTenant() {
                 if (onConfirm) onConfirm();
             },
         });
-    };
+    }, []);
 
     const fetchData = useCallback(async () => {
         try {
@@ -113,11 +112,11 @@ export default function ManageTenant() {
                 router.replace('/');
                 return;
             }
-            Alert.alert('Error', 'Gagal mengambil data dari server');
+            showAlert('Error', 'Gagal mengambil data dari server.', 'error');
         } finally {
             setLoading(false);
         }
-    }, [router]);
+    }, [router, showAlert]);
 
     useEffect(() => {
         fetchData();
@@ -1274,17 +1273,17 @@ export default function ManageTenant() {
                     onPress={() => {
                         if (successTenantData?.waUrl) {
                             Linking.openURL(successTenantData.waUrl).catch(() => {
-                                Alert.alert('Error', 'Gagal membuka aplikasi WhatsApp.');
+                                showAlert('Error', 'Gagal membuka aplikasi WhatsApp.', 'error');
                             });
                         } else if (successTenantData?.messageText && successTenantData?.phone) {
                             const cleanPhone = successTenantData.phone.replace(/\D/g, '');
                             const waPhone = cleanPhone.startsWith('0') ? '62' + cleanPhone.slice(1) : cleanPhone;
                             const fallbackUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(successTenantData.messageText)}`;
                             Linking.openURL(fallbackUrl).catch(() => {
-                                Alert.alert('Error', 'Gagal membuka aplikasi WhatsApp.');
+                                showAlert('Error', 'Gagal membuka aplikasi WhatsApp.', 'error');
                             });
                         } else {
-                            Alert.alert('Info', 'Tautan WhatsApp tidak tersedia.');
+                            showAlert('Info', 'Tautan WhatsApp tidak tersedia.', 'info');
                         }
                     }}
                     activeOpacity={0.8}

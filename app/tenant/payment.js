@@ -7,7 +7,6 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     Image,
     Platform,
     ScrollView,
@@ -200,9 +199,10 @@ export default function PaymentScreen() {
                 setCopiedBankId(null);
             }, 2500);
         } catch {
-            Alert.alert(
+            showAlert(
                 `Nomor Rekening ${bank.bankName}`,
-                `No. Rek: ${bank.accountNumber}\na/n ${bank.accountHolder}\n\nSilakan transfer sesuai nominal tagihan sewa.`
+                `No. Rek: ${bank.accountNumber}\na/n ${bank.accountHolder}\n\nSilakan transfer sesuai nominal tagihan sewa.`,
+                'info'
             );
         }
     };

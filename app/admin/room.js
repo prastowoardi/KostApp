@@ -5,7 +5,6 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     FlatList,
     Image,
     KeyboardAvoidingView,
@@ -147,7 +146,7 @@ export default function RoomManagement() {
         onConfirm: () => {},
     });
 
-    const showAlert = (title, message, type = 'success', onConfirm = null, extra = {}) => {
+    const showAlert = useCallback((title, message, type = 'success', onConfirm = null, extra = {}) => {
         setAlertConfig({
             visible: true,
             title,
@@ -161,7 +160,7 @@ export default function RoomManagement() {
                 if (onConfirm) onConfirm();
             },
         });
-    };
+    }, []);
 
     const fetchData = useCallback(async () => {
         try {
@@ -179,12 +178,12 @@ export default function RoomManagement() {
                 router.replace('/');
                 return;
             }
-            Alert.alert('Error', 'Gagal mengambil data kamar');
+            showAlert('Error', 'Gagal mengambil data kamar.', 'error');
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [router]);
+    }, [router, showAlert]);
 
     useEffect(() => {
         fetchData();

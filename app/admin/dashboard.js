@@ -5,7 +5,6 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
-    Alert,
     BackHandler,
     Image,
     Linking,
@@ -277,7 +276,14 @@ export default function AdminDashboard() {
                 onConfirm: () => {
                     setAlertConfig((p) => ({ ...p, visible: false }));
                     Linking.openURL(waUrl).catch(() => {
-                        Alert.alert("Error", "Gagal membuka aplikasi WhatsApp.");
+                        setAlertConfig({
+                            visible: true,
+                            title: "Error",
+                            message: "Gagal membuka aplikasi WhatsApp.",
+                            type: "error",
+                            confirmText: "OK",
+                            onConfirm: () => setAlertConfig((p) => ({ ...p, visible: false })),
+                        });
                     });
                 },
             });

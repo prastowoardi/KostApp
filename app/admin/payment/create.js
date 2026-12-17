@@ -6,7 +6,6 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     Image,
     KeyboardAvoidingView,
     Linking,
@@ -74,7 +73,7 @@ export default function CreatePayment() {
         onConfirm: () => {},
     });
 
-    const showAlert = (title, message, type = 'success', onConfirm = null) => {
+    const showAlert = useCallback((title, message, type = 'success', onConfirm = null) => {
         setAlertConfig({
             visible: true,
             title,
@@ -85,7 +84,7 @@ export default function CreatePayment() {
                 if (onConfirm) onConfirm();
             },
         });
-    };
+    }, []);
 
     const fetchTenants = useCallback(async () => {
         try {
@@ -98,11 +97,11 @@ export default function CreatePayment() {
                 router.replace('/');
                 return;
             }
-            Alert.alert('Error', 'Gagal mengambil data penghuni kost.');
+            showAlert('Error', 'Gagal mengambil data penghuni kost.', 'error');
         } finally {
             setFetchingTenants(false);
         }
-    }, [router]);
+    }, [router, showAlert]);
 
     useEffect(() => {
         fetchTenants();
@@ -287,7 +286,7 @@ export default function CreatePayment() {
     const handleSendWhatsApp = () => {
         const phone = receipt?.tenant_phone || selectedTenant?.phone;
         if (!phone) {
-            return Alert.alert('Nomor Tidak Ditemukan', 'Penghuni ini belum memiliki nomor WhatsApp yang terdaftar.');
+            return showAlert('Nomor Tidak Ditemukan', 'Penghuni ini belum memiliki nomor WhatsApp yang terdaftar.', 'warning');
         }
 
         const cleanPhone = phone.toString().replace(/\D/g, '');
@@ -325,7 +324,7 @@ export default function CreatePayment() {
             `Kwitansi ini adalah bukti pembayaran yang sah. Terima kasih atas kerjasamanya! 🙏✨`;
 
         Linking.openURL(`https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`).catch(() => {
-            Alert.alert('Error', 'Gagal membuka aplikasi WhatsApp.');
+            showAlert('Error', 'Gagal membuka aplikasi WhatsApp.', 'error');
         });
     };
 

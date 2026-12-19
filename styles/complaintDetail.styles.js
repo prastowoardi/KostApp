@@ -104,7 +104,7 @@ export default StyleSheet.create({
     },
     dateText: {
         fontSize: 12,
-        color: '#94a3b8',
+        color: '#64748b',
         marginLeft: 6,
     },
     divider: {
@@ -185,7 +185,7 @@ export default StyleSheet.create({
         borderColor: '#e2e8f0',
     },
     noImageText: {
-        color: '#94a3b8',
+        color: '#64748b',
         fontSize: 12,
         marginTop: 4,
     },

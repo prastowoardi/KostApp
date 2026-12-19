@@ -149,7 +149,7 @@ export default StyleSheet.create({
     },
     emptySubtitle: {
         fontSize: 13,
-        color: '#94a3b8',
+        color: '#64748b',
         marginTop: 4,
     },
     detailHeader: {
@@ -406,7 +406,7 @@ export default StyleSheet.create({
     },
     emptyHint: {
         fontSize: 12,
-        color: '#94a3b8',
+        color: '#64748b',
         fontStyle: 'italic',
         marginBottom: 4,
     },
@@ -471,7 +471,7 @@ export default StyleSheet.create({
     },
     photoNewTagText: {
         color: '#ffffff',
-        fontSize: 10,
+        fontSize: 12,
         fontWeight: '700',
     },
     uploadActionsRow: {

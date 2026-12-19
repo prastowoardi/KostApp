@@ -191,7 +191,7 @@ export default StyleSheet.create({
         gap: 8,
     },
     noImageText: {
-        color: '#94a3b8',
+        color: '#64748b',
         fontSize: 13,
     },
     respondCard: {

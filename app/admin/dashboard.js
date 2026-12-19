@@ -39,6 +39,7 @@ export default function AdminDashboard() {
     const [adminName, setAdminName] = useState("Admin Kost");
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [fetchError, setFetchError] = useState(false);
     const [sendingReminderId, setSendingReminderId] = useState(null);
     const [selectedPayment, setSelectedPayment] = useState(null);
     const [zoomImage, setZoomImage] = useState(null);
@@ -75,6 +76,7 @@ export default function AdminDashboard() {
 
             const response = await api.get('/admin/stats');
             if (response.data) {
+                setFetchError(false);
                 setStats(response.data);
                 statsRef.current = response.data;
                 AsyncStorage.setItem("cached_admin_stats", JSON.stringify(response.data)).catch(() => {});
@@ -86,6 +88,7 @@ export default function AdminDashboard() {
                 router.replace("/");
                 return;
             }
+            setFetchError(true);
 
             // If we don't have stats yet, set fallback structure so UI can render
             if (!statsRef.current) {
@@ -386,6 +389,8 @@ export default function AdminDashboard() {
                                 style={styles.logoutBtn}
                                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                                 activeOpacity={0.7}
+                                accessibilityRole="button"
+                                accessibilityLabel="Cek pembaruan aplikasi"
                             >
                                 <Ionicons name="cloud-download-outline" size={20} color="#f8fafc" />
                             </TouchableOpacity>
@@ -394,6 +399,8 @@ export default function AdminDashboard() {
                                 style={styles.logoutBtn}
                                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                                 activeOpacity={0.7}
+                                accessibilityRole="button"
+                                accessibilityLabel="Keluar dari akun"
                             >
                                 <Ionicons name="log-out-outline" size={20} color="#f8fafc" />
                             </TouchableOpacity>
@@ -402,6 +409,34 @@ export default function AdminDashboard() {
                 </LinearGradient>
 
                 <View style={styles.content}>
+                    {fetchError ? (
+                        <TouchableOpacity
+                            onPress={() => {
+                                setRefreshing(true);
+                                fetchAdminData({ silent: false });
+                            }}
+                            activeOpacity={0.8}
+                            accessibilityRole="button"
+                            accessibilityLabel="Gagal memuat data terbaru, ketuk untuk coba lagi"
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                gap: 8,
+                                backgroundColor: "#fef2f2",
+                                borderWidth: 1,
+                                borderColor: "#fecaca",
+                                borderRadius: 12,
+                                paddingHorizontal: 14,
+                                paddingVertical: 10,
+                                marginBottom: 14,
+                            }}
+                        >
+                            <Ionicons name="cloud-offline-outline" size={18} color="#b91c1c" />
+                            <Text style={{ flex: 1, color: "#991b1b", fontSize: 13, fontWeight: "600" }}>
+                                Gagal memuat data terbaru. Ketuk untuk coba lagi.
+                            </Text>
+                        </TouchableOpacity>
+                    ) : null}
                     {/* CARD 1: FINANCIAL & CASHFLOW OVERVIEW */}
                     <View style={styles.financeCard}>
                         {/* Top: Header Row with Icon & Action */}

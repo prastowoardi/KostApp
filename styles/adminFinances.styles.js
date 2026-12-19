@@ -193,7 +193,7 @@ export default StyleSheet.create({
     },
     emptySubtitle: {
         fontSize: responsiveFont(14),
-        color: '#94a3b8',
+        color: '#64748b',
         textAlign: 'center',
         marginTop: 4,
     },
@@ -394,7 +394,7 @@ export default StyleSheet.create({
         marginBottom: 4,
     },
     receiptModalBadgeText: {
-        fontSize: 10,
+        fontSize: 12,
         fontWeight: '800',
         color: '#1e3a8a',
         textTransform: 'uppercase',
@@ -420,7 +420,7 @@ export default StyleSheet.create({
         borderRadius: 6,
     },
     receiptModalInvoiceText: {
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: '700',
         color: '#475569',
         fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',

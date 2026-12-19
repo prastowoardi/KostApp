@@ -11,6 +11,7 @@ import {
     Linking,
     Modal,
     Platform,
+    RefreshControl,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -44,6 +45,7 @@ export default function ManageTenant() {
     const [rooms, setRooms] = useState([]);
     const [allRooms, setAllRooms] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
 
@@ -93,9 +95,13 @@ export default function ManageTenant() {
         });
     }, []);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async ({ isRefresh = false } = {}) => {
         try {
-            setLoading(true);
+            if (isRefresh) {
+                setRefreshing(true);
+            } else {
+                setLoading(true);
+            }
             const [resTenants, resRooms, resAllRooms] = await Promise.all([
                 api.get('/admin/tenants'),
                 api.get('/admin/rooms/available'),
@@ -115,6 +121,7 @@ export default function ManageTenant() {
             showAlert('Error', 'Gagal mengambil data dari server.', 'error');
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
     }, [router, showAlert]);
 
@@ -444,16 +451,16 @@ export default function ManageTenant() {
                         <View style={[styles.cardMetaRow, { marginTop: 4 }]}>
                             {item.email ? (
                                 <View style={styles.cardMetaItem}>
-                                    <Ionicons name="mail-outline" size={12} color="#94a3b8" />
-                                    <Text style={[styles.cardMetaText, { color: '#94a3b8' }]} numberOfLines={1}>
+                                    <Ionicons name="mail-outline" size={12} color="#64748b" />
+                                    <Text style={[styles.cardMetaText, { color: '#64748b' }]} numberOfLines={1}>
                                         {item.email}
                                     </Text>
                                 </View>
                             ) : null}
                             {item.entry_date ? (
                                 <View style={styles.cardMetaItem}>
-                                    <Ionicons name="calendar-outline" size={12} color="#94a3b8" />
-                                    <Text style={[styles.cardMetaText, { color: '#94a3b8' }]}>
+                                    <Ionicons name="calendar-outline" size={12} color="#64748b" />
+                                    <Text style={[styles.cardMetaText, { color: '#64748b' }]}>
                                         Masuk {formatDate(item.entry_date)}
                                     </Text>
                                 </View>
@@ -525,13 +532,17 @@ export default function ManageTenant() {
                     <TextInput
                         style={styles.searchInput}
                         placeholder="Cari penghuni atau nomor kamar..."
-                        placeholderTextColor="#94a3b8"
+                        placeholderTextColor="#64748b"
                         value={searchQuery}
                         onChangeText={setSearchQuery}
                     />
                     {searchQuery ? (
-                        <TouchableOpacity onPress={() => setSearchQuery('')}>
-                            <Ionicons name="close-circle" size={18} color="#94a3b8" />
+                        <TouchableOpacity
+                            onPress={() => setSearchQuery('')}
+                            accessibilityRole="button"
+                            accessibilityLabel="Hapus pencarian"
+                        >
+                            <Ionicons name="close-circle" size={18} color="#64748b" />
                         </TouchableOpacity>
                     ) : null}
                 </View>
@@ -574,8 +585,14 @@ export default function ManageTenant() {
                     renderItem={renderTenantItem}
                     contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 24 }]}
                     showsVerticalScrollIndicator={false}
-                    refreshing={loading}
-                    onRefresh={fetchData}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={refreshing}
+                            onRefresh={() => fetchData({ isRefresh: true })}
+                            colors={['#2563eb']}
+                            tintColor="#2563eb"
+                        />
+                    }
                     ListEmptyComponent={
                         <View style={styles.emptyContainer}>
                             <Ionicons name="people-outline" size={56} color="#cbd5e1" />

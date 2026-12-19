@@ -158,7 +158,7 @@ export default StyleSheet.create({
         backgroundColor: '#f8fafc',
     },
     noReceiptText: {
-        color: '#94a3b8',
+        color: '#64748b',
         fontSize: responsiveFont(13),
         marginTop: 4,
     },

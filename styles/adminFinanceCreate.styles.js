@@ -196,7 +196,7 @@ export default StyleSheet.create({
     },
     receiptBadgeText: {
         color: '#ffffff',
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: '600',
     },
     existingReceiptActions: {

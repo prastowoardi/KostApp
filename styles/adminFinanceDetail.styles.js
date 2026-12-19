@@ -160,13 +160,13 @@ export default StyleSheet.create({
         backgroundColor: '#f8fafc',
     },
     noImageText: {
-        color: '#94a3b8',
+        color: '#64748b',
         fontSize: responsiveFont(13),
         marginTop: 6,
     },
     noteText: {
         fontSize: responsiveFont(13),
-        color: '#94a3b8',
+        color: '#64748b',
         marginBottom: 4,
     },
     actionContainer: {
@@ -251,7 +251,7 @@ export default StyleSheet.create({
         marginBottom: 4,
     },
     modalBadgeText: {
-        fontSize: 10,
+        fontSize: 12,
         fontWeight: '800',
         color: '#1e3a8a',
         textTransform: 'uppercase',
@@ -277,7 +277,7 @@ export default StyleSheet.create({
         borderRadius: 6,
     },
     modalInvoiceText: {
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: '700',
         color: '#475569',
         fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',

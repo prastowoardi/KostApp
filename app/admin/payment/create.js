@@ -380,6 +380,8 @@ export default function CreatePayment() {
                         style={styles.backBtn}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                         activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel="Kembali"
                     >
                         <Ionicons name="chevron-back" size={24} color="white" />
                     </TouchableOpacity>
@@ -538,7 +540,7 @@ export default function CreatePayment() {
                         <TextInput
                             style={styles.textInput}
                             placeholder="0"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             keyboardType="numeric"
                             value={form.amount ? parseInt(form.amount).toLocaleString('id-ID') : ''}
                             onChangeText={(val) => {
@@ -555,7 +557,7 @@ export default function CreatePayment() {
                         <TextInput
                             style={styles.textInput}
                             placeholder="0"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             keyboardType="numeric"
                             value={form.late_fee ? parseInt(form.late_fee).toLocaleString('id-ID') : ''}
                             onChangeText={(val) => {
@@ -602,7 +604,7 @@ export default function CreatePayment() {
                     <TextInput
                         style={[styles.textInputFull, { minHeight: 70 }]}
                         placeholder="Contoh: Lunas via transfer Mandiri"
-                        placeholderTextColor="#94a3b8"
+                        placeholderTextColor="#64748b"
                         multiline
                         value={form.notes}
                         onChangeText={(notes) => setForm((prev) => ({ ...prev, notes }))}
@@ -868,7 +870,7 @@ export default function CreatePayment() {
                             <TextInput
                                 style={styles.searchInput}
                                 placeholder="Cari nama atau nomor kamar..."
-                                placeholderTextColor="#94a3b8"
+                                placeholderTextColor="#64748b"
                                 value={searchTenant}
                                 onChangeText={setSearchTenant}
                             />

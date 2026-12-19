@@ -66,7 +66,7 @@ export default StyleSheet.create({
         marginBottom: 6,
     },
     pickerPlaceholder: {
-        color: '#94a3b8',
+        color: '#64748b',
         fontSize: 14,
     },
     pickerTextSelected: {
@@ -450,7 +450,7 @@ export default StyleSheet.create({
         marginTop: 4,
     },
     tenantListNextPeriodText: {
-        fontSize: 11,
+        fontSize: 12,
         color: '#3730a3',
         fontWeight: '600',
     },
@@ -527,7 +527,7 @@ export default StyleSheet.create({
         fontWeight: '700',
     },
     dateBoxSub: {
-        fontSize: 11,
+        fontSize: 12,
         color: '#64748b',
         fontWeight: '500',
     },

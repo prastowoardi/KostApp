@@ -196,7 +196,14 @@ export default function LoginScreen() {
                     colors={['#0f172a', '#1e293b', '#1e3a8a']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
-                    style={[styles.header, { paddingTop: insets.top + (screenHeight >= 800 ? 25 : 15) }]}
+                    style={[
+                        styles.header,
+                        {
+                            height: screenHeight < 700 ? 240 : screenHeight >= 800 ? Math.min(340, Math.round(screenHeight * 0.36)) : 280,
+                            minHeight: screenHeight < 700 ? 230 : screenHeight >= 800 ? 310 : 270,
+                            paddingTop: insets.top + (screenHeight >= 800 ? 25 : 15),
+                        },
+                    ]}
                 >
                     <View style={styles.logoCircle}>
                         <Image
@@ -210,7 +217,7 @@ export default function LoginScreen() {
                 </LinearGradient>
 
                 {/* Form Card */}
-                <View style={styles.formContainer}>
+                <View style={[styles.formContainer, { marginTop: screenHeight >= 800 ? -15 : -35 }]}>
                     <View style={styles.card}>
                         <Text style={styles.welcomeTitle}>Selamat Datang 👋</Text>
                         <Text style={styles.welcomeSub}>Silakan masuk ke akun Anda</Text>
@@ -226,7 +233,7 @@ export default function LoginScreen() {
                                 autoCapitalize="none"
                                 keyboardType="email-address"
                                 editable={!loading}
-                                placeholderTextColor="#94a3b8"
+                                placeholderTextColor="#64748b"
                             />
                         </View>
 
@@ -240,16 +247,18 @@ export default function LoginScreen() {
                                 onChangeText={setPassword}
                                 secureTextEntry={secureText}
                                 editable={!loading}
-                                placeholderTextColor="#94a3b8"
+                                placeholderTextColor="#64748b"
                             />
                             <TouchableOpacity
                                 onPress={() => setSecureText(!secureText)}
                                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                                accessibilityRole="button"
+                                accessibilityLabel={secureText ? 'Tampilkan password' : 'Sembunyikan password'}
                             >
                                 <Ionicons
                                     name={secureText ? 'eye-off-outline' : 'eye-outline'}
                                     size={20}
-                                    color="#94a3b8"
+                                    color="#64748b"
                                 />
                             </TouchableOpacity>
                         </View>

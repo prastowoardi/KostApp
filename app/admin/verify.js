@@ -202,7 +202,13 @@ export default function VerifyPayment() {
                 style={[styles.header, { paddingTop: insets.top + 16 }]}
             >
                 <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                    <TouchableOpacity
+                        onPress={() => router.back()}
+                        style={styles.backBtn}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        accessibilityRole="button"
+                        accessibilityLabel="Kembali"
+                    >
                         <Ionicons name="chevron-back" size={24} color="white" />
                     </TouchableOpacity>
                     <Text style={styles.headerTitle}>Verifikasi Pembayaran</Text>
@@ -264,6 +270,8 @@ export default function VerifyPayment() {
                         onPress={() => setSelectedImg(null)}
                         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                         activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel="Tutup pratinjau gambar"
                     >
                         <Ionicons name="close-circle" size={40} color="#ffffff" />
                     </TouchableOpacity>

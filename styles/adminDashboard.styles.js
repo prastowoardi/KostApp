@@ -796,7 +796,7 @@ export default StyleSheet.create({
         marginBottom: 18,
     },
     payModalNoProofText: {
-        color: '#94a3b8',
+        color: '#64748b',
         fontSize: responsiveFont(12),
         marginTop: 4,
     },

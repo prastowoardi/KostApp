@@ -147,7 +147,7 @@ export default StyleSheet.create({
         textAlign: 'center',
         marginTop: isTallDevice ? 36 : 24,
         marginBottom: 16,
-        color: '#94a3b8',
+        color: '#64748b',
         fontSize: responsiveFont(13),
         fontWeight: '500',
     },

@@ -127,7 +127,7 @@ export default StyleSheet.create({
     },
     bankHolderLabel: {
         fontSize: responsiveFont(12),
-        color: '#94a3b8',
+        color: '#64748b',
         fontWeight: '600',
         textTransform: 'uppercase',
         letterSpacing: 0.5,

@@ -165,7 +165,7 @@ export default StyleSheet.create({
     },
     emptySubtitle: {
         fontSize: responsiveFont(14),
-        color: '#94a3b8',
+        color: '#64748b',
         marginTop: 4,
     },
     detailHeader: {
@@ -707,7 +707,7 @@ export default StyleSheet.create({
     },
     detailEmptyKtpSubtitle: {
         fontSize: responsiveFont(11),
-        color: '#94a3b8',
+        color: '#64748b',
         marginTop: 2,
     },
     detailEmptyKtpAction: {

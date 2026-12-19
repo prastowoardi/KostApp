@@ -258,7 +258,13 @@ export default function TenantDashboard() {
               <Text style={styles.greetingText}>Selamat Datang,</Text>
               <Text style={styles.userName} numberOfLines={1}>{data?.name || tenantName || "Penghuni"}</Text>
             </View>
-            <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn} activeOpacity={0.75}>
+            <TouchableOpacity
+              onPress={handleLogout}
+              style={styles.logoutBtn}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="Keluar dari akun"
+            >
               <Ionicons name="log-out-outline" size={20} color="#ffffff" />
             </TouchableOpacity>
           </View>

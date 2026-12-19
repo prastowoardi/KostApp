@@ -6,6 +6,26 @@ const path = require('path');
 const readline = require('readline');
 
 const projectRoot = path.resolve(__dirname, '..');
+
+// Load .env without overwriting variables already set in the shell
+const envPath = path.join(projectRoot, '.env');
+if (fs.existsSync(envPath)) {
+    for (const rawLine of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) continue;
+        const eqIdx = line.indexOf('=');
+        if (eqIdx === -1) continue;
+        const key = line.slice(0, eqIdx).trim().replace(/^export\s+/, '');
+        let value = line.slice(eqIdx + 1).trim();
+        if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+            value = value.slice(1, -1);
+        }
+        if (key && process.env[key] === undefined) {
+            process.env[key] = value;
+        }
+    }
+}
+
 const buildsDir = path.join(projectRoot, 'builds');
 const metaPath = path.join(buildsDir, '.latest_meta.json');
 const buildVersionPath = path.join(projectRoot, '.build_version');

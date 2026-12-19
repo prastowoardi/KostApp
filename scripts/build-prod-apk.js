@@ -67,14 +67,15 @@ const EPOCH_START = 1704067200000; // 2024-01-01T00:00:00Z
 const buildVersionCode = Math.floor((Date.now() - EPOCH_START) / 1000);
 
 // Parse CLI flags
-const isUniversal = process.argv.includes('--universal') || process.argv.includes('-u');
+const isArm64Only = process.argv.includes('--arm64') || process.argv.includes('--arm64-only');
+const isUniversal = !isArm64Only || process.argv.includes('--universal') || process.argv.includes('-u');
 const architectures = isUniversal ? 'arm64-v8a,armeabi-v7a' : 'arm64-v8a';
 const archLabel = isUniversal ? 'universal' : 'arm64';
 
 console.log('\n======================================================');
 console.log('📦  BUILD PRODUCTION APK - SERRATA KOST');
 console.log('======================================================');
-console.log(`📌 Target Arsitektur : ${architectures} (${isUniversal ? 'Universal fisik: arm64 + armv7' : 'Super Ramping: arm64-v8a (95%+ HP Android)'})`);
+console.log(`📌 Target Arsitektur : ${architectures} (${isUniversal ? 'Semua HP Android fisik: arm64 + armv7' : 'Ramping: arm64-v8a saja'})`);
 console.log(`🌐 Production URL   : https://serrata.xyz/api`);
 console.log(`🏷️  Versi Aplikasi   : v${appVersion} (versionCode: ${buildVersionCode})`);
 console.log('------------------------------------------------------\n');

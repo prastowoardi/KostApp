@@ -128,21 +128,23 @@ Aplikasi membaca URL API dari `EXPO_PUBLIC_API_URL`. Helper `helpers/api.js` oto
 
 Telah disediakan perintah otomatis satu langkah (*one-command build*) yang langsung mengompilasi APK release, menerapkan optimasi kompresi ukuran, dan menyalin hasilnya ke folder `builds/`.
 
-### 1. Build APK Super Ramping Lokal (Rekomendasi Utama)
-Mengompilasi APK arsitektur `arm64-v8a` yang mencakup **95%+ smartphone Android modern** (Samsung, Xiaomi/Poco, Oppo, Vivo, Realme, dsb) dengan ukuran file yang sangat hemat kuota (~18–25 MB):
+### 1. Build APK Universal Lokal — Default (Semua HP Fisik)
+Mengompilasi APK dengan arsitektur `arm64-v8a,armeabi-v7a` agar kompatibel dengan HP Android fisik **64-bit maupun 32-bit**:
 ```bash
 npm run build:prod
 ```
 > **Hasil APK:**
-> * `builds/SerrataKost-v1.0.0-arm64.apk`
+> * `builds/SerrataKost-v1.0.0-universal.apk`
 > * `builds/SerrataKost-latest.apk` (link shortcut langsung ke versi terbaru)
+
+*(Alias lama `npm run build:prod:universal` tetap berfungsi sama.)*
 
 ---
 
-### 2. Build APK Universal Lokal (Semua HP Fisik)
-Jika ingin menyertakan kompatibilitas untuk ponsel Android model lama 32-bit (`arm64-v8a` + `armeabi-v7a`):
+### 2. Build APK Ramping Lokal (`arm64-v8a` Saja)
+Jika sewaktu-waktu hanya butuh APK lebih kecil khusus HP Android 64-bit:
 ```bash
-npm run build:prod:universal
+npm run build:prod:arm64
 ```
 
 ---

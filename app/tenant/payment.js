@@ -151,8 +151,12 @@ export default function PaymentScreen() {
                 fileType = 'image/webp';
                 fileExt = 'webp';
             } else if (cleanUri.endsWith('.heic')) {
-                fileType = 'image/heic';
-                fileExt = 'heic';
+                setLoading(false);
+                return showAlert(
+                    'Format Belum Didukung',
+                    'Format gambar HEIC belum didukung server. Silakan pilih file JPG, PNG, atau WEBP (atau screenshot bukti transfer).',
+                    'warning'
+                );
             }
 
             const filename = `proof_${Date.now()}.${fileExt}`;

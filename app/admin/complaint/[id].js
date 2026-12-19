@@ -263,7 +263,7 @@ export default function AdminComplaintDetail() {
                         {complaint.images && complaint.images.length > 0 ? (
                             complaint.images.map((img, index) => (
                                 <ComplaintThumb
-                                    key={index}
+                                    key={img?.uuid || img?.id || (typeof img === 'string' ? img : index)}
                                     img={img}
                                     onZoom={(uri) => {
                                         setSelectedImg(uri);
@@ -348,6 +348,10 @@ const ComplaintThumb = ({ img, onZoom }) => {
     const primary = getStorageUrl(rawPath);
     const fallback = getFallbackStorageUrl(rawPath);
     const [uri, setUri] = useState(primary);
+
+    useEffect(() => {
+        setUri(primary);
+    }, [primary]);
 
     if (!uri) return null;
 

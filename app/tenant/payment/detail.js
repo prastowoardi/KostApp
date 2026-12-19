@@ -25,10 +25,12 @@ const OWNER_WHATSAPP = 'https://wa.me/6285111203521';
 export default function PaymentDetail() {
     const insets = useSafeAreaInsets();
     const { id } = useLocalSearchParams();
+    const paymentId = Array.isArray(id) ? id[0] : id;
     const router = useRouter();
 
     const [payment, setPayment] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState(null);
     const [selectedImg, setSelectedImg] = useState(null);
     const [imgLoadFailed, setImgLoadFailed] = useState(false);
 
@@ -41,19 +43,40 @@ export default function PaymentDetail() {
     };
 
     const fetchDetail = useCallback(async () => {
+        if (!paymentId || paymentId === 'undefined' || paymentId === 'null') {
+            setPayment(null);
+            setErrorMessage(null);
+            setLoading(false);
+            return;
+        }
+
+        setLoading(true);
+        setErrorMessage(null);
+        setImgLoadFailed(false);
+
         try {
-            const response = await api.get(`/tenant/payments/${id}`);
+            const response = await api.get(`/tenant/payments/${paymentId}`);
             setPayment(response.data?.data || response.data);
         } catch (error) {
             console.log('Error fetch payment detail:', error.response?.data || error.message);
             if (error.response?.status === 401) {
                 await clearAuthSession();
                 router.replace('/');
+                return;
+            }
+            if (error.response?.status === 404) {
+                setPayment(null);
+                setErrorMessage(null);
+            } else {
+                setErrorMessage(
+                    error.response?.data?.message ||
+                    'Gagal memuat detail pembayaran. Periksa koneksi internet Anda lalu coba lagi.'
+                );
             }
         } finally {
             setLoading(false);
         }
-    }, [id, router]);
+    }, [paymentId, router]);
 
     useEffect(() => {
         fetchDetail();
@@ -64,6 +87,21 @@ export default function PaymentDetail() {
             <View style={styles.center}>
                 <ActivityIndicator size="large" color="#1e3a8a" />
                 <Text style={styles.loadingText}>Memuat detail pembayaran...</Text>
+            </View>
+        );
+    }
+
+    if (errorMessage) {
+        return (
+            <View style={styles.center}>
+                <Ionicons name="cloud-offline-outline" size={56} color="#94a3b8" />
+                <Text style={styles.emptyTitle}>{errorMessage}</Text>
+                <TouchableOpacity onPress={fetchDetail} style={styles.backButton}>
+                    <Text style={styles.backButtonText}>Coba Lagi</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={handleBack} style={[styles.backButton, { marginTop: 10, backgroundColor: '#f1f5f9' }]}>
+                    <Text style={[styles.backButtonText, { color: '#475569' }]}>Kembali</Text>
+                </TouchableOpacity>
             </View>
         );
     }

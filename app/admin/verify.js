@@ -156,7 +156,7 @@ export default function VerifyPayment() {
 
                 {/* BUKTI BAYAR THUMBNAIL */}
                 <VerifyReceiptPreview
-                    rawReceipt={item.receipt_file || item.proof_of_payment}
+                    rawReceipt={item.receipt_url || item.receipt_file || item.proof_of_payment}
                     onZoom={(uri) => setSelectedImg(uri)}
                 />
 
@@ -297,6 +297,10 @@ const VerifyReceiptPreview = ({ rawReceipt, onZoom }) => {
     const primary = getStorageUrl(rawReceipt);
     const fallback = getFallbackStorageUrl(rawReceipt);
     const [imgUri, setImgUri] = useState(primary);
+
+    useEffect(() => {
+        setImgUri(primary);
+    }, [primary]);
 
     if (!imgUri) {
         return (

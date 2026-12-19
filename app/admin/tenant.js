@@ -134,8 +134,7 @@ export default function ManageTenant() {
 
     const getPhotoUri = (tenant) => {
         if (!tenant || !tenant.photo) return null;
-        const base = `${BASE_URL}/api/admin/tenants/${tenant.uuid || tenant.id}/photo`;
-        return authToken ? `${base}?token=${authToken}` : base;
+        return `${BASE_URL}/api/admin/tenants/${tenant.uuid || tenant.id}/photo`;
     };
 
     const pickImageFromGallery = async () => {

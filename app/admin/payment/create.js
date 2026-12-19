@@ -108,15 +108,12 @@ export default function CreatePayment() {
     }, [fetchTenants]);
 
     const calculateNextPeriod = (tenant) => {
-        if (!tenant) return new Date().toISOString().slice(0, 7);
+        if (!tenant) return getLocalPeriodString();
         if (tenant.next_period) return tenant.next_period;
 
-        const payments = (tenant.payments || []).filter((p) => p.status === 'paid');
-        if (payments.length > 0) {
-            const sorted = payments
-                .map((p) => (p.period_month ? p.period_month.slice(0, 7) : ''))
-                .filter(Boolean)
-                .sort();
+        const paidPeriods = tenant.paid_periods || [];
+        if (paidPeriods.length > 0) {
+            const sorted = [...paidPeriods].sort();
             const lastPaid = sorted[sorted.length - 1];
             if (lastPaid) {
                 return addMonthsToPeriod(lastPaid, 1);
@@ -127,7 +124,7 @@ export default function CreatePayment() {
             return tenant.entry_date.slice(0, 7);
         }
 
-        return new Date().toISOString().slice(0, 7);
+        return getLocalPeriodString();
     };
 
     const isPeriodAlreadyPaid = Boolean(
@@ -239,7 +236,18 @@ export default function CreatePayment() {
                 formData.append('payment_method', form.payment_method);
                 formData.append('notes', form.notes || 'Pembayaran via Admin Mobile');
 
-                const filename = `receipt_${Date.now()}.jpg`;
+                const cleanUri = proofImage.toLowerCase();
+                let fileType = 'image/jpeg';
+                let fileExt = 'jpg';
+                if (cleanUri.endsWith('.png')) {
+                    fileType = 'image/png';
+                    fileExt = 'png';
+                } else if (cleanUri.endsWith('.webp')) {
+                    fileType = 'image/webp';
+                    fileExt = 'webp';
+                }
+
+                const filename = `receipt_${Date.now()}.${fileExt}`;
                 if (Platform.OS === 'web') {
                     const response = await fetch(proofImage);
                     const blob = await response.blob();
@@ -248,7 +256,7 @@ export default function CreatePayment() {
                     formData.append('receipt_file', {
                         uri: proofImage,
                         name: filename,
-                        type: 'image/jpeg',
+                        type: fileType,
                     });
                 }
 

@@ -106,10 +106,15 @@ export default function Layout() {
       if (!data) return;
 
       if (data.type === 'payment_verified' || data.type === 'payment_rejected') {
-        router.push({
-          pathname: '/tenant/payment/detail',
-          params: { id: data.id || data.uuid },
-        });
+        const paymentId = data.id || data.uuid;
+        if (paymentId) {
+          router.push({
+            pathname: '/tenant/payment/detail',
+            params: { id: paymentId },
+          });
+        } else {
+          router.push('/tenant/payment/history');
+        }
       }
 
       if (data.type === 'complaint_update') {

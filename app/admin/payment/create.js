@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Image,
-    KeyboardAvoidingView,
     Linking,
     Platform,
     ScrollView,
@@ -19,6 +18,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../../components/GlobalAlert';
+import KeyboardAwareView from '../../../components/KeyboardAwareView';
 import SmoothModal from '../../../components/SmoothModal';
 import api, { clearAuthSession } from '../../../helpers/api';
 import {
@@ -398,7 +398,7 @@ export default function CreatePayment() {
                 </View>
             </LinearGradient>
 
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+            <KeyboardAwareView style={{ flex: 1 }}>
             <ScrollView
                 contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
                 showsVerticalScrollIndicator={false}
@@ -753,7 +753,7 @@ export default function CreatePayment() {
                     </View>
                 ) : null}
             </ScrollView>
-            </KeyboardAvoidingView>
+            </KeyboardAwareView>
 
             {/* Modal Sukses & Kwitansi */}
             <SmoothModal visible={showSuccessModal} onClose={() => setShowSuccessModal(false)} type="center" contentStyle={{ padding: 22, maxWidth: 440 }}>
@@ -812,16 +812,6 @@ export default function CreatePayment() {
                             </View>
                         </View>
 
-                        {/* Tombol Kirim Kwitansi via WhatsApp */}
-                        {/* <TouchableOpacity
-                            style={styles.waButton}
-                            onPress={handleSendWhatsApp}
-                            activeOpacity={0.8}
-                        >
-                            <Ionicons name="logo-whatsapp" size={20} color="#ffffff" />
-                            <Text style={styles.waButtonText}>Kirim Kwitansi via WhatsApp</Text>
-                        </TouchableOpacity> */}
-
                         {/* Tombol Selesai & Kembali ke Home */}
                         <TouchableOpacity
                             style={styles.doneButton}
@@ -865,7 +855,7 @@ export default function CreatePayment() {
                 type="bottom"
                 contentStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 20, maxHeight: '80%' }}
             >
-                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
+                <View style={{ flexShrink: 1 }}>
                 <View style={styles.modalHeader}>
                     <Text style={styles.modalTitle}>Pilih Penghuni Kost</Text>
                     <TouchableOpacity onPress={() => setTenantPickerVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -922,7 +912,7 @@ export default function CreatePayment() {
                                 </View>
                             )}
                         </ScrollView>
-                </KeyboardAvoidingView>
+                </View>
             </SmoothModal>
 
             <GlobalAlert

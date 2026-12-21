@@ -128,7 +128,7 @@ export default function OtaUpdateManager() {
                     const appVersion = getAppVersionLabel();
                     showAlert(
                         'Belum Ada Rilis OTA',
-                        `Aplikasi Serrata Kost *v${appVersion}* aktif, namun belum ada update OTA yang dipublikasikan ke channel *production* (jalankan \`npm run ota:prod\`).`,
+                        `Aplikasi Serrata Kost *v${appVersion}* aktif, namun belum ada update OTA yang tersedia saat ini.`,
                         'info'
                     );
                 }
@@ -340,7 +340,7 @@ export default function OtaUpdateManager() {
         <>
             <SmoothModal
                 visible={phase !== 'idle'}
-                onClose={canDismissModal ? handleModalClose : undefined}
+                onClose={canDismissModal ? handleModalClose : () => {}}
                 dismissOnBackdrop={canDismissModal}
                 type="center"
                 contentStyle={styles.modalCard}
@@ -654,14 +654,15 @@ const styles = StyleSheet.create({
     },
     laterBtn: {
         flex: 1,
-        paddingVertical: 13,
+        minHeight: 44,
+        paddingVertical: 12,
         borderRadius: 14,
         backgroundColor: '#f1f5f9',
         alignItems: 'center',
         justifyContent: 'center',
     },
     laterBtnText: {
-        color: '#64748b',
+        color: '#475569',
         fontWeight: '600',
         fontSize: 14,
     },

@@ -5,9 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Image,
-    KeyboardAvoidingView,
     Modal,
-    Platform,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -19,6 +17,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../../components/GlobalAlert';
+import KeyboardAwareView from '../../../components/KeyboardAwareView';
 import api, { clearAuthSession } from '../../../helpers/api';
 import { formatDate, getStorageUrl, getFallbackStorageUrl } from '../../../helpers/formatters';
 import styles from '../../../styles/adminComplaintDetail.styles';
@@ -187,7 +186,7 @@ export default function AdminComplaintDetail() {
                 </View>
             </LinearGradient>
 
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+            <KeyboardAwareView style={{ flex: 1 }}>
                 <ScrollView
                     contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
                     showsVerticalScrollIndicator={false}
@@ -286,7 +285,7 @@ export default function AdminComplaintDetail() {
                     <TextInput
                         style={styles.textInput}
                         placeholder="Tuliskan respon atau solusi yang diambil..."
-                        placeholderTextColor="#94a3b8"
+                        placeholderTextColor="#64748b"
                         multiline
                         numberOfLines={4}
                         value={adminResponse}
@@ -329,7 +328,7 @@ export default function AdminComplaintDetail() {
                     ) : null}
                 </View>
                 </ScrollView>
-            </KeyboardAvoidingView>
+            </KeyboardAwareView>
 
             <GlobalAlert
                 visible={alertConfig.visible}

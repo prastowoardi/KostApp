@@ -7,7 +7,6 @@ import {
     ActivityIndicator,
     FlatList,
     Image,
-    KeyboardAvoidingView,
     Modal,
     Platform,
     RefreshControl,
@@ -20,6 +19,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../components/GlobalAlert';
+import KeyboardAwareView from '../../components/KeyboardAwareView';
 import LoadingScreen from '../../components/LoadingScreen';
 import SmoothModal from '../../components/SmoothModal';
 import api, { clearAuthSession } from '../../helpers/api';
@@ -501,7 +501,7 @@ export default function RoomManagement() {
                         <Text style={styles.roomSub} numberOfLines={1}>
                             {TYPE_LABELS[item.type] || item.type} • {formatRupiah(item.price)}
                         </Text>
-                        <Text style={[styles.tenantName, { color: tenantName ? '#2563eb' : '#94a3b8' }]} numberOfLines={1}>
+                        <Text style={[styles.tenantName, { color: tenantName ? '#2563eb' : '#64748b' }]} numberOfLines={1}>
                             {tenantName ? `Penghuni: ${tenantName}` : 'Belum Ada Penghuni'}
                         </Text>
                     </View>
@@ -587,7 +587,7 @@ export default function RoomManagement() {
             ) : (
                 <FlatList
                     data={filteredRooms}
-                    keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
+                    keyExtractor={(item, idx) => String(item.uuid || item.id || idx)}
                     renderItem={renderItem}
                     contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
                     showsVerticalScrollIndicator={false}
@@ -763,7 +763,7 @@ export default function RoomManagement() {
                         </TouchableOpacity>
                     </View>
 
-                    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+                    <KeyboardAwareView style={{ flex: 1 }}>
                     <ScrollView
                         contentContainerStyle={{ paddingHorizontal: 20, maxWidth: 720, width: '100%', alignSelf: 'center' }}
                         showsVerticalScrollIndicator={false}
@@ -773,7 +773,7 @@ export default function RoomManagement() {
                         <TextInput
                             style={styles.formInput}
                             placeholder="Contoh: A101"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             value={form.room_number}
                             onChangeText={(v) => setForm({ ...form, room_number: v })}
                         />
@@ -836,7 +836,7 @@ export default function RoomManagement() {
                         <TextInput
                             style={styles.formInput}
                             placeholder="0"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             keyboardType="numeric"
                             value={form.price ? parseInt(form.price, 10).toLocaleString('id-ID') : ''}
                             onChangeText={(v) => {
@@ -851,7 +851,7 @@ export default function RoomManagement() {
                                 <TextInput
                                     style={styles.formInput}
                                     placeholder="1"
-                                    placeholderTextColor="#94a3b8"
+                                    placeholderTextColor="#64748b"
                                     keyboardType="numeric"
                                     value={form.capacity}
                                     onChangeText={(v) => setForm({ ...form, capacity: v.replace(/\D/g, '') })}
@@ -862,7 +862,7 @@ export default function RoomManagement() {
                                 <TextInput
                                     style={styles.formInput}
                                     placeholder="12"
-                                    placeholderTextColor="#94a3b8"
+                                    placeholderTextColor="#64748b"
                                     keyboardType="decimal-pad"
                                     value={form.size}
                                     onChangeText={(v) => setForm({ ...form, size: v })}
@@ -913,7 +913,7 @@ export default function RoomManagement() {
                             style={[styles.formInput, { minHeight: 84, textAlignVertical: 'top' }]}
                             multiline
                             placeholder="Deskripsi singkat kamar..."
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             value={form.description}
                             onChangeText={(v) => setForm({ ...form, description: v })}
                         />
@@ -939,6 +939,9 @@ export default function RoomManagement() {
                                             <TouchableOpacity
                                                 style={styles.photoRemoveBtn}
                                                 onPress={() => removeKeepImage(idx)}
+                                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                                                accessibilityRole="button"
+                                                accessibilityLabel="Hapus foto kamar tersimpan"
                                             >
                                                 <Ionicons name="close" size={14} color="#ffffff" />
                                             </TouchableOpacity>
@@ -973,6 +976,9 @@ export default function RoomManagement() {
                                         <TouchableOpacity
                                             style={styles.photoRemoveBtn}
                                             onPress={() => removeNewImage(idx)}
+                                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                                            accessibilityRole="button"
+                                            accessibilityLabel="Hapus foto kamar baru"
                                         >
                                             <Ionicons name="close" size={14} color="#ffffff" />
                                         </TouchableOpacity>
@@ -1047,7 +1053,7 @@ export default function RoomManagement() {
 
                         <View style={{ height: insets.bottom + 40 }} />
                     </ScrollView>
-                    </KeyboardAvoidingView>
+                    </KeyboardAwareView>
                 </View>
             </Modal>
 
@@ -1063,6 +1069,9 @@ export default function RoomManagement() {
                     <TouchableOpacity
                         style={[styles.zoomCloseBtn, { top: insets.top + 16 }]}
                         onPress={() => setZoomImageUri(null)}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        accessibilityRole="button"
+                        accessibilityLabel="Tutup tampilan foto"
                     >
                         <Ionicons name="close" size={26} color="#ffffff" />
                     </TouchableOpacity>

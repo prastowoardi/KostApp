@@ -7,7 +7,6 @@ import {
     ActivityIndicator,
     FlatList,
     Image,
-    KeyboardAvoidingView,
     Linking,
     Platform,
     ScrollView,
@@ -20,9 +19,10 @@ import {
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../../../components/GlobalAlert';
+import KeyboardAwareView from '../../../../components/KeyboardAwareView';
 import LoadingScreen from '../../../../components/LoadingScreen';
 import SmoothModal from '../../../../components/SmoothModal';
-import api from '../../../../helpers/api';
+import api, { clearAuthSession } from '../../../../helpers/api';
 import {
     formatDate,
     getLocalDateString,
@@ -126,6 +126,11 @@ export default function EditTransaction() {
                 });
             } catch (error) {
                 console.log('Error load finance for edit:', error.response?.data || error.message);
+                if (error.response?.status === 401) {
+                    await clearAuthSession();
+                    router.replace('/');
+                    return;
+                }
                 showAlert('Error', 'Gagal memuat data transaksi.', 'error', () => {
                     router.back();
                 });
@@ -260,7 +265,7 @@ export default function EditTransaction() {
                 </View>
             </LinearGradient>
 
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+            <KeyboardAwareView style={{ flex: 1 }}>
             <ScrollView
                 contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
                 showsVerticalScrollIndicator={false}
@@ -335,7 +340,7 @@ export default function EditTransaction() {
                         <TextInput
                             style={styles.amountInput}
                             placeholder="0"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             keyboardType="numeric"
                             value={form.amount ? parseInt(form.amount, 10).toLocaleString('id-ID') : ''}
                             onChangeText={(val) => {
@@ -365,7 +370,7 @@ export default function EditTransaction() {
                     <TextInput
                         style={styles.input}
                         placeholder="Contoh: Pembelian token listrik gedung utama"
-                        placeholderTextColor="#94a3b8"
+                        placeholderTextColor="#64748b"
                         value={form.description}
                         onChangeText={(desc) => setForm((prev) => ({ ...prev, description: desc }))}
                     />
@@ -376,7 +381,7 @@ export default function EditTransaction() {
                         style={[styles.input, { minHeight: 75, textAlignVertical: 'top' }]}
                         multiline
                         placeholder="Catatan pelengkap bila ada..."
-                        placeholderTextColor="#94a3b8"
+                        placeholderTextColor="#64748b"
                         value={form.notes}
                         onChangeText={(notes) => setForm((prev) => ({ ...prev, notes }))}
                     />
@@ -519,7 +524,7 @@ export default function EditTransaction() {
                     </TouchableOpacity>
                 </View>
             </ScrollView>
-            </KeyboardAvoidingView>
+            </KeyboardAwareView>
 
             {/* Date Picker Modal */}
             <DateTimePickerModal

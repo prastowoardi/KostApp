@@ -42,7 +42,7 @@ export default StyleSheet.create({
     borderRadius: 12,
   },
   addBtn: {
-    backgroundColor: "#10b981",
+    backgroundColor: "#047857",
     padding: 8,
     borderRadius: 12,
   },
@@ -118,7 +118,7 @@ export default StyleSheet.create({
   },
   dateText: {
     fontSize: responsiveFont(12),
-    color: "#94a3b8",
+    color: "#64748b",
   },
   detailLink: {
     flexDirection: "row",
@@ -144,7 +144,7 @@ export default StyleSheet.create({
   },
   emptySubtitle: {
     fontSize: responsiveFont(14),
-    color: "#94a3b8",
+    color: "#64748b",
     textAlign: "center",
     marginTop: 4,
     lineHeight: 18,

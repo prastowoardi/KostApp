@@ -38,7 +38,7 @@ const BANK_ACCOUNTS = [
         accountNumber: '108528656318',
         displayNumber: '108-528-656-318',
         accountHolder: 'Prastowo Ardi Widigdo',
-        badgeColor: '#ea580c',
+        badgeColor: '#c2410c',
         badgeBg: '#fff7ed',
         logo: require('../../assets/images/banks/jago.png'),
     },
@@ -51,6 +51,8 @@ export default function PaymentScreen() {
     const [image, setImage] = useState(null);
     const [loading, setLoading] = useState(false);
     const [billData, setBillData] = useState(null);
+    const [billLoading, setBillLoading] = useState(true);
+    const [billError, setBillError] = useState(null);
     const [copiedBankId, setCopiedBankId] = useState(null);
 
     const [alertConfig, setAlertConfig] = useState({
@@ -76,6 +78,8 @@ export default function PaymentScreen() {
 
     const fetchBillDetail = useCallback(async () => {
         try {
+            setBillError(null);
+            setBillLoading(true);
             const response = await api.get('/me');
             setBillData(response.data);
         } catch (error) {
@@ -83,7 +87,11 @@ export default function PaymentScreen() {
             if (error.response?.status === 401) {
                 await clearAuthSession();
                 router.replace('/');
+                return;
             }
+            setBillError('Gagal memuat nominal tagihan. Periksa koneksi Anda.');
+        } finally {
+            setBillLoading(false);
         }
     }, [router]);
 
@@ -246,9 +254,24 @@ export default function PaymentScreen() {
 
                     <View style={styles.row}>
                         <Text style={styles.label}>Total Tagihan</Text>
-                        <Text style={[styles.value, { color: '#10b981', fontWeight: 'bold', fontSize: 16 }]}>
-                            {formatRupiah(billData?.bill_amount || 0)}
-                        </Text>
+                        {billLoading ? (
+                            <ActivityIndicator size="small" color="#1e3a8a" />
+                        ) : billError ? (
+                            <TouchableOpacity
+                                onPress={fetchBillDetail}
+                                accessibilityRole="button"
+                                accessibilityLabel="Muat ulang nominal tagihan"
+                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                            >
+                                <Text style={[styles.value, { color: '#b91c1c', fontWeight: '700', fontSize: 13 }]}>
+                                    Gagal memuat, ketuk untuk ulang
+                                </Text>
+                            </TouchableOpacity>
+                        ) : (
+                            <Text style={[styles.value, { color: '#047857', fontWeight: 'bold', fontSize: 16 }]}>
+                                {formatRupiah(billData?.bill_amount || 0)}
+                            </Text>
+                        )}
                     </View>
 
                     <View style={styles.divider} />

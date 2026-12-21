@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef } from 'react';
 import {
+    AccessibilityInfo,
     Animated,
     Easing,
     StyleSheet,
@@ -9,6 +10,9 @@ import {
     View,
 } from 'react-native';
 import { colors, moderateScale, responsiveFont } from '../styles/theme';
+
+const TRACK_WIDTH = 64;
+const TRACK_BAR_WIDTH = 28;
 
 export default function LoadingScreen({
     title = '',
@@ -20,51 +24,79 @@ export default function LoadingScreen({
     const spinAnim = useRef(new Animated.Value(0)).current;
     const pulseAnim = useRef(new Animated.Value(1)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
+    const trackAnim = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
-        // Fade in entrance
-        Animated.timing(fadeAnim, {
+        let active = true;
+        let entranceAnim = null;
+        let spinLoop = null;
+        let pulseLoop = null;
+        let trackLoop = null;
+
+        entranceAnim = Animated.timing(fadeAnim, {
             toValue: 1,
-            duration: 350,
+            duration: 300,
             useNativeDriver: true,
-        }).start();
+        });
+        entranceAnim.start();
 
-        // 1. Continuous smooth rotation
-        const spinLoop = Animated.loop(
-            Animated.timing(spinAnim, {
-                toValue: 1,
-                duration: 1200,
-                easing: Easing.linear,
-                useNativeDriver: true,
+        AccessibilityInfo.isReduceMotionEnabled()
+            .then((enabled) => {
+                if (!active || enabled) return;
+                spinLoop = Animated.loop(
+                    Animated.timing(spinAnim, {
+                        toValue: 1,
+                        duration: 1200,
+                        easing: Easing.linear,
+                        useNativeDriver: true,
+                    })
+                );
+                pulseLoop = Animated.loop(
+                    Animated.sequence([
+                        Animated.timing(pulseAnim, {
+                            toValue: 1.18,
+                            duration: 800,
+                            easing: Easing.inOut(Easing.quad),
+                            useNativeDriver: true,
+                        }),
+                        Animated.timing(pulseAnim, {
+                            toValue: 1,
+                            duration: 800,
+                            easing: Easing.inOut(Easing.quad),
+                            useNativeDriver: true,
+                        }),
+                    ])
+                );
+                trackLoop = Animated.loop(
+                    Animated.sequence([
+                        Animated.timing(trackAnim, {
+                            toValue: 1,
+                            duration: 900,
+                            easing: Easing.inOut(Easing.quad),
+                            useNativeDriver: true,
+                        }),
+                        Animated.timing(trackAnim, {
+                            toValue: 0,
+                            duration: 900,
+                            easing: Easing.inOut(Easing.quad),
+                            useNativeDriver: true,
+                        }),
+                    ])
+                );
+                spinLoop.start();
+                pulseLoop.start();
+                trackLoop.start();
             })
-        );
-
-        // 2. Continuous pulse on the halo glow
-        const pulseLoop = Animated.loop(
-            Animated.sequence([
-                Animated.timing(pulseAnim, {
-                    toValue: 1.18,
-                    duration: 800,
-                    easing: Easing.inOut(Easing.quad),
-                    useNativeDriver: true,
-                }),
-                Animated.timing(pulseAnim, {
-                    toValue: 1,
-                    duration: 800,
-                    easing: Easing.inOut(Easing.quad),
-                    useNativeDriver: true,
-                }),
-            ])
-        );
-
-        spinLoop.start();
-        pulseLoop.start();
+            .catch(() => {});
 
         return () => {
-            spinLoop.stop();
-            pulseLoop.stop();
+            active = false;
+            entranceAnim?.stop();
+            spinLoop?.stop();
+            pulseLoop?.stop();
+            trackLoop?.stop();
         };
-    }, [spinAnim, pulseAnim, fadeAnim]);
+    }, [spinAnim, pulseAnim, fadeAnim, trackAnim]);
 
     const spin = spinAnim.interpolate({
         inputRange: [0, 1],
@@ -74,6 +106,11 @@ export default function LoadingScreen({
     const haloOpacity = pulseAnim.interpolate({
         inputRange: [1, 1.18],
         outputRange: [0.6, 0.15],
+    });
+
+    const trackTranslateX = trackAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, TRACK_WIDTH - TRACK_BAR_WIDTH],
     });
 
     return (
@@ -125,13 +162,12 @@ export default function LoadingScreen({
                 {Boolean(title) && <Text style={styles.title}>{title}</Text>}
                 <Text style={styles.message}>{message}</Text>
 
-                {/* Subtle Progress Track */}
                 <View style={styles.track}>
                     <Animated.View
                         style={[
                             styles.trackBar,
                             {
-                                transform: [{ scaleX: pulseAnim }],
+                                transform: [{ translateX: trackTranslateX }],
                             },
                         ]}
                     />
@@ -232,7 +268,7 @@ const styles = StyleSheet.create({
         fontWeight: '500',
     },
     track: {
-        width: 64,
+        width: TRACK_WIDTH,
         height: 3,
         backgroundColor: '#f1f5f9',
         borderRadius: 2,
@@ -240,7 +276,8 @@ const styles = StyleSheet.create({
         marginTop: 14,
     },
     trackBar: {
-        flex: 1,
+        width: TRACK_BAR_WIDTH,
+        height: '100%',
         backgroundColor: colors.bluePrimary,
         borderRadius: 2,
     },

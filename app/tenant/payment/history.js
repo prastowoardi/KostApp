@@ -23,9 +23,11 @@ export default function PaymentHistory() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
 
   const fetchHistory = useCallback(async () => {
     try {
+      setFetchError(null);
       const response = await api.get('/tenant/payments');
       const arrayData = response.data?.data || response.data || [];
       if (Array.isArray(arrayData)) {
@@ -38,7 +40,9 @@ export default function PaymentHistory() {
       if (error.response?.status === 401) {
         await clearAuthSession();
         router.replace("/");
+        return;
       }
+      setFetchError(error.response?.data?.message || "Gagal memuat riwayat pembayaran. Periksa koneksi Anda.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -61,7 +65,7 @@ export default function PaymentHistory() {
     const isPending = statusLower === "pending";
 
     const statusBg = isPaid ? "#ecfdf5" : isPending ? "#fffbeb" : "#fef2f2";
-    const statusColor = isPaid ? "#10b981" : isPending ? "#f59e0b" : "#ef4444";
+    const statusColor = isPaid ? "#047857" : isPending ? "#b45309" : "#b91c1c";
     const statusLabel = isPaid ? "Lunas" : isPending ? "Menunggu" : "Ditolak";
     const targetId = item.uuid || item.id;
 
@@ -140,7 +144,7 @@ export default function PaymentHistory() {
       ) : (
         <FlatList
           data={payments}
-          keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
+          keyExtractor={(item, idx) => String(item.uuid || item.id || idx)}
           renderItem={renderItem}
           contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 24 }]}
           showsVerticalScrollIndicator={false}
@@ -153,13 +157,32 @@ export default function PaymentHistory() {
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="receipt-outline" size={56} color="#cbd5e1" />
-              <Text style={styles.emptyTitle}>Belum Ada Pembayaran</Text>
-              <Text style={styles.emptySubtitle}>
-                Riwayat pembayaran sewa kamar Anda akan muncul di sini.
-              </Text>
-            </View>
+            fetchError ? (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="cloud-offline-outline" size={52} color="#b91c1c" />
+                <Text style={styles.emptyTitle}>Gagal Memuat Riwayat</Text>
+                <Text style={styles.emptySubtitle}>{fetchError}</Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    setLoading(true);
+                    fetchHistory();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Coba muat ulang riwayat pembayaran"
+                  style={{ marginTop: 14, minHeight: 44, paddingHorizontal: 20, backgroundColor: "#1e3a8a", borderRadius: 12, justifyContent: "center", alignItems: "center" }}
+                >
+                  <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 14 }}>Coba Lagi</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="receipt-outline" size={56} color="#94a3b8" />
+                <Text style={styles.emptyTitle}>Belum Ada Pembayaran</Text>
+                <Text style={styles.emptySubtitle}>
+                  Riwayat pembayaran sewa kamar Anda akan muncul di sini.
+                </Text>
+              </View>
+            )
           }
         />
       )}

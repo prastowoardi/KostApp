@@ -9,6 +9,7 @@ export default function AdminLayout() {
             <Stack.Screen name="finances/index" />
             <Stack.Screen name="finances/[id]" />
             <Stack.Screen name="finances/create" />
+            <Stack.Screen name="finances/edit/[id]" />
             <Stack.Screen name="tenant" />
             <Stack.Screen name="verify" />
             <Stack.Screen name="room" />

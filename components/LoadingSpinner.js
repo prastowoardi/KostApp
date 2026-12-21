@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
+    AccessibilityInfo,
     Animated,
     Easing,
     StyleSheet,
@@ -17,16 +18,26 @@ export default function LoadingSpinner({
     const spinAnim = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
-        const spinLoop = Animated.loop(
-            Animated.timing(spinAnim, {
-                toValue: 1,
-                duration: 900,
-                easing: Easing.linear,
-                useNativeDriver: true,
+        let active = true;
+        let spinLoop = null;
+        AccessibilityInfo.isReduceMotionEnabled()
+            .then((enabled) => {
+                if (!active || enabled) return;
+                spinLoop = Animated.loop(
+                    Animated.timing(spinAnim, {
+                        toValue: 1,
+                        duration: 900,
+                        easing: Easing.linear,
+                        useNativeDriver: true,
+                    })
+                );
+                spinLoop.start();
             })
-        );
-        spinLoop.start();
-        return () => spinLoop.stop();
+            .catch(() => {});
+        return () => {
+            active = false;
+            spinLoop?.stop();
+        };
     }, [spinAnim]);
 
     const spin = spinAnim.interpolate({

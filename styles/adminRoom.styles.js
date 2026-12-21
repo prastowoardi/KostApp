@@ -464,7 +464,7 @@ export default StyleSheet.create({
         position: 'absolute',
         left: 6,
         bottom: 6,
-        backgroundColor: '#10b981',
+        backgroundColor: '#047857',
         paddingHorizontal: 6,
         paddingVertical: 2,
         borderRadius: 6,

@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
-    KeyboardAvoidingView,
     Linking,
     Modal,
     Platform,
@@ -23,6 +22,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../components/GlobalAlert';
+import KeyboardAwareView from '../../components/KeyboardAwareView';
 import LoadingScreen from '../../components/LoadingScreen';
 import SmoothModal from '../../components/SmoothModal';
 import api, { BASE_URL, clearAuthSession, getCleanToken } from '../../helpers/api';
@@ -580,7 +580,7 @@ export default function ManageTenant() {
             ) : (
                 <FlatList
                     data={filteredTenants}
-                    keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
+                    keyExtractor={(item, idx) => String(item.uuid || item.id || idx)}
                     renderItem={renderTenantItem}
                     contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 24 }]}
                     showsVerticalScrollIndicator={false}
@@ -931,7 +931,7 @@ export default function ManageTenant() {
                         </TouchableOpacity>
                     </View>
 
-                    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+                    <KeyboardAwareView style={{ flex: 1 }}>
                     <ScrollView
                         contentContainerStyle={{ paddingHorizontal: 20, maxWidth: 720, width: '100%', alignSelf: 'center' }}
                         showsVerticalScrollIndicator={false}
@@ -1000,12 +1000,12 @@ export default function ManageTenant() {
                                         <TextInput
                                             style={styles.formInput}
                                             placeholder="YYYY-MM-DD"
-                                            placeholderTextColor="#94a3b8"
+                                            placeholderTextColor="#64748b"
                                             value={form.exit_date}
                                             onChangeText={(v) => setForm({ ...form, exit_date: v })}
                                         />
                                         <Text style={styles.statusHintText}>
-                                            💡 Mengubah status menjadi Nonaktif akan menandai kamar kos terkait sebagai tersedia (available) kembali.
+                                            Mengubah status menjadi Nonaktif akan menandai kamar kost terkait sebagai tersedia (available) kembali.
                                         </Text>
                                     </View>
                                 )}
@@ -1030,7 +1030,7 @@ export default function ManageTenant() {
                         <TextInput
                             style={styles.formInput}
                             placeholder="Contoh: Budi Santoso"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             value={form.name}
                             onChangeText={(v) => setForm({ ...form, name: v })}
                         />
@@ -1041,7 +1041,7 @@ export default function ManageTenant() {
                                 <TextInput
                                     style={styles.formInput}
                                     placeholder="budi@gmail.com"
-                                    placeholderTextColor="#94a3b8"
+                                    placeholderTextColor="#64748b"
                                     autoCapitalize="none"
                                     keyboardType="email-address"
                                     value={form.email}
@@ -1053,7 +1053,7 @@ export default function ManageTenant() {
                                 <TextInput
                                     style={styles.formInput}
                                     placeholder="0812..."
-                                    placeholderTextColor="#94a3b8"
+                                    placeholderTextColor="#64748b"
                                     keyboardType="phone-pad"
                                     value={form.phone}
                                     onChangeText={(v) => setForm({ ...form, phone: v })}
@@ -1065,7 +1065,7 @@ export default function ManageTenant() {
                         <TextInput
                             style={styles.formInput}
                             placeholder="3201..."
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             keyboardType="numeric"
                             value={form.id_card}
                             onChangeText={(v) => setForm({ ...form, id_card: v })}
@@ -1076,7 +1076,7 @@ export default function ManageTenant() {
                             style={[styles.formInput, { minHeight: 70, textAlignVertical: 'top' }]}
                             multiline
                             placeholder="Alamat asal sesuai KTP"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             value={form.address}
                             onChangeText={(v) => setForm({ ...form, address: v })}
                         />
@@ -1095,6 +1095,9 @@ export default function ManageTenant() {
                                 />
                                 <TouchableOpacity
                                     style={styles.ktpRemoveBtn}
+                                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Hapus foto KTP"
                                     onPress={() => {
                                         setPhoto(null);
                                         setCurrentPhotoUrl(null);
@@ -1133,7 +1136,7 @@ export default function ManageTenant() {
                         <TextInput
                             style={styles.formInput}
                             placeholder="YYYY-MM-DD"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             value={form.entry_date}
                             onChangeText={(v) => setForm({ ...form, entry_date: v })}
                         />
@@ -1144,7 +1147,7 @@ export default function ManageTenant() {
                                 <TextInput
                                     style={styles.formInput}
                                     placeholder="Password baru..."
-                                    placeholderTextColor="#94a3b8"
+                                    placeholderTextColor="#64748b"
                                     secureTextEntry
                                     value={form.password}
                                     onChangeText={(v) => setForm({ ...form, password: v })}
@@ -1161,7 +1164,7 @@ export default function ManageTenant() {
                                 <TextInput
                                     style={styles.formInput}
                                     placeholder="Orang Tua / Saudara"
-                                    placeholderTextColor="#94a3b8"
+                                    placeholderTextColor="#64748b"
                                     value={form.emergency_contact_name}
                                     onChangeText={(v) => setForm({ ...form, emergency_contact_name: v })}
                                 />
@@ -1171,7 +1174,7 @@ export default function ManageTenant() {
                                 <TextInput
                                     style={styles.formInput}
                                     placeholder="0813..."
-                                    placeholderTextColor="#94a3b8"
+                                    placeholderTextColor="#64748b"
                                     keyboardType="phone-pad"
                                     value={form.emergency_contact_phone}
                                     onChangeText={(v) => setForm({ ...form, emergency_contact_phone: v })}
@@ -1195,7 +1198,7 @@ export default function ManageTenant() {
 
                         <View style={{ height: insets.bottom + 40 }} />
                     </ScrollView>
-                    </KeyboardAvoidingView>
+                    </KeyboardAwareView>
                 </View>
             </Modal>
 
@@ -1211,7 +1214,7 @@ export default function ManageTenant() {
                         </Text>
                         <FlatList
                             data={roomList}
-                            keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
+                            keyExtractor={(item, idx) => String(item.uuid || item.id || idx)}
                             renderItem={({ item }) => (
                                 <TouchableOpacity
                                     style={styles.roomSelectItem}

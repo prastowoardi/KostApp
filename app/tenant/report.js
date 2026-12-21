@@ -7,7 +7,6 @@ import {
     ActivityIndicator,
     Alert,
     Image,
-    KeyboardAvoidingView,
     Platform,
     ScrollView,
     StatusBar,
@@ -18,6 +17,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../components/GlobalAlert';
+import KeyboardAwareView from '../../components/KeyboardAwareView';
 import api from '../../helpers/api';
 import styles from '../../styles/tenantReport.styles';
 
@@ -82,11 +82,8 @@ export default function ReportScreen() {
         const { status } = await ImagePicker.requestCameraPermissionsAsync();
         if (status !== 'granted') return showAlert('Izin Ditolak', 'Aplikasi butuh akses kamera.', 'error');
 
-        const result = await ImagePicker.launchCameraAsync({
-            allowsEditing: true,
-            aspect: [4, 3],
-            quality: 0.5,
-        });
+        // Omit options map so Android R8 RecordTypeConverter does not crash on stripped fields.
+        const result = await ImagePicker.launchCameraAsync();
 
         if (!result.canceled && result.assets?.[0]?.uri) {
             setImages((prev) => [...prev, result.assets[0].uri]);
@@ -97,15 +94,11 @@ export default function ReportScreen() {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== 'granted') return showAlert('Izin Ditolak', 'Aplikasi butuh akses galeri.', 'error');
 
-        const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images'],
-            allowsMultipleSelection: true,
-            selectionLimit: 5 - images.length,
-            quality: 0.5,
-        });
+        // Omit options map to avoid Android R8 RecordTypeConverter crash.
+        const result = await ImagePicker.launchImageLibraryAsync();
 
         if (!result.canceled && result.assets) {
-            const newUris = result.assets.map((asset) => asset.uri);
+            const newUris = result.assets.map((asset) => asset.uri).filter(Boolean);
             setImages((prev) => [...prev, ...newUris].slice(0, 5));
         }
     };
@@ -184,7 +177,7 @@ export default function ReportScreen() {
                 </View>
             </LinearGradient>
 
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+            <KeyboardAwareView style={{ flex: 1 }}>
                 <ScrollView
                     contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 30 }]}
                     showsVerticalScrollIndicator={false}
@@ -196,7 +189,7 @@ export default function ReportScreen() {
                         <TextInput
                             style={styles.input}
                             placeholder="Contoh: AC kamar bocor / lampu mati"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             value={title}
                             onChangeText={setTitle}
                         />
@@ -211,6 +204,8 @@ export default function ReportScreen() {
                                         key={cat.id}
                                         style={[styles.chip, isSelected && styles.chipActive]}
                                         onPress={() => setCategory(cat.id)}
+                                        accessibilityRole="button"
+                                        accessibilityState={{ selected: isSelected }}
                                     >
                                         <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
                                             {cat.label}
@@ -233,6 +228,8 @@ export default function ReportScreen() {
                                             isSelected && { backgroundColor: prio.color, borderColor: prio.color },
                                         ]}
                                         onPress={() => setPriority(prio.id)}
+                                        accessibilityRole="button"
+                                        accessibilityState={{ selected: isSelected }}
                                     >
                                         <Text
                                             style={[
@@ -252,7 +249,7 @@ export default function ReportScreen() {
                         <TextInput
                             style={[styles.input, { minHeight: 100, textAlignVertical: 'top' }]}
                             placeholder="Jelaskan kendala yang dialami secara rinci agar pengelola dapat segera menanganinya..."
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#64748b"
                             multiline
                             value={description}
                             onChangeText={setDescription}
@@ -266,6 +263,9 @@ export default function ReportScreen() {
                                     <Image source={{ uri }} style={styles.imgPreview} />
                                     <TouchableOpacity
                                         style={styles.deleteBadge}
+                                        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Hapus foto lampiran"
                                         onPress={() => removeImage(index)}
                                     >
                                         <Ionicons name="close" size={14} color="white" />
@@ -303,7 +303,7 @@ export default function ReportScreen() {
                         </TouchableOpacity>
                     </View>
                 </ScrollView>
-            </KeyboardAvoidingView>
+            </KeyboardAwareView>
 
             <GlobalAlert
                 visible={alertConfig.visible}

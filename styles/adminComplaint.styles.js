@@ -131,7 +131,7 @@ export default StyleSheet.create({
   },
   roomText: {
     fontSize: responsiveFont(12),
-    color: "#94a3b8",
+    color: "#64748b",
     marginTop: 2,
   },
   quickRespondBtn: {
@@ -161,7 +161,7 @@ export default StyleSheet.create({
   },
   emptySubtitle: {
     fontSize: 13,
-    color: "#94a3b8",
+    color: "#64748b",
     textAlign: "center",
     marginTop: 4,
   },

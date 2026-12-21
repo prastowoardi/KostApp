@@ -50,7 +50,7 @@ export default StyleSheet.create({
     marginRight: 6,
   },
   brandTagText: {
-    color: "#94a3b8",
+    color: "#cbd5e1",
     fontSize: responsiveFont(12),
     fontWeight: "600",
   },
@@ -154,7 +154,7 @@ export default StyleSheet.create({
   },
   miniStatusBadgePaidText: {
     fontSize: responsiveFont(12),
-    color: "#10b981",
+    color: "#047857",
     fontWeight: "700",
   },
 
@@ -189,7 +189,7 @@ export default StyleSheet.create({
     marginBottom: 4,
   },
   paidBadge: {
-    backgroundColor: "#10b981",
+    backgroundColor: "#047857",
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -258,7 +258,7 @@ export default StyleSheet.create({
     alignItems: "center",
   },
   pendingBadge: {
-    backgroundColor: "#f59e0b",
+    backgroundColor: "#b45309",
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -293,7 +293,7 @@ export default StyleSheet.create({
   billCardPendingActionText: {
     fontSize: responsiveFont(13),
     fontWeight: "700",
-    color: "#d97706",
+    color: "#b45309",
     marginLeft: 6,
   },
 
@@ -323,7 +323,7 @@ export default StyleSheet.create({
     marginBottom: 6,
   },
   unpaidBadge: {
-    backgroundColor: "#ef4444",
+    backgroundColor: "#b91c1c",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -413,7 +413,7 @@ export default StyleSheet.create({
   },
   menuSubLabel: {
     fontSize: responsiveFont(12),
-    color: "#94a3b8",
+    color: "#64748b",
     marginTop: 2,
     textAlign: "center",
   },
@@ -451,7 +451,7 @@ export default StyleSheet.create({
     lineHeight: 18,
   },
   helpWaBtn: {
-    backgroundColor: "#16a34a",
+    backgroundColor: "#15803d",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

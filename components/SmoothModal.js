@@ -1,27 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     Animated,
-    Dimensions,
     Easing,
     Modal,
     StyleSheet,
     TouchableWithoutFeedback,
+    useWindowDimensions,
     View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import KeyboardAwareView from './KeyboardAwareView';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-
-/**
- * SmoothModal
- * High performance, 60fps animated modal supporting bottom sheet and center dialog modes.
- *
- * @param {boolean} visible - Controls modal visibility
- * @param {function} onClose - Callback when modal is dismissed
- * @param {'bottom' | 'center'} type - Modal presentation style
- * @param {boolean} dismissOnBackdrop - Allow closing when tapping backdrop
- * @param {object} contentStyle - Custom style for the modal card/sheet
- * @param {boolean} showHandle - Show bottom sheet drag handle pill
- */
 export default function SmoothModal({
     visible = false,
     onClose,
@@ -31,22 +20,44 @@ export default function SmoothModal({
     showHandle = type === 'bottom',
     children,
 }) {
+    const { height: windowHeight } = useWindowDimensions();
+    const insets = useSafeAreaInsets();
     const [showModal, setShowModal] = useState(visible);
+    const showModalRef = useRef(visible);
+    const wasVisibleRef = useRef(false);
+    const windowHeightRef = useRef(windowHeight);
+    const activeAnimRef = useRef(null);
     const isBottom = type === 'bottom';
 
     const backdropAnim = useRef(new Animated.Value(0)).current;
-    const translateAnim = useRef(new Animated.Value(isBottom ? SCREEN_HEIGHT * 0.6 : 24)).current;
+    const translateAnim = useRef(new Animated.Value(isBottom ? windowHeight * 0.6 : 24)).current;
     const scaleAnim = useRef(new Animated.Value(isBottom ? 1 : 0.88)).current;
 
     useEffect(() => {
-        const currentHeight = Dimensions.get('window').height;
+        windowHeightRef.current = windowHeight;
+    }, [windowHeight]);
+
+    useEffect(() => {
+        activeAnimRef.current?.stop();
+
         if (visible) {
+            const isFreshOpen = !wasVisibleRef.current;
+            wasVisibleRef.current = true;
+            showModalRef.current = true;
             setShowModal(true);
+
+            if (!isFreshOpen) {
+                backdropAnim.setValue(1);
+                translateAnim.setValue(0);
+                scaleAnim.setValue(1);
+                return;
+            }
+
             backdropAnim.setValue(0);
 
             if (isBottom) {
-                translateAnim.setValue(currentHeight * 0.55);
-                Animated.parallel([
+                translateAnim.setValue(windowHeightRef.current * 0.55);
+                activeAnimRef.current = Animated.parallel([
                     Animated.timing(backdropAnim, {
                         toValue: 1,
                         duration: 260,
@@ -59,11 +70,11 @@ export default function SmoothModal({
                         tension: 65,
                         useNativeDriver: true,
                     }),
-                ]).start();
+                ]);
             } else {
                 translateAnim.setValue(20);
                 scaleAnim.setValue(0.88);
-                Animated.parallel([
+                activeAnimRef.current = Animated.parallel([
                     Animated.timing(backdropAnim, {
                         toValue: 1,
                         duration: 240,
@@ -82,56 +93,62 @@ export default function SmoothModal({
                         easing: Easing.out(Easing.cubic),
                         useNativeDriver: true,
                     }),
-                ]).start();
+                ]);
             }
-        } else if (showModal) {
-            if (isBottom) {
-                Animated.parallel([
-                    Animated.timing(backdropAnim, {
-                        toValue: 0,
-                        duration: 200,
-                        easing: Easing.in(Easing.cubic),
-                        useNativeDriver: true,
-                    }),
-                    Animated.timing(translateAnim, {
-                        toValue: currentHeight * 0.55,
-                        duration: 220,
-                        easing: Easing.in(Easing.cubic),
-                        useNativeDriver: true,
-                    }),
-                ]).start(({ finished }) => {
+            activeAnimRef.current.start();
+        } else {
+            wasVisibleRef.current = false;
+            if (showModalRef.current) {
+                if (isBottom) {
+                    activeAnimRef.current = Animated.parallel([
+                        Animated.timing(backdropAnim, {
+                            toValue: 0,
+                            duration: 200,
+                            easing: Easing.in(Easing.cubic),
+                            useNativeDriver: true,
+                        }),
+                        Animated.timing(translateAnim, {
+                            toValue: windowHeightRef.current * 0.55,
+                            duration: 220,
+                            easing: Easing.in(Easing.cubic),
+                            useNativeDriver: true,
+                        }),
+                    ]);
+                } else {
+                    activeAnimRef.current = Animated.parallel([
+                        Animated.timing(backdropAnim, {
+                            toValue: 0,
+                            duration: 180,
+                            easing: Easing.in(Easing.cubic),
+                            useNativeDriver: true,
+                        }),
+                        Animated.timing(scaleAnim, {
+                            toValue: 0.9,
+                            duration: 180,
+                            easing: Easing.in(Easing.cubic),
+                            useNativeDriver: true,
+                        }),
+                        Animated.timing(translateAnim, {
+                            toValue: 14,
+                            duration: 180,
+                            easing: Easing.in(Easing.cubic),
+                            useNativeDriver: true,
+                        }),
+                    ]);
+                }
+                activeAnimRef.current.start(({ finished }) => {
                     if (finished) {
-                        setShowModal(false);
-                    }
-                });
-            } else {
-                Animated.parallel([
-                    Animated.timing(backdropAnim, {
-                        toValue: 0,
-                        duration: 180,
-                        easing: Easing.in(Easing.cubic),
-                        useNativeDriver: true,
-                    }),
-                    Animated.timing(scaleAnim, {
-                        toValue: 0.9,
-                        duration: 180,
-                        easing: Easing.in(Easing.cubic),
-                        useNativeDriver: true,
-                    }),
-                    Animated.timing(translateAnim, {
-                        toValue: 14,
-                        duration: 180,
-                        easing: Easing.in(Easing.cubic),
-                        useNativeDriver: true,
-                    }),
-                ]).start(({ finished }) => {
-                    if (finished) {
+                        showModalRef.current = false;
                         setShowModal(false);
                     }
                 });
             }
         }
-    }, [visible, isBottom, backdropAnim, scaleAnim, translateAnim, showModal]);
+
+        return () => {
+            activeAnimRef.current?.stop();
+        };
+    }, [visible, isBottom, backdropAnim, scaleAnim, translateAnim]);
 
     const handleBackdropPress = () => {
         if (dismissOnBackdrop && onClose) {
@@ -148,19 +165,20 @@ export default function SmoothModal({
             transparent
             visible={showModal}
             animationType="none"
-            onRequestClose={onClose}
+            onRequestClose={onClose || (() => {})}
             statusBarTranslucent
         >
-            <View style={[styles.wrapper, isBottom ? styles.wrapperBottom : styles.wrapperCenter]}>
-                {/* Smooth Animated Backdrop */}
+            <KeyboardAwareView
+                style={[styles.wrapper, isBottom ? styles.wrapperBottom : styles.wrapperCenter]}
+            >
                 <TouchableWithoutFeedback onPress={handleBackdropPress}>
                     <Animated.View style={[styles.backdrop, { opacity: backdropAnim }]} />
                 </TouchableWithoutFeedback>
 
-                {/* Smooth Animated Modal Content */}
                 <Animated.View
                     style={[
                         isBottom ? styles.sheetContainer : styles.dialogContainer,
+                        isBottom && { paddingBottom: Math.max(insets.bottom, 12) },
                         contentStyle,
                         {
                             transform: isBottom
@@ -172,7 +190,7 @@ export default function SmoothModal({
                     {isBottom && showHandle && <View style={styles.handlePill} />}
                     {children}
                 </Animated.View>
-            </View>
+            </KeyboardAwareView>
         </Modal>
     );
 }
@@ -180,7 +198,6 @@ export default function SmoothModal({
 const styles = StyleSheet.create({
     wrapper: {
         flex: 1,
-        ...StyleSheet.absoluteFillObject,
     },
     wrapperBottom: {
         justifyContent: 'flex-end',

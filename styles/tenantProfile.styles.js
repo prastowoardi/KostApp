@@ -127,7 +127,7 @@ export default StyleSheet.create({
   },
   infoLabel: {
     fontSize: responsiveFont(12),
-    color: "#94a3b8",
+    color: "#64748b",
   },
   infoValue: {
     fontSize: responsiveFont(15),
@@ -151,7 +151,7 @@ export default StyleSheet.create({
   },
   copyrightText: {
     textAlign: "center",
-    color: "#94a3b8",
+    color: "#64748b",
     fontSize: responsiveFont(13),
     marginTop: 10,
   },

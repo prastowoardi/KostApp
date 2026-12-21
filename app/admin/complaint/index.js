@@ -5,9 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     FlatList,
-    KeyboardAvoidingView,
-    Platform,
     RefreshControl,
+    ScrollView,
     StatusBar,
     Text,
     TextInput,
@@ -40,6 +39,7 @@ export default function AdminComplaints() {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [filterStatus, setFilterStatus] = useState("all");
@@ -48,6 +48,7 @@ export default function AdminComplaints() {
 
   const fetchComplaints = useCallback(async () => {
     try {
+      setFetchError(null);
       const response = await api.get('/admin/complaints');
       if (response.data && response.data.data) {
         setComplaints(response.data.data);
@@ -56,7 +57,9 @@ export default function AdminComplaints() {
       if (error.response?.status === 401) {
         await clearAuthSession();
         router.replace("/");
+        return;
       }
+      setFetchError(error.response?.data?.message || "Gagal memuat daftar komplain. Periksa koneksi Anda.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -122,7 +125,7 @@ export default function AdminComplaints() {
       case "in_progress":
         return { label: "Diproses", bg: "#fffbeb", text: "#f59e0b" };
       case "resolved":
-        return { label: "Selesai", bg: "#ecfdf5", text: "#10b981" };
+        return { label: "Selesai", bg: "#ecfdf5", text: "#047857" };
       case "closed":
         return { label: "Ditutup", bg: "#f1f5f9", text: "#64748b" };
       default:
@@ -247,7 +250,7 @@ export default function AdminComplaints() {
       ) : (
         <FlatList
           data={filteredComplaints}
-          keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
+          keyExtractor={(item, idx) => String(item.uuid || item.id || idx)}
           renderItem={renderItem}
           contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 24 }]}
           showsVerticalScrollIndicator={false}
@@ -260,13 +263,32 @@ export default function AdminComplaints() {
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="chatbubbles-outline" size={56} color="#cbd5e1" />
-              <Text style={styles.emptyTitle}>Tidak Ada Komplain</Text>
-              <Text style={styles.emptySubtitle}>
-                Tidak ada laporan keluhan dengan status ini.
-              </Text>
-            </View>
+            fetchError ? (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="cloud-offline-outline" size={52} color="#b91c1c" />
+                <Text style={styles.emptyTitle}>Gagal Memuat Komplain</Text>
+                <Text style={styles.emptySubtitle}>{fetchError}</Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    setLoading(true);
+                    fetchComplaints();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Coba muat ulang daftar komplain"
+                  style={{ marginTop: 14, minHeight: 44, paddingHorizontal: 20, backgroundColor: "#1e3a8a", borderRadius: 12, justifyContent: "center", alignItems: "center" }}
+                >
+                  <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 14 }}>Coba Lagi</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="chatbubbles-outline" size={56} color="#94a3b8" />
+                <Text style={styles.emptyTitle}>Tidak Ada Komplain</Text>
+                <Text style={styles.emptySubtitle}>
+                  Tidak ada laporan keluhan dengan status ini.
+                </Text>
+              </View>
+            )
           }
         />
       )}
@@ -278,7 +300,7 @@ export default function AdminComplaints() {
         type="bottom"
         contentStyle={{ paddingHorizontal: 22, paddingTop: 6, paddingBottom: insets.bottom + 20 }}
       >
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} bounces={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.modalHeader}>
           <Text style={styles.modalTitle}>Tanggapi Komplain</Text>
           <TouchableOpacity onPress={() => setModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -293,7 +315,7 @@ export default function AdminComplaints() {
         <TextInput
           style={styles.modalInput}
           placeholder="Tulis pesan/respon untuk penghuni..."
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor="#64748b"
           multiline
           numberOfLines={4}
           value={reply}
@@ -312,7 +334,7 @@ export default function AdminComplaints() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.modalBtn, { backgroundColor: "#10b981", borderColor: "#10b981" }]}
+            style={[styles.modalBtn, { backgroundColor: "#047857", borderColor: "#047857" }]}
             onPress={() => handleUpdateStatus("resolved")}
             disabled={submitting}
           >
@@ -326,7 +348,7 @@ export default function AdminComplaints() {
             )}
           </TouchableOpacity>
         </View>
-        </KeyboardAvoidingView>
+        </ScrollView>
       </SmoothModal>
 
       <GlobalAlert

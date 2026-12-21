@@ -24,6 +24,7 @@ export default function ComplaintHistoryScreen() {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -43,6 +44,7 @@ export default function ComplaintHistoryScreen() {
 
   const fetchComplaints = useCallback(async () => {
     try {
+      setFetchError(null);
       const response = await api.get('/complaints');
       setComplaints(response.data?.data || response.data || []);
     } catch (e) {
@@ -51,12 +53,12 @@ export default function ComplaintHistoryScreen() {
         router.replace("/");
         return;
       }
+      const msg = e.response?.data?.message || "Tidak dapat mengambil riwayat komplain.";
+      setFetchError(msg);
       setAlertConfig({
         visible: true,
         title: "Gagal Memuat",
-        message:
-          e.response?.data?.message ||
-          "Tidak dapat mengambil riwayat komplain.",
+        message: msg,
         type: "error",
         onClose: () => setAlertConfig((prev) => ({ ...prev, visible: false })),
       });
@@ -80,9 +82,9 @@ export default function ComplaintHistoryScreen() {
       case "open":
         return { label: "Menunggu", color: "#2563eb", bg: "#eff6ff" };
       case "in_progress":
-        return { label: "Diproses", color: "#d97706", bg: "#fffbeb" };
+        return { label: "Diproses", color: "#b45309", bg: "#fffbeb" };
       case "resolved":
-        return { label: "Selesai", color: "#059669", bg: "#ecfdf5" };
+        return { label: "Selesai", color: "#047857", bg: "#ecfdf5" };
       case "closed":
         return { label: "Ditutup", color: "#64748b", bg: "#f1f5f9" };
       default:
@@ -157,6 +159,9 @@ export default function ComplaintHistoryScreen() {
           <TouchableOpacity
             onPress={() => router.push("/tenant/report")}
             style={styles.addBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Buat laporan keluhan baru"
           >
             <Ionicons name="add" size={20} color="white" />
           </TouchableOpacity>
@@ -171,7 +176,7 @@ export default function ComplaintHistoryScreen() {
       ) : (
         <FlatList
           data={complaints}
-          keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
+          keyExtractor={(item, idx) => String(item.uuid || item.id || idx)}
           renderItem={renderItem}
           contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 24 }]}
           showsVerticalScrollIndicator={false}
@@ -184,20 +189,41 @@ export default function ComplaintHistoryScreen() {
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="chatbubbles-outline" size={56} color="#cbd5e1" />
-              <Text style={styles.emptyTitle}>Belum Ada Laporan</Text>
-              <Text style={styles.emptySubtitle}>
-                Semua keluhan fasilitas atau kamar yang Anda laporkan akan tersimpan di sini.
-              </Text>
-              <TouchableOpacity
-                style={styles.createBtn}
-                onPress={() => router.push("/tenant/report")}
-              >
-                <Ionicons name="add-circle-outline" size={18} color="white" />
-                <Text style={styles.createBtnText}>Buat Laporan Baru</Text>
-              </TouchableOpacity>
-            </View>
+            fetchError ? (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="cloud-offline-outline" size={52} color="#b91c1c" />
+                <Text style={styles.emptyTitle}>Gagal Memuat Laporan</Text>
+                <Text style={styles.emptySubtitle}>{fetchError}</Text>
+                <TouchableOpacity
+                  style={styles.createBtn}
+                  onPress={() => {
+                    setLoading(true);
+                    fetchComplaints();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Coba muat ulang riwayat komplain"
+                >
+                  <Ionicons name="refresh" size={18} color="white" />
+                  <Text style={styles.createBtnText}>Coba Lagi</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="chatbubbles-outline" size={56} color="#94a3b8" />
+                <Text style={styles.emptyTitle}>Belum Ada Laporan</Text>
+                <Text style={styles.emptySubtitle}>
+                  Semua keluhan fasilitas atau kamar yang Anda laporkan akan tersimpan di sini.
+                </Text>
+                <TouchableOpacity
+                  style={styles.createBtn}
+                  onPress={() => router.push("/tenant/report")}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="add-circle-outline" size={18} color="white" />
+                  <Text style={styles.createBtnText}>Buat Laporan Baru</Text>
+                </TouchableOpacity>
+              </View>
+            )
           }
         />
       )}

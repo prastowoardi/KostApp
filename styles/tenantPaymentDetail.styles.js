@@ -164,7 +164,7 @@ export default StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#16a34a',
+        backgroundColor: '#15803d',
         paddingVertical: 14,
         borderRadius: 14,
         marginTop: 18,

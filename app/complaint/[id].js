@@ -26,11 +26,13 @@ export default function ComplaintDetailScreen() {
 
     const [complaint, setComplaint] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [fetchError, setFetchError] = useState(null);
     const [modalVisible, setModalVisible] = useState(false);
     const [selectedImg, setSelectedImg] = useState(null);
 
     const fetchDetail = useCallback(async () => {
         try {
+            setFetchError(null);
             const res = await api.get(`/complaints/${id}`);
             setComplaint(res.data?.data || res.data);
         } catch (e) {
@@ -38,7 +40,9 @@ export default function ComplaintDetailScreen() {
             if (e.response?.status === 401) {
                 await clearAuthSession();
                 router.replace('/');
+                return;
             }
+            setFetchError(e.response?.data?.message || 'Gagal memuat detail laporan. Periksa koneksi Anda.');
         } finally {
             setLoading(false);
         }
@@ -53,9 +57,9 @@ export default function ComplaintDetailScreen() {
             case 'open':
                 return { label: 'Terkirim (Menunggu)', color: '#2563eb', bg: '#eff6ff' };
             case 'in_progress':
-                return { label: 'Sedang Ditangani', color: '#d97706', bg: '#fffbeb' };
+                return { label: 'Sedang Ditangani', color: '#b45309', bg: '#fffbeb' };
             case 'resolved':
-                return { label: 'Selesai', color: '#059669', bg: '#ecfdf5' };
+                return { label: 'Selesai', color: '#047857', bg: '#ecfdf5' };
             case 'closed':
                 return { label: 'Ditutup', color: '#64748b', bg: '#f1f5f9' };
             default:
@@ -75,10 +79,25 @@ export default function ComplaintDetailScreen() {
     if (!complaint) {
         return (
             <View style={styles.center}>
-                <Ionicons name="alert-circle-outline" size={56} color="#cbd5e1" />
-                <Text style={styles.emptyTitle}>Laporan Tidak Ditemukan</Text>
-                <TouchableOpacity onPress={() => router.back()} style={styles.retryBtn}>
-                    <Text style={styles.retryBtnText}>Kembali</Text>
+                <Ionicons
+                    name={fetchError ? 'cloud-offline-outline' : 'alert-circle-outline'}
+                    size={56}
+                    color={fetchError ? '#b91c1c' : '#94a3b8'}
+                />
+                <Text style={styles.emptyTitle}>
+                    {fetchError ? 'Gagal Memuat Laporan' : 'Laporan Tidak Ditemukan'}
+                </Text>
+                {fetchError ? (
+                    <Text style={[styles.loadingText, { textAlign: 'center', marginTop: 6, paddingHorizontal: 24 }]}>
+                        {fetchError}
+                    </Text>
+                ) : null}
+                <TouchableOpacity
+                    onPress={fetchError ? () => { setLoading(true); fetchDetail(); } : () => router.back()}
+                    style={styles.retryBtn}
+                    accessibilityRole="button"
+                >
+                    <Text style={styles.retryBtnText}>{fetchError ? 'Coba Lagi' : 'Kembali'}</Text>
                 </TouchableOpacity>
             </View>
         );

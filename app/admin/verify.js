@@ -31,6 +31,7 @@ export default function VerifyPayment() {
     const [selectedImg, setSelectedImg] = useState(null);
     const [processingId, setProcessingId] = useState(null);
     const [refreshing, setRefreshing] = useState(false);
+    const [fetchError, setFetchError] = useState(null);
 
     const [alertConfig, setAlertConfig] = useState({
         visible: false,
@@ -55,6 +56,7 @@ export default function VerifyPayment() {
 
     const fetchPendingPayments = useCallback(async () => {
         try {
+            setFetchError(null);
             const response = await api.get('/admin/payments/pending');
             setPayments(response.data || []);
         } catch (error) {
@@ -62,7 +64,9 @@ export default function VerifyPayment() {
             if (error.response?.status === 401) {
                 await clearAuthSession();
                 router.replace('/');
+                return;
             }
+            setFetchError(error.response?.data?.message || 'Gagal memuat daftar pembayaran. Periksa koneksi Anda.');
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -226,7 +230,7 @@ export default function VerifyPayment() {
             ) : (
                 <FlatList
                     data={payments}
-                    keyExtractor={(item) => (item.uuid || item.id || Math.random()).toString()}
+                    keyExtractor={(item, idx) => String(item.uuid || item.id || idx)}
                     renderItem={renderItem}
                     contentContainerStyle={[styles.listContainer, { paddingBottom: insets.bottom + 24 }]}
                     showsVerticalScrollIndicator={false}
@@ -242,13 +246,34 @@ export default function VerifyPayment() {
                         />
                     }
                     ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <View style={styles.emptyIconCircle}>
-                                <Ionicons name="checkmark-done" size={48} color="#10b981" />
+                        fetchError ? (
+                            <View style={styles.emptyContainer}>
+                                <View style={[styles.emptyIconCircle, { backgroundColor: '#fef2f2' }]}>
+                                    <Ionicons name="cloud-offline-outline" size={44} color="#b91c1c" />
+                                </View>
+                                <Text style={styles.emptyTitle}>Gagal Memuat Data</Text>
+                                <Text style={styles.emptySubtitle}>{fetchError}</Text>
+                                <TouchableOpacity
+                                    onPress={() => {
+                                        setLoading(true);
+                                        fetchPendingPayments();
+                                    }}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Coba muat ulang pembayaran"
+                                    style={{ marginTop: 14, minHeight: 44, paddingHorizontal: 20, backgroundColor: '#1e3a8a', borderRadius: 12, justifyContent: 'center', alignItems: 'center' }}
+                                >
+                                    <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 14 }}>Coba Lagi</Text>
+                                </TouchableOpacity>
                             </View>
-                            <Text style={styles.emptyTitle}>Semua Beres!</Text>
-                            <Text style={styles.emptySubtitle}>Tidak ada pembayaran yang menunggu verifikasi saat ini.</Text>
-                        </View>
+                        ) : (
+                            <View style={styles.emptyContainer}>
+                                <View style={styles.emptyIconCircle}>
+                                    <Ionicons name="checkmark-done" size={48} color="#047857" />
+                                </View>
+                                <Text style={styles.emptyTitle}>Semua Beres!</Text>
+                                <Text style={styles.emptySubtitle}>Tidak ada pembayaran yang menunggu verifikasi saat ini.</Text>
+                            </View>
+                        )
                     }
                 />
             )}

@@ -6,9 +6,7 @@ import {
     ActivityIndicator,
     FlatList,
     Image,
-    KeyboardAvoidingView,
     Linking,
-    Platform,
     RefreshControl,
     ScrollView,
     StatusBar,
@@ -32,6 +30,7 @@ export default function FinanceIndex() {
 
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [fetchError, setFetchError] = useState(null);
 
     // Active filters
     const [filterType, setFilterType] = useState('all'); // 'all' | 'income' | 'expense'
@@ -124,6 +123,7 @@ export default function FinanceIndex() {
             if (endDate) params.end_date = endDate;
             if (searchQuery.trim()) params.search = searchQuery.trim();
 
+            setFetchError(null);
             const response = await api.get(FINANCES_URL, { params });
 
             const transList = Array.isArray(response.data?.data) ? response.data.data : [];
@@ -147,11 +147,17 @@ export default function FinanceIndex() {
             });
         } catch (error) {
             console.log('Error fetch finances:', error.response?.data || error.message);
+            if (error.response?.status === 401) {
+                await clearAuthSession();
+                router.replace('/');
+                return;
+            }
+            setFetchError(error.response?.data?.message || 'Gagal memuat laporan keuangan. Periksa koneksi Anda.');
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [FINANCES_URL, filterType, selectedCategory, startDate, endDate, searchQuery]);
+    }, [FINANCES_URL, filterType, selectedCategory, startDate, endDate, searchQuery, router]);
 
     useFocusEffect(
         useCallback(() => {
@@ -544,7 +550,7 @@ export default function FinanceIndex() {
 
             <FlatList
                 data={filteredTransactions}
-                keyExtractor={(item) => (item.uuid || item.id_finance || item.id || Math.random()).toString()}
+                keyExtractor={(item, idx) => String(item.uuid || item.id_finance || item.id || idx)}
                 renderItem={renderItem}
                 contentContainerStyle={[styles.listContainer, { paddingBottom: insets.bottom + 24 }]}
                 showsVerticalScrollIndicator={false}
@@ -557,23 +563,42 @@ export default function FinanceIndex() {
                     />
                 }
                 ListEmptyComponent={
-                    <View style={styles.emptyContainer}>
-                        <Ionicons name="file-tray-outline" size={56} color="#cbd5e1" />
-                        <Text style={styles.emptyTitle}>Belum Ada Transaksi</Text>
-                        <Text style={styles.emptySubtitle}>
-                            {hasActiveFilter
-                                ? 'Tidak ditemukan transaksi yang cocok dengan filter Anda.'
-                                : 'Belum ada catatan transaksi keuangan pada kategori ini.'}
-                        </Text>
-                        {hasActiveFilter && (
+                    fetchError ? (
+                        <View style={styles.emptyContainer}>
+                            <Ionicons name="cloud-offline-outline" size={52} color="#b91c1c" />
+                            <Text style={styles.emptyTitle}>Gagal Memuat Transaksi</Text>
+                            <Text style={styles.emptySubtitle}>{fetchError}</Text>
                             <TouchableOpacity
-                                onPress={resetAllFilters}
-                                style={{ marginTop: 12, paddingVertical: 8, paddingHorizontal: 16, backgroundColor: '#e2e8f0', borderRadius: 10 }}
+                                onPress={() => {
+                                    setLoading(true);
+                                    fetchData();
+                                }}
+                                accessibilityRole="button"
+                                accessibilityLabel="Coba muat ulang laporan keuangan"
+                                style={{ marginTop: 14, minHeight: 44, paddingHorizontal: 20, backgroundColor: '#1e3a8a', borderRadius: 12, justifyContent: 'center', alignItems: 'center' }}
                             >
-                                <Text style={{ fontSize: 13, color: '#334155', fontWeight: 'bold' }}>Hapus Filter</Text>
+                                <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 14 }}>Coba Lagi</Text>
                             </TouchableOpacity>
-                        )}
-                    </View>
+                        </View>
+                    ) : (
+                        <View style={styles.emptyContainer}>
+                            <Ionicons name="file-tray-outline" size={56} color="#94a3b8" />
+                            <Text style={styles.emptyTitle}>Belum Ada Transaksi</Text>
+                            <Text style={styles.emptySubtitle}>
+                                {hasActiveFilter
+                                    ? 'Tidak ditemukan transaksi yang cocok dengan filter Anda.'
+                                    : 'Belum ada catatan transaksi keuangan pada kategori ini.'}
+                            </Text>
+                            {hasActiveFilter && (
+                                <TouchableOpacity
+                                    onPress={resetAllFilters}
+                                    style={{ marginTop: 12, minHeight: 44, paddingVertical: 10, paddingHorizontal: 16, backgroundColor: '#e2e8f0', borderRadius: 10, justifyContent: 'center' }}
+                                >
+                                    <Text style={{ fontSize: 13, color: '#334155', fontWeight: 'bold' }}>Hapus Filter</Text>
+                                </TouchableOpacity>
+                            )}
+                        </View>
+                    )
                 }
             />
 
@@ -584,7 +609,7 @@ export default function FinanceIndex() {
                 type="bottom"
                 contentStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 16, maxHeight: '85%' }}
             >
-                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
+                <View style={{ flexShrink: 1 }}>
                 <View style={styles.modalHeader}>
                     <Text style={styles.modalTitle}>Filter Laporan Keuangan</Text>
                     <TouchableOpacity onPress={() => setFilterModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -661,7 +686,7 @@ export default function FinanceIndex() {
                                             <TextInput
                                                 style={styles.dateInput}
                                                 placeholder="2026-01-01"
-                                                placeholderTextColor="#94a3b8"
+                                                placeholderTextColor="#64748b"
                                                 value={draftStartDate}
                                                 onChangeText={(v) => {
                                                     setDraftStartDate(v);
@@ -674,7 +699,7 @@ export default function FinanceIndex() {
                                             <TextInput
                                                 style={styles.dateInput}
                                                 placeholder="2026-12-31"
-                                                placeholderTextColor="#94a3b8"
+                                                placeholderTextColor="#64748b"
                                                 value={draftEndDate}
                                                 onChangeText={(v) => {
                                                     setDraftEndDate(v);
@@ -738,7 +763,7 @@ export default function FinanceIndex() {
                                     <TextInput
                                         style={styles.searchInput}
                                         placeholder="Cari transaksi..."
-                                        placeholderTextColor="#94a3b8"
+                                        placeholderTextColor="#64748b"
                                         value={draftSearch}
                                         onChangeText={setDraftSearch}
                                     />
@@ -769,7 +794,7 @@ export default function FinanceIndex() {
                                 <Text style={styles.applyFilterText}>Terapkan Filter</Text>
                             </TouchableOpacity>
                         </View>
-                </KeyboardAvoidingView>
+                </View>
             </SmoothModal>
 
             {/* Quick Receipt Preview Modal */}

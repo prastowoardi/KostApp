@@ -4,8 +4,6 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
     ActivityIndicator,
-    KeyboardAvoidingView,
-    Platform,
     ScrollView,
     StatusBar,
     Text,
@@ -15,6 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GlobalAlert from "../../components/GlobalAlert";
+import KeyboardAwareView from "../../components/KeyboardAwareView";
 import api from "../../helpers/api";
 import styles from "../../styles/tenantChangePassword.styles";
 
@@ -99,10 +98,7 @@ export default function ChangePasswordScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={styles.container}
-    >
+    <KeyboardAwareView style={styles.container}>
       <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
       {/* Header */}
@@ -141,16 +137,21 @@ export default function ChangePasswordScreen() {
             <TextInput
               style={styles.input}
               placeholder="Masukkan password saat ini"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#64748b"
               secureTextEntry={!showPass.old}
               value={form.current_password}
               onChangeText={(text) => setForm({ ...form, current_password: text })}
             />
-            <TouchableOpacity onPress={() => setShowPass({ ...showPass, old: !showPass.old })}>
+            <TouchableOpacity
+              onPress={() => setShowPass({ ...showPass, old: !showPass.old })}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel={showPass.old ? "Sembunyikan password lama" : "Tampilkan password lama"}
+            >
               <Ionicons
                 name={showPass.old ? "eye-off-outline" : "eye-outline"}
                 size={20}
-                color="#94a3b8"
+                color="#64748b"
               />
             </TouchableOpacity>
           </View>
@@ -162,16 +163,21 @@ export default function ChangePasswordScreen() {
             <TextInput
               style={styles.input}
               placeholder="Masukkan password baru"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#64748b"
               secureTextEntry={!showPass.new}
               value={form.new_password}
               onChangeText={(text) => setForm({ ...form, new_password: text })}
             />
-            <TouchableOpacity onPress={() => setShowPass({ ...showPass, new: !showPass.new })}>
+            <TouchableOpacity
+              onPress={() => setShowPass({ ...showPass, new: !showPass.new })}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel={showPass.new ? "Sembunyikan password baru" : "Tampilkan password baru"}
+            >
               <Ionicons
                 name={showPass.new ? "eye-off-outline" : "eye-outline"}
                 size={20}
-                color="#94a3b8"
+                color="#64748b"
               />
             </TouchableOpacity>
           </View>
@@ -183,16 +189,21 @@ export default function ChangePasswordScreen() {
             <TextInput
               style={styles.input}
               placeholder="Ketik ulang password baru"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#64748b"
               secureTextEntry={!showPass.confirm}
               value={form.new_password_confirmation}
               onChangeText={(text) => setForm({ ...form, new_password_confirmation: text })}
             />
-            <TouchableOpacity onPress={() => setShowPass({ ...showPass, confirm: !showPass.confirm })}>
+            <TouchableOpacity
+              onPress={() => setShowPass({ ...showPass, confirm: !showPass.confirm })}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel={showPass.confirm ? "Sembunyikan konfirmasi password" : "Tampilkan konfirmasi password"}
+            >
               <Ionicons
                 name={showPass.confirm ? "eye-off-outline" : "eye-outline"}
                 size={20}
-                color="#94a3b8"
+                color="#64748b"
               />
             </TouchableOpacity>
           </View>
@@ -228,6 +239,6 @@ export default function ChangePasswordScreen() {
         onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
         onConfirm={alertConfig.onConfirm}
       />
-    </KeyboardAvoidingView>
+    </KeyboardAwareView>
   );
 }

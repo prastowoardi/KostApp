@@ -380,7 +380,7 @@ export default function AdminDashboard() {
                             </View>
                             <Text style={styles.greetingText}>Selamat Datang,</Text>
                             <Text style={styles.userName} numberOfLines={1}>
-                                {stats?.admin_name || adminName || "Admin Kost"} 👋
+                                {stats?.admin_name || adminName || "Admin Kost"}
                             </Text>
                         </View>
                         <View style={styles.headerActionGroup}>
@@ -548,7 +548,7 @@ export default function AdminDashboard() {
                                 onPress={() => router.push("/admin/tenant")}
                                 activeOpacity={0.7}
                             >
-                                <Text style={[styles.occColVal, { color: "#10b981" }]}>
+                                <Text style={[styles.occColVal, { color: "#047857" }]}>
                                     {occupiedRooms}
                                 </Text>
                                 <Text style={styles.occColLabel}>Kamar Terisi</Text>
@@ -559,7 +559,7 @@ export default function AdminDashboard() {
                                 onPress={() => router.push("/admin/room")}
                                 activeOpacity={0.7}
                             >
-                                <Text style={[styles.occColVal, { color: "#f59e0b" }]}>
+                                <Text style={[styles.occColVal, { color: "#b45309" }]}>
                                     {vacantRooms}
                                 </Text>
                                 <Text style={styles.occColLabel}>Kamar Kosong</Text>
@@ -667,7 +667,7 @@ export default function AdminDashboard() {
                             {dueTenants.map((t, idx) => {
                                 const isOverdue = t.days_left < 0;
                                 const isToday = t.days_left === 0;
-                                const tagColor = isOverdue ? "#ef4444" : isToday ? "#f59e0b" : "#3b82f6";
+                                const tagColor = isOverdue ? "#b91c1c" : isToday ? "#b45309" : "#1d4ed8";
                                 const tagBg = isOverdue ? "#fef2f2" : isToday ? "#fffbeb" : "#eff6ff";
 
                                 return (
@@ -827,10 +827,10 @@ export default function AdminDashboard() {
                                 statusLower === "pending" || statusLower === "waiting";
 
                             const statusColor = isSuccess
-                                ? "#10b981"
+                                ? "#047857"
                                 : isPending
-                                ? "#f59e0b"
-                                : "#ef4444";
+                                ? "#b45309"
+                                : "#b91c1c";
                             const statusBg = isSuccess
                                 ? "#ecfdf5"
                                 : isPending
@@ -938,7 +938,7 @@ export default function AdminDashboard() {
                                 const statusRaw = (selectedPayment.status_raw || selectedPayment.status || '').toLowerCase();
                                 const isSuccess = statusRaw === 'paid' || statusRaw === 'lunas' || statusRaw === 'verified' || statusRaw === 'approved' || statusRaw === 'success';
                                 const isPending = statusRaw === 'pending';
-                                const statusColor = isSuccess ? '#10b981' : isPending ? '#f59e0b' : '#ef4444';
+                                const statusColor = isSuccess ? '#047857' : isPending ? '#b45309' : '#b91c1c';
                                 const statusBg = isSuccess ? '#ecfdf5' : isPending ? '#fffbeb' : '#fef2f2';
                                 const statusIcon = isSuccess ? 'checkmark-circle' : isPending ? 'time' : 'close-circle';
                                 const statusLabel = isSuccess ? 'Lunas' : isPending ? 'Menunggu Verifikasi' : 'Ditolak';

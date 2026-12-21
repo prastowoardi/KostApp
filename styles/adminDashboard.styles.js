@@ -376,7 +376,7 @@ export default StyleSheet.create({
     remindWaBtn: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: "#25D366",
+        backgroundColor: "#15803d",
         paddingVertical: moderateScale(9),
         paddingHorizontal: moderateScale(13),
         borderRadius: 10,
@@ -512,7 +512,7 @@ export default StyleSheet.create({
     },
     vacantRoomType: {
         fontSize: responsiveFont(12),
-        color: "#94a3b8",
+        color: "#64748b",
         marginTop: 4,
         fontWeight: "600",
     },
@@ -573,7 +573,7 @@ export default StyleSheet.create({
     },
     menuSubText: {
         fontSize: responsiveFont(11),
-        color: "#94a3b8",
+        color: "#64748b",
         marginTop: 2,
         textAlign: "center",
     },
@@ -659,7 +659,7 @@ export default StyleSheet.create({
         marginTop: 8,
     },
     emptyText: {
-        color: "#94a3b8",
+        color: "#64748b",
         fontSize: responsiveFont(13),
         marginTop: 4,
         textAlign: "center",

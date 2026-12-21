@@ -99,7 +99,7 @@ export default StyleSheet.create({
   },
   periodLabel: {
     fontSize: responsiveFont(12),
-    color: "#94a3b8",
+    color: "#64748b",
   },
   periodValue: {
     fontSize: responsiveFont(15),
@@ -114,12 +114,12 @@ export default StyleSheet.create({
   },
   amountLabel: {
     fontSize: responsiveFont(12),
-    color: "#94a3b8",
+    color: "#64748b",
   },
   amountValue: {
     fontSize: responsiveFont(16),
     fontWeight: "800",
-    color: "#10b981",
+    color: "#047857",
     marginTop: 2,
   },
   emptyContainer: {
@@ -135,7 +135,7 @@ export default StyleSheet.create({
   },
   emptySubtitle: {
     fontSize: responsiveFont(14),
-    color: "#94a3b8",
+    color: "#64748b",
     textAlign: "center",
     marginTop: 4,
   },

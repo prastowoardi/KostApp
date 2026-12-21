@@ -33,6 +33,7 @@ export default function TenantDashboard() {
 
   const [data, setData] = useState(null);
   const [tenantName, setTenantName] = useState("Penghuni");
+  const [fetchError, setFetchError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [rulesModalVisible, setRulesModalVisible] = useState(false);
@@ -63,6 +64,7 @@ export default function TenantDashboard() {
         return;
       }
 
+      setFetchError(null);
       const response = await api.get('/me');
       if (response.data) {
         setData(response.data);
@@ -76,7 +78,7 @@ export default function TenantDashboard() {
         router.replace("/");
         return;
       }
-      // If error occurs, keep existing cached/fetched data
+      setFetchError("Gagal memperbarui data terbaru. Periksa koneksi Anda.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -305,12 +307,38 @@ export default function TenantDashboard() {
         </LinearGradient>
 
         <View style={styles.content}>
+          {fetchError ? (
+            <TouchableOpacity
+              onPress={() => fetchData({ silent: false })}
+              accessibilityRole="button"
+              accessibilityLabel="Muat ulang data dashboard"
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+                backgroundColor: "#fef2f2",
+                borderWidth: 1,
+                borderColor: "#fecaca",
+                borderRadius: 12,
+                paddingHorizontal: 14,
+                paddingVertical: 10,
+                minHeight: 44,
+                marginBottom: 14,
+              }}
+            >
+              <Ionicons name="cloud-offline-outline" size={18} color="#b91c1c" />
+              <Text style={{ flex: 1, color: "#b91c1c", fontSize: 13, fontWeight: "600" }}>
+                {fetchError}
+              </Text>
+              <Text style={{ color: "#1e3a8a", fontSize: 13, fontWeight: "700" }}>Ulang</Text>
+            </TouchableOpacity>
+          ) : null}
           {/* SECTION 1: SMART BILL CARD */}
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>Status Tagihan Kamar</Text>
             {isLunas ? (
               <View style={styles.miniStatusBadgePaid}>
-                <Ionicons name="shield-checkmark" size={14} color="#10b981" />
+                <Ionicons name="shield-checkmark" size={14} color="#047857" />
                 <Text style={styles.miniStatusBadgePaidText}>Aman</Text>
               </View>
             ) : null}
@@ -330,7 +358,7 @@ export default function TenantDashboard() {
                     </View>
                     <Text style={styles.paidSubInfo}>Periode Aktif</Text>
                   </View>
-                  <Text style={styles.billPaidTitle}>Tagihan Periode Ini Beres! 🎉</Text>
+                  <Text style={styles.billPaidTitle}>Tagihan Periode Ini Beres!</Text>
                   <Text style={styles.billPaidDesc}>
                     Jatuh tempo berikutnya pada{" "}
                     <Text style={{ fontWeight: "700", color: "#1e293b" }}>{data?.due_date || "-"}</Text>

@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import {
     Animated,
     Easing,
     Modal,
+    ScrollView,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -12,87 +13,112 @@ import {
     View,
 } from 'react-native';
 
-const GlobalAlert = ({ 
-    visible, 
-    title, 
-    message, 
-    type = 'success', 
-    onClose, 
-    onConfirm, 
-    confirmText = "OK", 
+const ALERT_CONFIG = {
+    success: {
+        icon: 'checkmark-circle',
+        color: '#047857',
+        bg: '#ecfdf5',
+        btn: '#047857',
+        haptic: Haptics.NotificationFeedbackType.Success,
+    },
+    error: {
+        icon: 'close-circle',
+        color: '#b91c1c',
+        bg: '#fef2f2',
+        btn: '#b91c1c',
+        haptic: Haptics.NotificationFeedbackType.Error,
+    },
+    warning: {
+        icon: 'warning',
+        color: '#b45309',
+        bg: '#fffbeb',
+        btn: '#b45309',
+        haptic: Haptics.NotificationFeedbackType.Warning,
+    },
+    info: {
+        icon: 'information-circle',
+        color: '#2563eb',
+        bg: '#eff6ff',
+        btn: '#2563eb',
+        haptic: Haptics.ImpactFeedbackStyle.Light,
+    },
+    confirmation: {
+        icon: 'help-circle-outline',
+        color: '#1e3a8a',
+        bg: '#eff6ff',
+        btn: '#1e3a8a',
+        haptic: Haptics.ImpactFeedbackStyle.Medium,
+    },
+};
+
+const GlobalAlert = ({
+    visible,
+    title,
+    message,
+    type = 'success',
+    onClose,
+    onConfirm,
+    confirmText = "OK",
     cancelText = "Batal",
-    isConfirmation = false
+    isConfirmation = false,
 }) => {
     const isConfirmMode = isConfirmation || type === 'confirmation';
-
-    const config = {
-        success: { 
-            icon: 'checkmark-circle', 
-            color: '#10b981', 
-            bg: '#ecfdf5',
-            btn: '#10b981',
-            haptic: Haptics.NotificationFeedbackType.Success
-        },
-        error: { 
-            icon: 'close-circle', 
-            color: '#ef4444', 
-            bg: '#fef2f2',
-            btn: '#ef4444',
-            haptic: Haptics.NotificationFeedbackType.Error
-        },
-        warning: { 
-            icon: 'warning', 
-            color: '#f59e0b', 
-            bg: '#fffbeb',
-            btn: '#f59e0b',
-            haptic: Haptics.NotificationFeedbackType.Warning
-        },
-        info: { 
-            icon: 'information-circle', 
-            color: '#2563eb', 
-            bg: '#eff6ff',
-            btn: '#2563eb',
-            haptic: Haptics.ImpactFeedbackStyle.Light
-        },
-        confirmation: { 
-            icon: 'help-circle-outline', 
-            color: '#1e3a8a', 
-            bg: '#eff6ff',
-            btn: '#1e3a8a',
-            haptic: Haptics.ImpactFeedbackStyle.Medium
-        },
-    };
-
-    const theme = config[type] || config.success;
+    const theme = ALERT_CONFIG[type] || ALERT_CONFIG.success;
 
     const [showModal, setShowModal] = useState(visible);
+    const showModalRef = useRef(visible);
+    const wasVisibleRef = useRef(false);
+    const activeAnimRef = useRef(null);
+    const typeRef = useRef(type);
+    const hapticRef = useRef(theme.haptic);
+
+    useEffect(() => {
+        typeRef.current = type;
+        hapticRef.current = theme.haptic;
+    }, [type, theme.haptic]);
+
     const backdropAnim = useRef(new Animated.Value(0)).current;
     const scaleAnim = useRef(new Animated.Value(0.86)).current;
     const translateYAnim = useRef(new Animated.Value(20)).current;
     const iconScaleAnim = useRef(new Animated.Value(0.6)).current;
 
     useEffect(() => {
+        activeAnimRef.current?.stop();
+
         if (visible) {
+            const isFreshOpen = !wasVisibleRef.current;
+            wasVisibleRef.current = true;
+            showModalRef.current = true;
             setShowModal(true);
+
+            // Only restart entrance and fire haptics on false -> true transition.
+            if (!isFreshOpen) {
+                backdropAnim.setValue(1);
+                scaleAnim.setValue(1);
+                translateYAnim.setValue(0);
+                iconScaleAnim.setValue(1);
+                return;
+            }
+
             backdropAnim.setValue(0);
             scaleAnim.setValue(0.86);
             translateYAnim.setValue(20);
             iconScaleAnim.setValue(0.6);
 
-            // Trigger gentle haptic feedback
             try {
-                if (theme.haptic) {
-                    if (type === 'confirmation' || type === 'info') {
-                        Haptics.impactAsync(theme.haptic).catch(() => {});
+                const haptic = hapticRef.current;
+                if (haptic) {
+                    if (typeRef.current === 'confirmation' || typeRef.current === 'info') {
+                        Haptics.impactAsync(haptic).catch(() => {});
                     } else {
-                        Haptics.notificationAsync(theme.haptic).catch(() => {});
+                        Haptics.notificationAsync(haptic).catch(() => {});
                     }
                 }
             } catch {
-                // Ignore fallback
+                // Ignore unsupported haptic hardware.
             }
 
-            Animated.parallel([
+            activeAnimRef.current = Animated.parallel([
                 Animated.timing(backdropAnim, {
                     toValue: 1,
                     duration: 240,
@@ -120,34 +146,44 @@ const GlobalAlert = ({
                         useNativeDriver: true,
                     }),
                 ]),
-            ]).start();
-        } else if (showModal) {
-            Animated.parallel([
-                Animated.timing(backdropAnim, {
-                    toValue: 0,
-                    duration: 180,
-                    easing: Easing.in(Easing.cubic),
-                    useNativeDriver: true,
-                }),
-                Animated.timing(scaleAnim, {
-                    toValue: 0.9,
-                    duration: 180,
-                    easing: Easing.in(Easing.cubic),
-                    useNativeDriver: true,
-                }),
-                Animated.timing(translateYAnim, {
-                    toValue: 12,
-                    duration: 180,
-                    easing: Easing.in(Easing.cubic),
-                    useNativeDriver: true,
-                }),
-            ]).start(({ finished }) => {
-                if (finished) {
-                    setShowModal(false);
-                }
-            });
+            ]);
+            activeAnimRef.current.start();
+        } else {
+            wasVisibleRef.current = false;
+            if (showModalRef.current) {
+                activeAnimRef.current = Animated.parallel([
+                    Animated.timing(backdropAnim, {
+                        toValue: 0,
+                        duration: 180,
+                        easing: Easing.in(Easing.cubic),
+                        useNativeDriver: true,
+                    }),
+                    Animated.timing(scaleAnim, {
+                        toValue: 0.9,
+                        duration: 180,
+                        easing: Easing.in(Easing.cubic),
+                        useNativeDriver: true,
+                    }),
+                    Animated.timing(translateYAnim, {
+                        toValue: 12,
+                        duration: 180,
+                        easing: Easing.in(Easing.cubic),
+                        useNativeDriver: true,
+                    }),
+                ]);
+                activeAnimRef.current.start(({ finished }) => {
+                    if (finished) {
+                        showModalRef.current = false;
+                        setShowModal(false);
+                    }
+                });
+            }
         }
-    }, [visible, backdropAnim, iconScaleAnim, scaleAnim, showModal, theme.haptic, translateYAnim, type]);
+
+        return () => {
+            activeAnimRef.current?.stop();
+        };
+    }, [visible, backdropAnim, iconScaleAnim, scaleAnim, translateYAnim]);
 
     const renderMessage = (text) => {
         if (!text) return null;
@@ -173,7 +209,7 @@ const GlobalAlert = ({
             transparent
             visible={showModal}
             animationType="none"
-            onRequestClose={onClose}
+            onRequestClose={onClose || (() => {})}
             statusBarTranslucent
         >
             <View style={styles.overlay}>
@@ -192,7 +228,6 @@ const GlobalAlert = ({
                         },
                     ]}
                 >
-                    {/* Icon Section with pop animation */}
                     <Animated.View
                         style={[
                             styles.iconContainer,
@@ -204,24 +239,29 @@ const GlobalAlert = ({
                     >
                         <Ionicons name={theme.icon} size={46} color={theme.color} />
                     </Animated.View>
-                    
-                    {/* Text Section */}
-                    <Text style={styles.title}>{title}</Text>
-                    <Text style={styles.message}>{renderMessage(message)}</Text>
 
-                    {/* Button Section */}
+                    <ScrollView
+                        style={styles.bodyScroll}
+                        contentContainerStyle={styles.bodyContent}
+                        bounces={false}
+                        showsVerticalScrollIndicator={false}
+                    >
+                        <Text style={styles.title}>{title}</Text>
+                        <Text style={styles.message}>{renderMessage(message)}</Text>
+                    </ScrollView>
+
                     {isConfirmMode ? (
                         <View style={styles.buttonGroup}>
-                            <TouchableOpacity 
-                                style={[styles.button, styles.cancelBtn]} 
+                            <TouchableOpacity
+                                style={[styles.button, styles.cancelBtn]}
                                 onPress={onClose}
                                 activeOpacity={0.7}
                             >
                                 <Text style={styles.cancelText}>{cancelText}</Text>
                             </TouchableOpacity>
-                            
-                            <TouchableOpacity 
-                                style={[styles.button, { backgroundColor: theme.btn, flex: 1.5 }]} 
+
+                            <TouchableOpacity
+                                style={[styles.button, { backgroundColor: theme.btn, flex: 1.5 }]}
                                 onPress={onConfirm}
                                 activeOpacity={0.75}
                             >
@@ -229,8 +269,8 @@ const GlobalAlert = ({
                             </TouchableOpacity>
                         </View>
                     ) : (
-                        <TouchableOpacity 
-                            style={[styles.button, { backgroundColor: theme.btn }]} 
+                        <TouchableOpacity
+                            style={[styles.button, { backgroundColor: theme.btn }]}
                             onPress={onConfirm || onClose}
                             activeOpacity={0.75}
                         >
@@ -246,7 +286,6 @@ const GlobalAlert = ({
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        ...StyleSheet.absoluteFillObject,
         justifyContent: 'center',
         alignItems: 'center',
         padding: 28,
@@ -279,6 +318,15 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         marginBottom: 18,
     },
+    bodyScroll: {
+        width: '100%',
+        flexGrow: 0,
+        flexShrink: 1,
+        marginBottom: 24,
+    },
+    bodyContent: {
+        alignItems: 'center',
+    },
     title: {
         fontSize: 20,
         fontWeight: 'bold',
@@ -291,7 +339,6 @@ const styles = StyleSheet.create({
         color: '#64748b',
         textAlign: 'center',
         lineHeight: 22,
-        marginBottom: 24,
         paddingHorizontal: 8,
     },
     button: {
@@ -306,18 +353,18 @@ const styles = StyleSheet.create({
         fontWeight: '700',
         fontSize: 15,
     },
-    buttonGroup: { 
-        flexDirection: 'row', 
-        width: '100%', 
+    buttonGroup: {
+        flexDirection: 'row',
+        width: '100%',
         gap: 12,
     },
-    cancelBtn: { 
-        flex: 1, 
+    cancelBtn: {
+        flex: 1,
         backgroundColor: '#f1f5f9',
     },
-    cancelText: { 
-        color: '#64748b', 
-        fontWeight: '600', 
+    cancelText: {
+        color: '#475569',
+        fontWeight: '600',
         fontSize: 15,
     },
 });

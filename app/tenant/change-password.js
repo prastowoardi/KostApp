@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
     ActivityIndicator,
     ScrollView,
@@ -21,6 +21,8 @@ export default function ChangePasswordScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const newPassInputRef = useRef(null);
+  const confirmPassInputRef = useRef(null);
 
   const [form, setForm] = useState({
     current_password: "",
@@ -109,7 +111,7 @@ export default function ChangePasswordScreen() {
         style={[styles.header, { paddingTop: insets.top + 16 }]}
       >
         <View style={styles.headerTop}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Kembali">
             <Ionicons name="chevron-back" size={24} color="white" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Ubah Password</Text>
@@ -139,6 +141,10 @@ export default function ChangePasswordScreen() {
               placeholder="Masukkan password saat ini"
               placeholderTextColor="#64748b"
               secureTextEntry={!showPass.old}
+              autoCapitalize="none"
+              autoComplete="current-password"
+              returnKeyType="next"
+              onSubmitEditing={() => newPassInputRef.current?.focus()}
               value={form.current_password}
               onChangeText={(text) => setForm({ ...form, current_password: text })}
             />
@@ -161,10 +167,15 @@ export default function ChangePasswordScreen() {
           <View style={styles.inputGroup}>
             <Ionicons name="key-outline" size={18} color="#2563eb" style={styles.icon} />
             <TextInput
+              ref={newPassInputRef}
               style={styles.input}
               placeholder="Masukkan password baru"
               placeholderTextColor="#64748b"
               secureTextEntry={!showPass.new}
+              autoCapitalize="none"
+              autoComplete="new-password"
+              returnKeyType="next"
+              onSubmitEditing={() => confirmPassInputRef.current?.focus()}
               value={form.new_password}
               onChangeText={(text) => setForm({ ...form, new_password: text })}
             />
@@ -187,10 +198,15 @@ export default function ChangePasswordScreen() {
           <View style={styles.inputGroup}>
             <Ionicons name="checkmark-done-outline" size={18} color="#2563eb" style={styles.icon} />
             <TextInput
+              ref={confirmPassInputRef}
               style={styles.input}
               placeholder="Ketik ulang password baru"
               placeholderTextColor="#64748b"
               secureTextEntry={!showPass.confirm}
+              autoCapitalize="none"
+              autoComplete="new-password"
+              returnKeyType="done"
+              onSubmitEditing={handleChangePassword}
               value={form.new_password_confirmation}
               onChangeText={(text) => setForm({ ...form, new_password_confirmation: text })}
             />

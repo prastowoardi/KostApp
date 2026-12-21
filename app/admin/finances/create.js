@@ -169,6 +169,8 @@ export default function CreateTransaction() {
                         style={styles.backBtn}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                         activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel="Kembali"
                     >
                         <Ionicons name="chevron-back" size={24} color="white" />
                     </TouchableOpacity>

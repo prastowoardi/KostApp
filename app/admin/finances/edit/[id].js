@@ -257,6 +257,8 @@ export default function EditTransaction() {
                         style={styles.backBtn}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                         activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel="Kembali"
                     >
                         <Ionicons name="chevron-back" size={24} color="white" />
                     </TouchableOpacity>
@@ -478,7 +480,10 @@ export default function EditTransaction() {
                             </TouchableOpacity>
                             {removeReceipt && existingReceipt ? (
                                 <TouchableOpacity
-                                    style={{ marginTop: 8, alignSelf: 'center' }}
+                                    style={{ marginTop: 8, alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 10 }}
+                                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Batalkan penghapusan bukti lama"
                                     onPress={() => setRemoveReceipt(false)}
                                 >
                                     <Text style={{ color: '#64748b', fontSize: 12, textDecorationLine: 'underline' }}>

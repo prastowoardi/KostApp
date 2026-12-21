@@ -2,10 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     Image,
     Platform,
     ScrollView,
@@ -18,6 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../components/GlobalAlert';
 import KeyboardAwareView from '../../components/KeyboardAwareView';
+import SmoothModal from '../../components/SmoothModal';
 import api from '../../helpers/api';
 import styles from '../../styles/tenantReport.styles';
 
@@ -39,6 +39,8 @@ export default function ReportScreen() {
     const router = useRouter();
 
     const [loading, setLoading] = useState(false);
+    const [photoSheetVisible, setPhotoSheetVisible] = useState(false);
+    const descriptionInputRef = useRef(null);
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [category, setCategory] = useState('facility');
@@ -70,12 +72,7 @@ export default function ReportScreen() {
         if (images.length >= 5) {
             return showAlert('Maksimal', 'Anda hanya dapat melampirkan maksimal 5 foto.', 'warning');
         }
-
-        Alert.alert('Pilih Foto Bukti', 'Ambil foto dari mana?', [
-            { text: 'Kamera', onPress: openCamera },
-            { text: 'Galeri', onPress: openLibrary },
-            { text: 'Batal', style: 'cancel' },
-        ]);
+        setPhotoSheetVisible(true);
     };
 
     const openCamera = async () => {
@@ -169,7 +166,7 @@ export default function ReportScreen() {
                 style={[styles.header, { paddingTop: insets.top + 16 }]}
             >
                 <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Kembali">
                         <Ionicons name="chevron-back" size={24} color="white" />
                     </TouchableOpacity>
                     <Text style={styles.headerTitle}>Buat Laporan Keluhan</Text>
@@ -192,6 +189,8 @@ export default function ReportScreen() {
                             placeholderTextColor="#64748b"
                             value={title}
                             onChangeText={setTitle}
+                            returnKeyType="next"
+                            onSubmitEditing={() => descriptionInputRef.current?.focus()}
                         />
 
                         {/* Category */}
@@ -247,6 +246,7 @@ export default function ReportScreen() {
                         {/* Description */}
                         <Text style={styles.label}>Deskripsi Detail Keluhan *</Text>
                         <TextInput
+                            ref={descriptionInputRef}
                             style={[styles.input, { minHeight: 100, textAlignVertical: 'top' }]}
                             placeholder="Jelaskan kendala yang dialami secara rinci agar pengelola dapat segera menanganinya..."
                             placeholderTextColor="#64748b"
@@ -304,6 +304,46 @@ export default function ReportScreen() {
                     </View>
                 </ScrollView>
             </KeyboardAwareView>
+
+            <SmoothModal
+                visible={photoSheetVisible}
+                onClose={() => setPhotoSheetVisible(false)}
+                type="bottom"
+                contentStyle={{ paddingHorizontal: 22, paddingTop: 6, paddingBottom: insets.bottom + 20 }}
+            >
+                <Text style={{ fontSize: 17, fontWeight: '700', color: '#0f172a', marginBottom: 4 }}>
+                    Pilih Foto Bukti
+                </Text>
+                <Text style={{ fontSize: 13, color: '#64748b', marginBottom: 16 }}>
+                    Ambil foto langsung dari kamera atau pilih dari galeri.
+                </Text>
+                <View style={{ gap: 10 }}>
+                    <TouchableOpacity
+                        onPress={() => {
+                            setPhotoSheetVisible(false);
+                            openCamera();
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel="Ambil foto dari kamera"
+                        style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#eff6ff', borderWidth: 1, borderColor: '#bfdbfe', gap: 12 }}
+                    >
+                        <Ionicons name="camera-outline" size={20} color="#1e3a8a" />
+                        <Text style={{ fontSize: 15, fontWeight: '600', color: '#1e3a8a' }}>Kamera</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        onPress={() => {
+                            setPhotoSheetVisible(false);
+                            openLibrary();
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel="Pilih foto dari galeri"
+                        style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#cbd5e1', gap: 12 }}
+                    >
+                        <Ionicons name="images-outline" size={20} color="#334155" />
+                        <Text style={{ fontSize: 15, fontWeight: '600', color: '#334155' }}>Galeri</Text>
+                    </TouchableOpacity>
+                </View>
+            </SmoothModal>
 
             <GlobalAlert
                 visible={alertConfig.visible}

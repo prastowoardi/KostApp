@@ -19,7 +19,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
-      shouldShowAlert: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
       shouldPlaySound: true,
       shouldSetBadge: false,
     }),
@@ -37,15 +38,20 @@ export default function Layout() {
   useEffect(() => {
     const setupSystemBars = async () => {
       StatusBar.setBarStyle('light-content');
-      if (Platform.OS === 'android') {
+      if (Platform.OS === 'android' && Number(Platform.Version) < 35) {
+        // Legacy Android only; Android 15+ edge-to-edge ignores system bar background colors.
         StatusBar.setBackgroundColor('#0f172a');
         try {
           await NavigationBar.setVisibilityAsync('visible');
           await NavigationBar.setBackgroundColorAsync('#0f172a');
           await NavigationBar.setButtonStyleAsync('light');
         } catch {
-          // Graceful fallback for non-supported device/emulators
+          // Graceful fallback for non-supported devices/emulators.
         }
+      } else if (Platform.OS === 'android') {
+        try {
+          await NavigationBar.setButtonStyleAsync('light');
+        } catch {}
       }
     };
 
@@ -135,7 +141,7 @@ export default function Layout() {
 
   return (
     <>
-      <StatusBar barStyle="light-content" backgroundColor="#0f172a" translucent />
+      <StatusBar barStyle="light-content" translucent />
       <Stack
         screenOptions={{
           headerShown: false,

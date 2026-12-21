@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Image,
@@ -54,6 +54,13 @@ export default function PaymentScreen() {
     const [billLoading, setBillLoading] = useState(true);
     const [billError, setBillError] = useState(null);
     const [copiedBankId, setCopiedBankId] = useState(null);
+    const copyTimerRef = useRef(null);
+
+    useEffect(() => {
+        return () => {
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        };
+    }, []);
 
     const [alertConfig, setAlertConfig] = useState({
         visible: false,
@@ -207,7 +214,8 @@ export default function PaymentScreen() {
             await Clipboard.setStringAsync(bank.accountNumber);
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
             setCopiedBankId(bank.id);
-            setTimeout(() => {
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            copyTimerRef.current = setTimeout(() => {
                 setCopiedBankId(null);
             }, 2500);
         } catch {
@@ -231,7 +239,7 @@ export default function PaymentScreen() {
                 style={[styles.header, { paddingTop: insets.top + 16 }]}
             >
                 <View style={styles.headerTop}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                    <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Kembali">
                         <Ionicons name="chevron-back" size={24} color="white" />
                     </TouchableOpacity>
                     <Text style={styles.headerTitle}>Konfirmasi Bayar</Text>

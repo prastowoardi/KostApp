@@ -802,7 +802,6 @@ export default StyleSheet.create({
     },
     payModalActions: {
         gap: 10,
-        paddingHorizontal: 20,
         paddingTop: 10,
     },
     payModalBtnVerify: {

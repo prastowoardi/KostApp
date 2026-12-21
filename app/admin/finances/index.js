@@ -378,6 +378,8 @@ export default function FinanceIndex() {
                         }
                     }}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit transaksi"
                 >
                     <Ionicons name="create-outline" size={17} color="#2563eb" />
                 </TouchableOpacity>
@@ -390,6 +392,8 @@ export default function FinanceIndex() {
                     disabled={Boolean(deletingId)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel="Hapus transaksi"
                 >
                     {deletingId === targetId ? (
                         <ActivityIndicator size="small" color="#ef4444" />
@@ -428,6 +432,8 @@ export default function FinanceIndex() {
                         style={styles.backBtn}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                         activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel="Kembali"
                     >
                         <Ionicons name="chevron-back" size={24} color="white" />
                     </TouchableOpacity>

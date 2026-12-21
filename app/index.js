@@ -4,12 +4,16 @@ import axios from 'axios';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+    AccessibilityInfo,
     ActivityIndicator,
+    Animated,
+    Easing,
     Image,
     KeyboardAvoidingView,
     Platform,
+    Pressable,
     ScrollView,
     StatusBar,
     Text,
@@ -29,6 +33,9 @@ import {
 import { API_URL, clearAuthSession } from '../helpers/api';
 import styles from '../styles/auth.styles';
 
+// Skip the startup splash on subsequent logout/401 redirects to '/'.
+let hasPlayedStartupSplash = false;
+
 export default function LoginScreen() {
     const insets = useSafeAreaInsets();
     const router = useRouter();
@@ -37,10 +44,22 @@ export default function LoginScreen() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
-    const [checkingAuth, setCheckingAuth] = useState(true);
     const [authResult, setAuthResult] = useState(null);
-    const [splashFinished, setSplashFinished] = useState(false);
+    const [showSplash, setShowSplash] = useState(() => !hasPlayedStartupSplash);
+    const [splashExiting, setSplashExiting] = useState(false);
     const [secureText, setSecureText] = useState(true);
+    const [focusedField, setFocusedField] = useState(null);
+    const [reduceMotion, setReduceMotion] = useState(false);
+    const [motionChecked, setMotionChecked] = useState(false);
+
+    const passwordInputRef = useRef(null);
+    const entrancePlayedRef = useRef(false);
+    const permissionRequestedRef = useRef(false);
+
+    const headerAnim = useRef(new Animated.Value(0)).current;
+    const cardAnim = useRef(new Animated.Value(0)).current;
+    const buttonScale = useRef(new Animated.Value(1)).current;
+    const shakeAnim = useRef(new Animated.Value(0)).current;
 
     const [alertConfig, setAlertConfig] = useState({
         visible: false,
@@ -51,7 +70,37 @@ export default function LoginScreen() {
         confirmText: 'OK',
     });
 
-    // Check if the user is already logged in
+    useEffect(() => {
+        let active = true;
+        const fallbackTimer = setTimeout(() => {
+            if (active) setMotionChecked(true);
+        }, 250);
+
+        AccessibilityInfo.isReduceMotionEnabled()
+            .then((enabled) => {
+                if (active) {
+                    clearTimeout(fallbackTimer);
+                    setReduceMotion(Boolean(enabled));
+                    setMotionChecked(true);
+                }
+            })
+            .catch(() => {
+                if (active) {
+                    clearTimeout(fallbackTimer);
+                    setMotionChecked(true);
+                }
+            });
+
+        const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (enabled) => {
+            if (active) setReduceMotion(Boolean(enabled));
+        });
+        return () => {
+            active = false;
+            clearTimeout(fallbackTimer);
+            sub?.remove?.();
+        };
+    }, []);
+
     useEffect(() => {
         let isMounted = true;
         const checkExistingAuth = async () => {
@@ -71,14 +120,12 @@ export default function LoginScreen() {
                             ? '/admin/dashboard'
                             : '/tenant/dashboard';
                     setAuthResult({ isLoggedIn: true, target });
-                    // Sync push token silently in background on auto-login
                     syncPushTokenWithBackend().catch(() => {});
                     return;
                 } else if (!cleanToken && isMounted) {
                     await clearAuthSession();
                 }
             } catch {
-                // If parsing fails, allow user to log in again
                 await clearAuthSession();
             }
             if (isMounted) setAuthResult({ isLoggedIn: false });
@@ -88,17 +135,91 @@ export default function LoginScreen() {
         return () => { isMounted = false; };
     }, []);
 
-    // Transition once both splash animation and auth verification finish
+    // Route immediately on cached session when startup splash was already played.
     useEffect(() => {
-        if (splashFinished && authResult) {
-            if (authResult.isLoggedIn && authResult.target) {
-                router.replace(authResult.target);
-            } else {
-                setCheckingAuth(false);
-                requestNotificationPermissionsAsync().catch(() => {});
-            }
+        if (!authResult) return;
+
+        if (authResult.isLoggedIn && authResult.target && !showSplash) {
+            router.replace(authResult.target);
+        } else if (!authResult.isLoggedIn && !showSplash && !permissionRequestedRef.current) {
+            permissionRequestedRef.current = true;
+            requestNotificationPermissionsAsync().catch(() => {});
         }
-    }, [splashFinished, authResult, router]);
+    }, [authResult, showSplash, router]);
+
+    // Trigger form entrance as the splash fades out, or immediately after logout.
+    const canRevealLogin = motionChecked && authResult?.isLoggedIn === false && (!showSplash || splashExiting);
+
+    useEffect(() => {
+        if (!canRevealLogin || entrancePlayedRef.current) return;
+        entrancePlayedRef.current = true;
+
+        if (reduceMotion) {
+            headerAnim.setValue(1);
+            cardAnim.setValue(1);
+            return;
+        }
+
+        Animated.parallel([
+            Animated.timing(headerAnim, {
+                toValue: 1,
+                duration: 380,
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: true,
+            }),
+            Animated.timing(cardAnim, {
+                toValue: 1,
+                duration: 420,
+                delay: 80,
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: true,
+            }),
+        ]).start();
+    }, [canRevealLogin, reduceMotion, headerAnim, cardAnim]);
+
+    const handleSplashExitStart = useCallback(() => {
+        setSplashExiting(true);
+    }, []);
+
+    const handleSplashFinish = useCallback(() => {
+        hasPlayedStartupSplash = true;
+        setShowSplash(false);
+    }, []);
+
+    const triggerShake = () => {
+        if (reduceMotion) return;
+        shakeAnim.setValue(0);
+        Animated.sequence([
+            Animated.timing(shakeAnim, { toValue: -8, duration: 55, useNativeDriver: true }),
+            Animated.timing(shakeAnim, { toValue: 8, duration: 60, useNativeDriver: true }),
+            Animated.timing(shakeAnim, { toValue: -5, duration: 55, useNativeDriver: true }),
+            Animated.timing(shakeAnim, { toValue: 5, duration: 55, useNativeDriver: true }),
+            Animated.timing(shakeAnim, { toValue: 0, duration: 50, useNativeDriver: true }),
+        ]).start();
+    };
+
+    const handlePressIn = () => {
+        if (reduceMotion || loading) return;
+        Animated.spring(buttonScale, {
+            toValue: 0.975,
+            speed: 50,
+            bounciness: 0,
+            useNativeDriver: true,
+        }).start();
+    };
+
+    const handlePressOut = () => {
+        if (reduceMotion) {
+            buttonScale.setValue(1);
+            return;
+        }
+        Animated.spring(buttonScale, {
+            toValue: 1,
+            friction: 6,
+            tension: 120,
+            useNativeDriver: true,
+        }).start();
+    };
 
     const showAlert = (title, message, type = 'info', onConfirm = null, confirmText = 'OK') => {
         setAlertConfig({
@@ -115,14 +236,17 @@ export default function LoginScreen() {
     };
 
     const handleLogin = async () => {
+        if (loading) return;
         const trimmedEmail = email.trim();
         const trimmedPassword = password.trim();
 
         if (!trimmedEmail || !trimmedPassword) {
+            triggerShake();
             showAlert('Oops', 'Email dan password tidak boleh kosong.', 'warning');
             return;
         }
 
+        setFocusedField(null);
         setLoading(true);
         try {
             let pushToken = null;
@@ -161,10 +285,12 @@ export default function LoginScreen() {
                     router.replace('/tenant/dashboard');
                 }
             } else {
+                triggerShake();
                 showAlert('Login Gagal', 'Data autentikasi tidak valid.', 'error');
             }
         } catch (error) {
             console.log('Login Error:', error.response?.data || error.message);
+            triggerShake();
             const msg =
                 error.response?.data?.message ||
                 error.response?.data?.error ||
@@ -175,133 +301,237 @@ export default function LoginScreen() {
         }
     };
 
-    if (checkingAuth) {
-        return <CustomSplashScreen onFinish={() => setSplashFinished(true)} />;
-    }
+    const headerTranslateY = headerAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: [-10, 0],
+    });
+
+    const cardTranslateY = cardAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: [18, 0],
+    });
+
+    const showLoginForm = authResult?.isLoggedIn === false;
 
     return (
-        <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.container}
-        >
+        <View style={showLoginForm ? styles.container : styles.bootBackdrop}>
             <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
-            <ScrollView
-                contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 20 }]}
-                bounces={false}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-            >
-                {/* Header Gradient */}
-                <LinearGradient
-                    colors={['#0f172a', '#1e293b', '#1e3a8a']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[
-                        styles.header,
-                        {
-                            height: screenHeight < 700 ? 240 : screenHeight >= 800 ? Math.min(340, Math.round(screenHeight * 0.36)) : 280,
-                            minHeight: screenHeight < 700 ? 230 : screenHeight >= 800 ? 310 : 270,
-                            paddingTop: insets.top + (screenHeight >= 800 ? 25 : 15),
-                        },
-                    ]}
+
+            {showLoginForm && (
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                    style={styles.container}
                 >
-                    <View style={styles.logoCircle}>
-                        <Image
-                            source={require('../assets/serrata.png')}
-                            style={styles.logoImage}
-                            resizeMode="contain"
-                        />
-                    </View>
-                    <Text style={styles.logoText}>Serrata Kost</Text>
-                    <Text style={styles.tagline}>Chill & Comfort Living</Text>
-                </LinearGradient>
-
-                {/* Form Card */}
-                <View style={[styles.formContainer, { marginTop: screenHeight >= 800 ? -15 : -35 }]}>
-                    <View style={styles.card}>
-                        <Text style={styles.welcomeTitle}>Selamat Datang 👋</Text>
-                        <Text style={styles.welcomeSub}>Silakan masuk ke akun Anda</Text>
-
-                        <Text style={styles.inputLabel}>Email</Text>
-                        <View style={styles.inputGroup}>
-                            <Ionicons name="mail-outline" size={20} color="#2563eb" style={styles.inputIcon} />
-                            <TextInput
-                                style={styles.input}
-                                placeholder="nama@email.com"
-                                value={email}
-                                onChangeText={setEmail}
-                                autoCapitalize="none"
-                                keyboardType="email-address"
-                                editable={!loading}
-                                placeholderTextColor="#64748b"
-                            />
-                        </View>
-
-                        <Text style={styles.inputLabel}>Password</Text>
-                        <View style={styles.inputGroup}>
-                            <Ionicons name="lock-closed-outline" size={20} color="#2563eb" style={styles.inputIcon} />
-                            <TextInput
-                                style={styles.input}
-                                placeholder="Masukkan password"
-                                value={password}
-                                onChangeText={setPassword}
-                                secureTextEntry={secureText}
-                                editable={!loading}
-                                placeholderTextColor="#64748b"
-                            />
-                            <TouchableOpacity
-                                onPress={() => setSecureText(!secureText)}
-                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                                accessibilityRole="button"
-                                accessibilityLabel={secureText ? 'Tampilkan password' : 'Sembunyikan password'}
-                            >
-                                <Ionicons
-                                    name={secureText ? 'eye-off-outline' : 'eye-outline'}
-                                    size={20}
-                                    color="#64748b"
-                                />
-                            </TouchableOpacity>
-                        </View>
-
-                        <TouchableOpacity
-                            style={[styles.button, loading && { opacity: 0.8 }]}
-                            onPress={handleLogin}
-                            disabled={loading}
-                            activeOpacity={0.85}
+                    <ScrollView
+                        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]}
+                        bounces={false}
+                        keyboardShouldPersistTaps="handled"
+                        showsVerticalScrollIndicator={false}
+                    >
+                        <LinearGradient
+                            colors={['#0f172a', '#1e293b', '#1e3a8a']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={[
+                                styles.header,
+                                {
+                                    height: screenHeight < 700 ? 240 : screenHeight >= 800 ? Math.min(340, Math.round(screenHeight * 0.36)) : 280,
+                                    minHeight: screenHeight < 700 ? 230 : screenHeight >= 800 ? 310 : 270,
+                                    paddingTop: insets.top + (screenHeight >= 800 ? 25 : 15),
+                                },
+                            ]}
                         >
-                            <LinearGradient
-                                colors={['#0f172a', '#1e3a8a']}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 0 }}
-                                style={styles.gradientBtn}
+                            <Animated.View
+                                style={{
+                                    alignItems: 'center',
+                                    opacity: headerAnim,
+                                    transform: [{ translateY: headerTranslateY }],
+                                }}
                             >
-                                {loading ? (
-                                    <ActivityIndicator color="#fff" />
-                                ) : (
-                                    <View style={styles.btnContent}>
-                                        <Text style={styles.buttonText}>MASUK SEKARANG</Text>
-                                        <Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 8 }} />
-                                    </View>
-                                )}
-                            </LinearGradient>
-                        </TouchableOpacity>
-                    </View>
+                                <View style={styles.logoCircle}>
+                                    <Image
+                                        source={require('../assets/serrata.png')}
+                                        style={styles.logoImage}
+                                        resizeMode="contain"
+                                        accessibilityLabel="Logo Serrata Kost"
+                                    />
+                                </View>
+                                <Text style={styles.logoText}>Serrata Kost</Text>
+                                <Text style={styles.tagline}>Chill & Comfort Living</Text>
+                            </Animated.View>
+                        </LinearGradient>
 
-                    <Text style={styles.footerText}>
-                        © 2026 Serrata Kost Management System
-                    </Text>
-                </View>
-            </ScrollView>
+                        <View style={[styles.formContainer, { marginTop: screenHeight >= 800 ? -15 : -35 }]}>
+                            <Animated.View
+                                style={[
+                                    styles.card,
+                                    {
+                                        opacity: cardAnim,
+                                        transform: [
+                                            { translateY: cardTranslateY },
+                                            { translateX: shakeAnim },
+                                        ],
+                                    },
+                                ]}
+                            >
+                                <Text style={styles.welcomeTitle}>Selamat Datang</Text>
+                                <Text style={styles.welcomeSub}>Silakan masuk ke akun Anda</Text>
 
-            <GlobalAlert
-                visible={alertConfig.visible}
-                title={alertConfig.title}
-                message={alertConfig.message}
-                type={alertConfig.type}
-                onClose={() => setAlertConfig(prev => ({ ...prev, visible: false }))}
-                onConfirm={alertConfig.onConfirm}
-                confirmText={alertConfig.confirmText}
-            />
-        </KeyboardAvoidingView>
+                                <Text style={styles.inputLabel}>Email</Text>
+                                <View
+                                    style={[
+                                        styles.inputGroup,
+                                        focusedField === 'email' && styles.inputGroupFocused,
+                                    ]}
+                                >
+                                    <Ionicons
+                                        name="mail-outline"
+                                        size={20}
+                                        color={focusedField === 'email' ? '#1e3a8a' : '#2563eb'}
+                                        style={styles.inputIcon}
+                                        importantForAccessibility="no"
+                                        accessible={false}
+                                    />
+                                    <TextInput
+                                        style={styles.input}
+                                        placeholder="nama@email.com"
+                                        accessibilityLabel="Email"
+                                        value={email}
+                                        onChangeText={setEmail}
+                                        onFocus={() => setFocusedField('email')}
+                                        onBlur={() => setFocusedField((prev) => (prev === 'email' ? null : prev))}
+                                        onSubmitEditing={() => passwordInputRef.current?.focus()}
+                                        returnKeyType="next"
+                                        autoCapitalize="none"
+                                        autoComplete="email"
+                                        keyboardType="email-address"
+                                        editable={!loading}
+                                        placeholderTextColor="#64748b"
+                                    />
+                                </View>
+
+                                <Text style={styles.inputLabel}>Password</Text>
+                                <View
+                                    style={[
+                                        styles.inputGroup,
+                                        focusedField === 'password' && styles.inputGroupFocused,
+                                    ]}
+                                >
+                                    <Ionicons
+                                        name="lock-closed-outline"
+                                        size={20}
+                                        color={focusedField === 'password' ? '#1e3a8a' : '#2563eb'}
+                                        style={styles.inputIcon}
+                                        importantForAccessibility="no"
+                                        accessible={false}
+                                    />
+                                    <TextInput
+                                        ref={passwordInputRef}
+                                        style={styles.input}
+                                        placeholder="Masukkan password"
+                                        accessibilityLabel="Password"
+                                        value={password}
+                                        onChangeText={setPassword}
+                                        onFocus={() => setFocusedField('password')}
+                                        onBlur={() => setFocusedField((prev) => (prev === 'password' ? null : prev))}
+                                        onSubmitEditing={handleLogin}
+                                        returnKeyType="done"
+                                        autoComplete="password"
+                                        secureTextEntry={secureText}
+                                        editable={!loading}
+                                        placeholderTextColor="#64748b"
+                                    />
+                                    <TouchableOpacity
+                                        onPress={() => setSecureText(!secureText)}
+                                        style={[
+                                            styles.eyeButton,
+                                            Platform.OS === 'web' && { cursor: 'pointer' },
+                                        ]}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={secureText ? 'Tampilkan password' : 'Sembunyikan password'}
+                                    >
+                                        <Ionicons
+                                            name={secureText ? 'eye-off-outline' : 'eye-outline'}
+                                            size={20}
+                                            color="#64748b"
+                                            importantForAccessibility="no"
+                                            accessible={false}
+                                        />
+                                    </TouchableOpacity>
+                                </View>
+
+                                <Animated.View style={{ transform: [{ scale: buttonScale }] }}>
+                                    <Pressable
+                                        style={[
+                                            styles.button,
+                                            loading && styles.buttonDisabled,
+                                            Platform.OS === 'web' && {
+                                                cursor: loading ? 'not-allowed' : 'pointer',
+                                            },
+                                        ]}
+                                        onPress={handleLogin}
+                                        onPressIn={handlePressIn}
+                                        onPressOut={handlePressOut}
+                                        disabled={loading}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Masuk ke akun Serrata Kost"
+                                        accessibilityState={{ disabled: loading, busy: loading }}
+                                    >
+                                        <LinearGradient
+                                            colors={['#0f172a', '#1e3a8a']}
+                                            start={{ x: 0, y: 0 }}
+                                            end={{ x: 1, y: 0 }}
+                                            style={styles.gradientBtn}
+                                        >
+                                            {loading ? (
+                                                <ActivityIndicator color="#fff" />
+                                            ) : (
+                                                <View style={styles.btnContent}>
+                                                    <Text style={styles.buttonText}>MASUK SEKARANG</Text>
+                                                    <Ionicons
+                                                        name="arrow-forward"
+                                                        size={18}
+                                                        color="#fff"
+                                                        style={{ marginLeft: 8 }}
+                                                        importantForAccessibility="no"
+                                                        accessible={false}
+                                                    />
+                                                </View>
+                                            )}
+                                        </LinearGradient>
+                                    </Pressable>
+                                </Animated.View>
+                            </Animated.View>
+
+                            <Animated.Text style={[styles.footerText, { opacity: cardAnim }]}>
+                                © 2026 Serrata Kost Management System
+                            </Animated.Text>
+                        </View>
+                    </ScrollView>
+
+                    <GlobalAlert
+                        visible={alertConfig.visible}
+                        title={alertConfig.title}
+                        message={alertConfig.message}
+                        type={alertConfig.type}
+                        onClose={() => setAlertConfig(prev => ({ ...prev, visible: false }))}
+                        onConfirm={alertConfig.onConfirm}
+                        confirmText={alertConfig.confirmText}
+                    />
+                </KeyboardAvoidingView>
+            )}
+
+            {/* Overlay the splash over the mounted login view for a true cross-fade. */}
+            {showSplash && (
+                <CustomSplashScreen
+                    ready={authResult !== null}
+                    skipExitFade={authResult?.isLoggedIn === true}
+                    reduceMotion={reduceMotion}
+                    motionReady={motionChecked}
+                    onExitStart={handleSplashExitStart}
+                    onFinish={handleSplashFinish}
+                />
+            )}
+        </View>
     );
 }

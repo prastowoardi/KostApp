@@ -3,7 +3,7 @@ import { responsiveFont, moderateScale } from './theme';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-// Galaxy S23 FE has ~880-900dp screen height, modern tall Android >= 800dp
+// Tall Android screens (>= 800dp) need extra vertical breathing room.
 const isSmallDevice = SCREEN_HEIGHT < 700;
 const isTallDevice = SCREEN_HEIGHT >= 800;
 
@@ -11,6 +11,10 @@ export default StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#f8fafc',
+    },
+    bootBackdrop: {
+        flex: 1,
+        backgroundColor: '#0f172a',
     },
     scrollContent: {
         flexGrow: 1,
@@ -103,10 +107,15 @@ export default StyleSheet.create({
         alignItems: 'center',
         backgroundColor: '#f8fafc',
         borderRadius: 14,
-        paddingHorizontal: 14,
+        paddingLeft: 14,
+        paddingRight: 4,
         marginBottom: 16,
         borderWidth: 1.5,
-        borderColor: '#e2e8f0',
+        borderColor: '#758599',
+    },
+    inputGroupFocused: {
+        backgroundColor: '#ffffff',
+        borderColor: '#2563eb',
     },
     inputIcon: {
         marginRight: 10,
@@ -114,8 +123,15 @@ export default StyleSheet.create({
     input: {
         flex: 1,
         paddingVertical: 14,
+        paddingRight: 10,
         fontSize: responsiveFont(15),
         color: '#1e293b',
+    },
+    eyeButton: {
+        minWidth: 44,
+        minHeight: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     button: {
         marginTop: 10,
@@ -126,6 +142,9 @@ export default StyleSheet.create({
         shadowOpacity: 0.3,
         shadowRadius: 8,
         shadowOffset: { width: 0, height: 4 },
+    },
+    buttonDisabled: {
+        opacity: 0.72,
     },
     gradientBtn: {
         paddingVertical: moderateScale(16),

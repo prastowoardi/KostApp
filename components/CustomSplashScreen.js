@@ -1,102 +1,137 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     Animated,
-    Dimensions,
     Easing,
     Image,
     StatusBar,
     StyleSheet,
     Text,
+    useWindowDimensions,
     View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getAppVersionLabel } from "../helpers/otaHelper";
 
-const { width } = Dimensions.get("window");
+const PROGRESS_WIDTH = 120;
+const MIN_DISPLAY_MS = 850;
+const EXIT_DURATION_MS = 320;
 
-export default function CustomSplashScreen({ onFinish }) {
+export default function CustomSplashScreen({
+    ready = true,
+    skipExitFade = false,
+    reduceMotion = false,
+    motionReady = true,
+    onExitStart,
+    onFinish,
+}) {
+    const { width } = useWindowDimensions();
+    const insets = useSafeAreaInsets();
+
+    const [minTimeReached, setMinTimeReached] = useState(false);
+
     const fadeAnim = useRef(new Animated.Value(0)).current;
-    const scaleAnim = useRef(new Animated.Value(0.85)).current;
-    const slideTextAnim = useRef(new Animated.Value(15)).current;
+    const scaleAnim = useRef(new Animated.Value(0.9)).current;
+    const slideTextAnim = useRef(new Animated.Value(12)).current;
+    const haloScaleAnim = useRef(new Animated.Value(0.86)).current;
     const progressAnim = useRef(new Animated.Value(0)).current;
-    const pulseAnim = useRef(new Animated.Value(1)).current;
     const containerFade = useRef(new Animated.Value(1)).current;
 
+    const exitingRef = useRef(false);
+    const onExitStartRef = useRef(onExitStart);
+    const onFinishRef = useRef(onFinish);
+    onExitStartRef.current = onExitStart;
+    onFinishRef.current = onFinish;
+
     useEffect(() => {
-        // 1. Entrance animation (Logo & Text)
-        Animated.parallel([
-            Animated.timing(fadeAnim, {
-                toValue: 1,
-                duration: 700,
-                easing: Easing.out(Easing.cubic),
-                useNativeDriver: true,
-            }),
-            Animated.spring(scaleAnim, {
-                toValue: 1,
-                friction: 6,
-                tension: 40,
-                useNativeDriver: true,
-            }),
-            Animated.timing(slideTextAnim, {
-                toValue: 0,
-                duration: 700,
-                easing: Easing.out(Easing.cubic),
-                useNativeDriver: true,
-            }),
-            Animated.timing(progressAnim, {
-                toValue: 1,
-                duration: 1200,
-                easing: Easing.inOut(Easing.quad),
-                useNativeDriver: false,
-            }),
-        ]).start();
+        if (!motionReady) return;
 
-        // 2. Continuous subtle pulsing for the halo ring
-        const pulseLoop = Animated.loop(
-            Animated.sequence([
-                Animated.timing(pulseAnim, {
-                    toValue: 1.15,
-                    duration: 1000,
-                    easing: Easing.inOut(Easing.quad),
-                    useNativeDriver: true,
-                }),
-                Animated.timing(pulseAnim, {
+        let entranceAnim = null;
+        if (reduceMotion) {
+            fadeAnim.setValue(1);
+            scaleAnim.setValue(1);
+            slideTextAnim.setValue(0);
+            haloScaleAnim.setValue(1);
+            progressAnim.setValue(1);
+        } else {
+            entranceAnim = Animated.parallel([
+                Animated.timing(fadeAnim, {
                     toValue: 1,
-                    duration: 1000,
+                    duration: 500,
+                    easing: Easing.out(Easing.cubic),
+                    useNativeDriver: true,
+                }),
+                Animated.spring(scaleAnim, {
+                    toValue: 1,
+                    friction: 7,
+                    tension: 50,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(slideTextAnim, {
+                    toValue: 0,
+                    duration: 500,
+                    easing: Easing.out(Easing.cubic),
+                    useNativeDriver: true,
+                }),
+                Animated.timing(haloScaleAnim, {
+                    toValue: 1,
+                    duration: 650,
+                    easing: Easing.out(Easing.cubic),
+                    useNativeDriver: true,
+                }),
+                Animated.timing(progressAnim, {
+                    toValue: 1,
+                    duration: 750,
                     easing: Easing.inOut(Easing.quad),
                     useNativeDriver: true,
                 }),
-            ])
-        );
-        pulseLoop.start();
+            ]);
+            entranceAnim.start();
+        }
 
-        // 3. Smooth exit transition after minimum display time
-        const timer = setTimeout(() => {
-            Animated.timing(containerFade, {
-                toValue: 0,
-                duration: 350,
-                easing: Easing.out(Easing.quad),
-                useNativeDriver: true,
-            }).start(() => {
-                pulseLoop.stop();
-                if (onFinish) onFinish();
-            });
-        }, 1300);
-
+        const timer = setTimeout(() => setMinTimeReached(true), reduceMotion ? 200 : MIN_DISPLAY_MS);
         return () => {
             clearTimeout(timer);
-            pulseLoop.stop();
+            entranceAnim?.stop();
         };
-    }, [fadeAnim, scaleAnim, slideTextAnim, progressAnim, pulseAnim, containerFade, onFinish]);
+    }, [motionReady, reduceMotion, fadeAnim, scaleAnim, slideTextAnim, haloScaleAnim, progressAnim]);
 
-    const progressWidth = progressAnim.interpolate({
+    useEffect(() => {
+        if (!ready || !minTimeReached || exitingRef.current) return;
+        exitingRef.current = true;
+        onExitStartRef.current?.();
+
+        if (reduceMotion || skipExitFade) {
+            containerFade.setValue(0);
+            onFinishRef.current?.();
+            return;
+        }
+
+        const exitAnim = Animated.timing(containerFade, {
+            toValue: 0,
+            duration: EXIT_DURATION_MS,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+        });
+        exitAnim.start(({ finished }) => {
+            if (finished) onFinishRef.current?.();
+        });
+        return () => {
+            exitAnim.stop();
+        };
+    }, [ready, minTimeReached, reduceMotion, skipExitFade, containerFade]);
+
+    // Use translateX instead of width so the progress fill stays on the native UI thread.
+    const progressTranslateX = progressAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: ["0%", "100%"],
+        outputRange: [-PROGRESS_WIDTH, 0],
     });
+
+    const glowSize = Math.min(width * 0.8, 420);
 
     return (
         <Animated.View style={[styles.container, { opacity: containerFade }]}>
-            <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+            <StatusBar barStyle="light-content" translucent backgroundColor="#0f172a" />
 
             <LinearGradient
                 colors={["#090d16", "#0f172a", "#1e293b"]}
@@ -105,41 +140,47 @@ export default function CustomSplashScreen({ onFinish }) {
                 style={StyleSheet.absoluteFillObject}
             />
 
-            {/* Glowing Ambient Background Lights */}
-            <View style={styles.ambientGlowTop} />
-            <View style={styles.ambientGlowBottom} />
+            <View
+                style={[
+                    styles.ambientGlowTop,
+                    {
+                        width: glowSize,
+                        height: glowSize,
+                        borderRadius: glowSize / 2,
+                    },
+                ]}
+            />
 
-            {/* Center Content */}
             <View style={styles.centerWrap}>
-                {/* Pulsing Halo Ring */}
-                <Animated.View
-                    style={[
-                        styles.haloRing,
-                        {
-                            transform: [{ scale: pulseAnim }],
-                            opacity: fadeAnim,
-                        },
-                    ]}
-                />
-
-                {/* Logo Glass Container */}
-                <Animated.View
-                    style={[
-                        styles.logoContainer,
-                        {
-                            opacity: fadeAnim,
-                            transform: [{ scale: scaleAnim }],
-                        },
-                    ]}
-                >
-                    <Image
-                        source={require("../assets/serrata.png")}
-                        style={styles.logoImage}
-                        resizeMode="contain"
+                <View style={styles.logoWrap}>
+                    <Animated.View
+                        style={[
+                            styles.haloRing,
+                            {
+                                transform: [{ scale: haloScaleAnim }],
+                                opacity: fadeAnim,
+                            },
+                        ]}
                     />
-                </Animated.View>
 
-                {/* Brand Title & Tagline */}
+                    <Animated.View
+                        style={[
+                            styles.logoContainer,
+                            {
+                                opacity: fadeAnim,
+                                transform: [{ scale: scaleAnim }],
+                            },
+                        ]}
+                    >
+                        <Image
+                            source={require("../assets/serrata.png")}
+                            style={styles.logoImage}
+                            resizeMode="contain"
+                            accessibilityLabel="Logo Serrata Kost"
+                        />
+                    </Animated.View>
+                </View>
+
                 <Animated.View
                     style={[
                         styles.textWrap,
@@ -150,19 +191,32 @@ export default function CustomSplashScreen({ onFinish }) {
                     ]}
                 >
                     <Text style={styles.brandTitle}>Serrata Kost</Text>
-                    <View style={styles.badgePill}>
-                        <Text style={styles.badgeText}>Modern Living & Kost Management</Text>
-                    </View>
+                    <Text style={styles.tagline}>Modern Living & Kost Management</Text>
                 </Animated.View>
 
-                {/* Sleek Progress Indicator */}
-                <Animated.View style={[styles.progressTrack, { opacity: fadeAnim }]}>
-                    <Animated.View style={[styles.progressFill, { width: progressWidth }]} />
+                <Animated.View
+                    style={[styles.progressTrack, { opacity: fadeAnim }]}
+                    accessibilityRole="progressbar"
+                    accessibilityLabel="Memuat aplikasi"
+                >
+                    <Animated.View
+                        style={[
+                            styles.progressFill,
+                            { transform: [{ translateX: progressTranslateX }] },
+                        ]}
+                    />
                 </Animated.View>
             </View>
 
-            {/* Bottom Footer Info */}
-            <Animated.View style={[styles.footerWrap, { opacity: fadeAnim }]}>
+            <Animated.View
+                style={[
+                    styles.footerWrap,
+                    {
+                        opacity: fadeAnim,
+                        bottom: Math.max(insets.bottom + 24, 32),
+                    },
+                ]}
+            >
                 <Text style={styles.footerTagline}>Kenyamanan Tempat Tinggal Anda</Text>
                 <Text style={styles.footerVersion}>v{getAppVersionLabel()}</Text>
             </Animated.View>
@@ -182,50 +236,43 @@ const styles = StyleSheet.create({
         position: "absolute",
         top: -80,
         left: -60,
-        width: width * 0.8,
-        height: width * 0.8,
-        borderRadius: width * 0.4,
-        backgroundColor: "rgba(37, 99, 235, 0.18)",
-    },
-    ambientGlowBottom: {
-        position: "absolute",
-        bottom: -100,
-        right: -80,
-        width: width * 0.9,
-        height: width * 0.9,
-        borderRadius: width * 0.45,
-        backgroundColor: "rgba(13, 148, 136, 0.14)",
+        backgroundColor: "rgba(37, 99, 235, 0.14)",
     },
     centerWrap: {
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: 24,
     },
+    logoWrap: {
+        width: 140,
+        height: 140,
+        alignItems: "center",
+        justifyContent: "center",
+        marginBottom: 20,
+    },
     haloRing: {
         position: "absolute",
         width: 140,
         height: 140,
         borderRadius: 70,
-        backgroundColor: "rgba(56, 189, 248, 0.12)",
+        backgroundColor: "rgba(56, 189, 248, 0.1)",
         borderWidth: 1.5,
-        borderColor: "rgba(56, 189, 248, 0.25)",
-        top: 0,
+        borderColor: "rgba(56, 189, 248, 0.28)",
     },
     logoContainer: {
         width: 110,
         height: 110,
-        borderRadius: 36,
+        borderRadius: 34,
         backgroundColor: "#ffffff",
         justifyContent: "center",
         alignItems: "center",
         shadowColor: "#38bdf8",
         shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.35,
-        shadowRadius: 20,
-        elevation: 12,
+        shadowOpacity: 0.28,
+        shadowRadius: 18,
+        elevation: 10,
         borderWidth: 1.5,
         borderColor: "rgba(255, 255, 255, 0.9)",
-        marginBottom: 24,
         overflow: "hidden",
     },
     logoImage: {
@@ -234,56 +281,48 @@ const styles = StyleSheet.create({
     },
     textWrap: {
         alignItems: "center",
-        marginTop: 6,
     },
     brandTitle: {
         fontSize: 30,
         fontWeight: "800",
         color: "#ffffff",
-        letterSpacing: 1.2,
+        letterSpacing: 0.8,
         textAlign: "center",
     },
-    badgePill: {
-        backgroundColor: "rgba(255, 255, 255, 0.08)",
-        borderWidth: 1,
-        borderColor: "rgba(255, 255, 255, 0.12)",
-        paddingHorizontal: 12,
-        paddingVertical: 4,
-        borderRadius: 16,
-        marginTop: 8,
-    },
-    badgeText: {
-        color: "#94a3b8",
-        fontSize: 12,
-        fontWeight: "600",
-        letterSpacing: 0.4,
+    tagline: {
+        color: "#cbd5e1",
+        fontSize: 13,
+        fontWeight: "500",
+        letterSpacing: 0.2,
+        marginTop: 6,
+        textAlign: "center",
     },
     progressTrack: {
-        width: 120,
+        width: PROGRESS_WIDTH,
         height: 4,
-        backgroundColor: "rgba(255, 255, 255, 0.12)",
+        backgroundColor: "rgba(255, 255, 255, 0.14)",
         borderRadius: 2,
-        marginTop: 36,
+        marginTop: 32,
         overflow: "hidden",
     },
     progressFill: {
+        width: PROGRESS_WIDTH,
         height: "100%",
         backgroundColor: "#38bdf8",
         borderRadius: 2,
     },
     footerWrap: {
         position: "absolute",
-        bottom: 40,
         alignItems: "center",
     },
     footerTagline: {
-        color: "#64748b",
+        color: "#94a3b8",
         fontSize: 12,
         fontWeight: "500",
-        letterSpacing: 0.3,
+        letterSpacing: 0.2,
     },
     footerVersion: {
-        color: "#475569",
+        color: "#94a3b8",
         fontSize: 12,
         fontWeight: "600",
         marginTop: 4,

@@ -202,7 +202,7 @@ export default function ProfileScreen() {
         </View>
 
         <Text style={styles.copyrightText}>
-          Serrata Kost Management v{getAppVersionLabel()}
+          Serrata Kost v{getAppVersionLabel()}
         </Text>
       </ScrollView>
 

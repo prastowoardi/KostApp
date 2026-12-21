@@ -191,7 +191,7 @@ export default function CustomSplashScreen({
                     ]}
                 >
                     <Text style={styles.brandTitle}>Serrata Kost</Text>
-                    <Text style={styles.tagline}>Modern Living & Kost Management</Text>
+                    <Text style={styles.tagline}>Modern Living</Text>
                 </Animated.View>
 
                 <Animated.View

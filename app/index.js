@@ -11,6 +11,7 @@ import {
     Animated,
     Easing,
     Image,
+    Keyboard,
     KeyboardAvoidingView,
     Platform,
     Pressable,
@@ -51,10 +52,17 @@ export default function LoginScreen() {
     const [focusedField, setFocusedField] = useState(null);
     const [reduceMotion, setReduceMotion] = useState(false);
     const [motionChecked, setMotionChecked] = useState(false);
+    const [keyboardHeight, setKeyboardHeight] = useState(0);
+    const [scrollLayoutHeight, setScrollLayoutHeight] = useState(0);
 
+    const scrollViewRef = useRef(null);
     const passwordInputRef = useRef(null);
     const entrancePlayedRef = useRef(false);
     const permissionRequestedRef = useRef(false);
+    const restingHeightRef = useRef(0);
+    const keyboardHeightRef = useRef(0);
+    const formLayoutRef = useRef({ y: 0, height: 0 });
+    const inputYRef = useRef({ email: 0, password: 0 });
 
     const headerAnim = useRef(new Animated.Value(0)).current;
     const cardAnim = useRef(new Animated.Value(0)).current;
@@ -149,6 +157,54 @@ export default function LoginScreen() {
 
     // Trigger form entrance as the splash fades out, or immediately after logout.
     const canRevealLogin = motionChecked && authResult?.isLoggedIn === false && (!showSplash || splashExiting);
+
+    // Track keyboard height for Android edge-to-edge where the OS does not resize the window.
+    useEffect(() => {
+        const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+        const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+        const showSub = Keyboard.addListener(showEvent, (event) => {
+            const height = event?.endCoordinates?.height || 0;
+            keyboardHeightRef.current = height;
+            setKeyboardHeight(height);
+        });
+        const hideSub = Keyboard.addListener(hideEvent, () => {
+            keyboardHeightRef.current = 0;
+            setKeyboardHeight(0);
+        });
+
+        return () => {
+            showSub.remove();
+            hideSub.remove();
+        };
+    }, []);
+
+    const isOsResized =
+        keyboardHeight > 0 &&
+        restingHeightRef.current > 0 &&
+        restingHeightRef.current - scrollLayoutHeight > keyboardHeight * 0.5;
+    const androidKeyboardPadding =
+        Platform.OS === 'android' && keyboardHeight > 0 && !isOsResized ? keyboardHeight : 0;
+
+    useEffect(() => {
+        if (!keyboardHeight || !focusedField) return;
+        const { y: formY, height: cardH } = formLayoutRef.current;
+        if (!cardH) return;
+
+        const containerH = scrollLayoutHeight || screenHeight;
+        const visibleH = isOsResized ? containerH : Math.max(0, containerH - keyboardHeight);
+        if (!visibleH) return;
+
+        const idealForCardBottom = Math.max(0, formY + cardH - (visibleH - 16));
+        const fieldY = inputYRef.current[focusedField] || 0;
+        const maxForFocused = Math.max(0, formY + fieldY - insets.top - 24);
+        const targetY = Math.min(idealForCardBottom, maxForFocused);
+
+        const rafId = requestAnimationFrame(() => {
+            scrollViewRef.current?.scrollTo({ y: targetY, animated: !reduceMotion });
+        });
+        return () => cancelAnimationFrame(rafId);
+    }, [keyboardHeight, focusedField, scrollLayoutHeight, screenHeight, isOsResized, insets.top, reduceMotion]);
 
     useEffect(() => {
         if (!canRevealLogin || entrancePlayedRef.current) return;
@@ -323,7 +379,18 @@ export default function LoginScreen() {
                     style={styles.container}
                 >
                     <ScrollView
-                        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]}
+                        ref={scrollViewRef}
+                        onLayout={(event) => {
+                            const height = event.nativeEvent.layout.height;
+                            if (keyboardHeightRef.current === 0) {
+                                restingHeightRef.current = height;
+                            }
+                            setScrollLayoutHeight(height);
+                        }}
+                        contentContainerStyle={[
+                            styles.scrollContent,
+                            { paddingBottom: insets.bottom + 24 + androidKeyboardPadding },
+                        ]}
                         bounces={false}
                         keyboardShouldPersistTaps="handled"
                         showsVerticalScrollIndicator={false}
@@ -361,8 +428,16 @@ export default function LoginScreen() {
                             </Animated.View>
                         </LinearGradient>
 
-                        <View style={[styles.formContainer, { marginTop: screenHeight >= 800 ? -15 : -35 }]}>
+                        <View
+                            style={[styles.formContainer, { marginTop: screenHeight >= 800 ? -15 : -35 }]}
+                            onLayout={(event) => {
+                                formLayoutRef.current.y = event.nativeEvent.layout.y;
+                            }}
+                        >
                             <Animated.View
+                                onLayout={(event) => {
+                                    formLayoutRef.current.height = event.nativeEvent.layout.height;
+                                }}
                                 style={[
                                     styles.card,
                                     {
@@ -379,6 +454,9 @@ export default function LoginScreen() {
 
                                 <Text style={styles.inputLabel}>Email</Text>
                                 <View
+                                    onLayout={(event) => {
+                                        inputYRef.current.email = event.nativeEvent.layout.y;
+                                    }}
                                     style={[
                                         styles.inputGroup,
                                         focusedField === 'email' && styles.inputGroupFocused,
@@ -412,6 +490,9 @@ export default function LoginScreen() {
 
                                 <Text style={styles.inputLabel}>Password</Text>
                                 <View
+                                    onLayout={(event) => {
+                                        inputYRef.current.password = event.nativeEvent.layout.y;
+                                    }}
                                     style={[
                                         styles.inputGroup,
                                         focusedField === 'password' && styles.inputGroupFocused,
@@ -504,7 +585,7 @@ export default function LoginScreen() {
                             </Animated.View>
 
                             <Animated.Text style={[styles.footerText, { opacity: cardAnim }]}>
-                                © 2026 Serrata Kost Management System
+                                © 2026 Serrata Kost
                             </Animated.Text>
                         </View>
                     </ScrollView>

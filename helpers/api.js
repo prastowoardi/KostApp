@@ -37,6 +37,19 @@ export const clearAuthSession = async () => {
     }
 };
 
+export const logoutSession = async () => {
+    try {
+        const token = await getCleanToken();
+        if (token) {
+            await api.post('/logout', {}, { timeout: 5000 });
+        }
+    } catch {
+        // Best-effort server revocation; always clear local session
+    } finally {
+        await clearAuthSession();
+    }
+};
+
 const api = axios.create({
     baseURL: API_URL,
     timeout: 15000,

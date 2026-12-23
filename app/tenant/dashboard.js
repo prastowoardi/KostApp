@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GlobalAlert from "../../components/GlobalAlert";
 import LoadingScreen from "../../components/LoadingScreen";
 import SmoothModal from "../../components/SmoothModal";
-import api, { clearAuthSession, getCleanToken } from "../../helpers/api";
+import api, { clearAuthSession, getCleanToken, logoutSession } from "../../helpers/api";
 import { formatRupiah } from "../../helpers/formatters";
 import { useAppStateResume } from "../../helpers/useAppStateResume";
 import { syncPushTokenWithBackend } from "../../helpers/notificationHelper";
@@ -192,7 +192,7 @@ export default function TenantDashboard() {
       message: "Apakah Anda yakin ingin keluar dari akun penghuni?",
       type: "confirmation",
       onConfirm: async () => {
-        await clearAuthSession();
+        await logoutSession();
         setAlertConfig((prev) => ({ ...prev, visible: false }));
         router.replace("/");
       },

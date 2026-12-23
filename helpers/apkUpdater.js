@@ -3,10 +3,40 @@ import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { Platform } from 'react-native';
-import api from './api';
+import api, { BASE_URL, FILES_URL } from './api';
 
 const FLAG_GRANT_READ_URI_PERMISSION = 1;
 const FLAG_ACTIVITY_NEW_TASK = 268435456;
+
+const getAllowedApkHosts = () => {
+    const hosts = new Set();
+    for (const raw of [BASE_URL, FILES_URL]) {
+        try {
+            if (raw) hosts.add(new URL(raw).hostname.toLowerCase());
+        } catch {
+            // Ignore malformed URL config
+        }
+    }
+    return hosts;
+};
+
+export function isTrustedApkUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    try {
+        const parsed = new URL(rawUrl.trim());
+        const protocol = parsed.protocol.toLowerCase();
+        if (protocol !== 'https:' && !(__DEV__ && protocol === 'http:')) {
+            return false;
+        }
+        const host = parsed.hostname.toLowerCase();
+        if (host === 'serrata.xyz' || host.endsWith('.serrata.xyz')) {
+            return true;
+        }
+        return getAllowedApkHosts().has(host);
+    } catch {
+        return false;
+    }
+}
 
 export function getInstalledAppMeta() {
     const versionName =
@@ -73,6 +103,10 @@ export async function checkForApkUpdateAsync() {
         return { available: false, release: null, installed };
     }
 
+    if (!isTrustedApkUrl(release.apk_url)) {
+        return { available: false, release: null, installed, untrustedUrl: true };
+    }
+
     const available = isNewerApkRelease(release, installed);
     const belowMinVersion =
         Boolean(release.min_version) &&
@@ -88,6 +122,9 @@ export async function checkForApkUpdateAsync() {
 }
 
 export async function createApkDownloadTask(apkUrl, onProgress) {
+    if (!isTrustedApkUrl(apkUrl)) {
+        throw new Error('URL pembaruan APK tidak valid atau tidak tepercaya.');
+    }
     if (!FileSystem.cacheDirectory) {
         throw new Error('Direktori cache perangkat tidak tersedia.');
     }

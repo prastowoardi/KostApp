@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
@@ -26,7 +26,7 @@ import KeyboardAwareView from '../../components/KeyboardAwareView';
 import LoadingScreen from '../../components/LoadingScreen';
 import SmoothModal from '../../components/SmoothModal';
 import api, { BASE_URL, clearAuthSession, getCleanToken } from '../../helpers/api';
-import { formatRupiah, formatDate } from '../../helpers/formatters';
+import { formatRupiah, formatDate, getLocalDateString, resolveImageUpload, toLocalIsoDate } from '../../helpers/formatters';
 import styles from '../../styles/adminTenant.styles';
 
 export default function ManageTenant() {
@@ -50,7 +50,10 @@ export default function ManageTenant() {
     const [statusFilter, setStatusFilter] = useState('all');
 
     const [photo, setPhoto] = useState(null);
+    const [photoAsset, setPhotoAsset] = useState(null);
+    const [removePhoto, setRemovePhoto] = useState(false);
     const [currentPhotoUrl, setCurrentPhotoUrl] = useState(null);
+    const deletingTenantRef = useRef(false);
     const [fullPhotoUrl, setFullPhotoUrl] = useState(null);
     const [authToken, setAuthToken] = useState('');
 
@@ -75,7 +78,7 @@ export default function ManageTenant() {
         phone: '',
         id_card: '',
         address: '',
-        entry_date: new Date().toISOString().split('T')[0],
+        entry_date: getLocalDateString(),
         exit_date: '',
         status: 'active',
         emergency_contact_name: '',
@@ -152,6 +155,8 @@ export default function ManageTenant() {
 
             if (!result.canceled && result.assets?.[0]?.uri) {
                 setPhoto(result.assets[0].uri);
+                setPhotoAsset(result.assets[0]);
+                setRemovePhoto(false);
             }
         } catch (e) {
             console.log('Error pick gallery:', e);
@@ -173,6 +178,8 @@ export default function ManageTenant() {
 
             if (!result.canceled && result.assets?.[0]?.uri) {
                 setPhoto(result.assets[0].uri);
+                setPhotoAsset(result.assets[0]);
+                setRemovePhoto(false);
             }
         } catch (e) {
             console.log('Error take camera photo:', e);
@@ -189,13 +196,15 @@ export default function ManageTenant() {
             phone: '',
             id_card: '',
             address: '',
-            entry_date: new Date().toISOString().split('T')[0],
+            entry_date: getLocalDateString(),
             exit_date: '',
             status: 'active',
             emergency_contact_name: '',
             emergency_contact_phone: '',
         });
         setPhoto(null);
+        setPhotoAsset(null);
+        setRemovePhoto(false);
         setCurrentPhotoUrl(null);
     };
 
@@ -215,13 +224,15 @@ export default function ManageTenant() {
             phone: tenant.phone || '',
             id_card: tenant.id_card || '',
             address: tenant.address || '',
-            entry_date: tenant.entry_date ? tenant.entry_date.split('T')[0] : new Date().toISOString().split('T')[0],
-            exit_date: tenant.exit_date ? tenant.exit_date.split('T')[0] : '',
+            entry_date: tenant.entry_date ? toLocalIsoDate(tenant.entry_date) : getLocalDateString(),
+            exit_date: tenant.exit_date ? toLocalIsoDate(tenant.exit_date) : '',
             status: tenant.status || 'active',
             emergency_contact_name: tenant.emergency_contact_name || '',
             emergency_contact_phone: tenant.emergency_contact_phone || '',
         });
         setPhoto(null);
+        setPhotoAsset(null);
+        setRemovePhoto(false);
         setCurrentPhotoUrl(tenant.photo ? getPhotoUri(tenant) : null);
         setDetailVisible(false);
         setModalVisible(true);
@@ -251,18 +262,31 @@ export default function ManageTenant() {
             if (form.emergency_contact_phone) formData.append('emergency_contact_phone', form.emergency_contact_phone);
 
             if (photo) {
-                const filename = `ktp_${Date.now()}.jpg`;
+                const upload = resolveImageUpload(photoAsset || photo, {
+                    prefix: 'ktp',
+                    allowedExts: ['jpg', 'jpeg', 'png'],
+                });
+                if (upload.error) {
+                    setLoading(false);
+                    return showAlert('File Tidak Valid', upload.error, 'warning');
+                }
                 if (Platform.OS === 'web') {
-                    const response = await fetch(photo);
+                    const response = await fetch(upload.uri);
                     const blob = await response.blob();
-                    formData.append('photo', blob, filename);
+                    if (blob.size > 5 * 1024 * 1024) {
+                        setLoading(false);
+                        return showAlert('File Terlalu Besar', 'Ukuran file melebihi batas maksimal 5MB.', 'warning');
+                    }
+                    formData.append('photo', blob, upload.name);
                 } else {
                     formData.append('photo', {
-                        uri: photo,
-                        name: filename,
-                        type: 'image/jpeg',
+                        uri: upload.uri,
+                        name: upload.name,
+                        type: upload.type,
                     });
                 }
+            } else if (editMode && removePhoto) {
+                formData.append('remove_photo', '1');
             }
 
             if (editMode) {
@@ -270,7 +294,7 @@ export default function ManageTenant() {
                 const tenantId = selectedTenant?.uuid || selectedTenant?.id;
                 formData.append('status', form.status);
                 if (form.status === 'inactive') {
-                    formData.append('exit_date', form.exit_date || new Date().toISOString().split('T')[0]);
+                    formData.append('exit_date', form.exit_date || getLocalDateString());
                 }
                 if (form.password) {
                     formData.append('password', form.password);
@@ -325,14 +349,20 @@ export default function ManageTenant() {
             message: `Apakah Anda yakin ingin menghapus data penghuni *${tenantName}*? Akun dan data terkait akan dinonaktifkan.`,
             type: 'confirmation',
             onConfirm: async () => {
+                if (deletingTenantRef.current) return;
+                deletingTenantRef.current = true;
+                setAlertConfig((p) => ({ ...p, visible: false }));
                 try {
                     const tenantId = tenant.uuid || tenant.id;
                     await api.post(`/admin/tenants/delete/${tenantId}`);
                     setDetailVisible(false);
                     setSelectedTenant(null);
-                    showAlert('Berhasil', 'Data penghuni berhasil dihapus.', 'success', fetchData);
+                    fetchData();
+                    showAlert('Berhasil', 'Data penghuni berhasil dihapus.', 'success');
                 } catch (e) {
                     showAlert('Gagal', e.response?.data?.message || 'Gagal menghapus data.', 'error');
+                } finally {
+                    deletingTenantRef.current = false;
                 }
             },
         });
@@ -871,7 +901,12 @@ export default function ManageTenant() {
                             ) : (
                                 <ScrollView showsVerticalScrollIndicator={false}>
                                     {paymentHistory.map((p, i) => {
-                                        const isPaid = p.status === 'paid' || p.status === 'success' || p.status === 'lunas';
+                                        const st = (p.status || '').toLowerCase();
+                                        const isPaid = ['paid', 'success', 'lunas', 'verified', 'approved'].includes(st);
+                                        const isRejected = ['rejected', 'failed', 'cancelled', 'ditolak'].includes(st);
+                                        const badgeBg = isPaid ? '#ecfdf5' : isRejected ? '#fef2f2' : '#fffbeb';
+                                        const badgeColor = isPaid ? '#10b981' : isRejected ? '#dc2626' : '#f59e0b';
+                                        const badgeLabel = isPaid ? 'LUNAS' : isRejected ? 'DITOLAK' : 'PENDING';
                                         return (
                                             <View key={p.uuid || i} style={styles.paymentCard}>
                                                 <View style={{ flex: 1 }}>
@@ -886,17 +921,17 @@ export default function ManageTenant() {
                                                 <View
                                                     style={[
                                                         styles.badge,
-                                                        { backgroundColor: isPaid ? '#ecfdf5' : '#fffbeb' },
+                                                        { backgroundColor: badgeBg },
                                                     ]}
                                                 >
                                                     <Text
                                                         style={{
                                                             fontSize: 12,
                                                             fontWeight: 'bold',
-                                                            color: isPaid ? '#10b981' : '#f59e0b',
+                                                            color: badgeColor,
                                                         }}
                                                     >
-                                                        {isPaid ? 'LUNAS' : 'PENDING'}
+                                                        {badgeLabel}
                                                     </Text>
                                                 </View>
                                             </View>
@@ -973,7 +1008,7 @@ export default function ManageTenant() {
                                             setForm({
                                                 ...form,
                                                 status: 'inactive',
-                                                exit_date: form.exit_date || new Date().toISOString().split('T')[0],
+                                                exit_date: form.exit_date || getLocalDateString(),
                                             })
                                         }
                                         activeOpacity={0.8}
@@ -1100,7 +1135,9 @@ export default function ManageTenant() {
                                     accessibilityLabel="Hapus foto KTP"
                                     onPress={() => {
                                         setPhoto(null);
+                                        setPhotoAsset(null);
                                         setCurrentPhotoUrl(null);
+                                        setRemovePhoto(true);
                                     }}
                                 >
                                     <Ionicons name="trash-outline" size={16} color="#ffffff" />
@@ -1362,7 +1399,7 @@ export default function ManageTenant() {
                 title={alertConfig.title}
                 message={alertConfig.message}
                 type={alertConfig.type}
-                onClose={() => setAlertConfig({ ...alertConfig, visible: false })}
+                onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
                 onConfirm={alertConfig.onConfirm}
             />
         </View>

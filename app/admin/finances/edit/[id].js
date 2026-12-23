@@ -27,6 +27,9 @@ import {
     formatDate,
     getLocalDateString,
     getStorageUrl,
+    parseLocalDate,
+    resolveImageUpload,
+    toLocalIsoDate,
 } from '../../../../helpers/formatters';
 import styles from '../../../../styles/adminFinanceCreate.styles';
 
@@ -45,6 +48,7 @@ export default function EditTransaction() {
     const [existingReceipt, setExistingReceipt] = useState(null);
     // Newly picked image from gallery
     const [newImage, setNewImage] = useState(null);
+    const [newImageAsset, setNewImageAsset] = useState(null);
     // Flag if existing receipt should be deleted
     const [removeReceipt, setRemoveReceipt] = useState(false);
     // Full screen image preview modal
@@ -93,10 +97,7 @@ export default function EditTransaction() {
                 const data = financeRes.data?.data || financeRes.data;
                 if (data) {
                     const rawAmount = data.amount ? String(Math.round(Number(data.amount))) : '';
-                    let rawDate = data.transaction_date;
-                    if (rawDate && rawDate.includes('T')) {
-                        rawDate = rawDate.split('T')[0];
-                    }
+                    const rawDate = toLocalIsoDate(data.transaction_date);
 
                     setForm({
                         type: data.type || 'expense',
@@ -152,6 +153,7 @@ export default function EditTransaction() {
 
             if (!result.canceled && result.assets?.[0]?.uri) {
                 setNewImage(result.assets[0].uri);
+                setNewImageAsset(result.assets[0]);
                 setRemoveReceipt(false);
             }
         } catch (error) {
@@ -195,16 +197,27 @@ export default function EditTransaction() {
             }
 
             if (newImage) {
-                const filename = `receipt_${Date.now()}.jpg`;
+                const upload = resolveImageUpload(newImageAsset || newImage, {
+                    prefix: 'receipt',
+                    allowedExts: ['jpg', 'jpeg', 'png', 'pdf'],
+                });
+                if (upload.error) {
+                    setSubmitting(false);
+                    return showAlert('File Tidak Valid', upload.error, 'warning');
+                }
                 if (Platform.OS === 'web') {
-                    const response = await fetch(newImage);
+                    const response = await fetch(upload.uri);
                     const blob = await response.blob();
-                    formData.append('receipt_file', blob, filename);
+                    if (blob.size > 5 * 1024 * 1024) {
+                        setSubmitting(false);
+                        return showAlert('File Terlalu Besar', 'Ukuran file melebihi batas maksimal 5MB.', 'warning');
+                    }
+                    formData.append('receipt_file', blob, upload.name);
                 } else {
                     formData.append('receipt_file', {
-                        uri: newImage,
-                        name: filename,
-                        type: 'image/jpeg',
+                        uri: upload.uri,
+                        name: upload.name,
+                        type: upload.type,
                     });
                 }
             }
@@ -535,7 +548,7 @@ export default function EditTransaction() {
             <DateTimePickerModal
                 isVisible={showDatePicker}
                 mode="date"
-                date={new Date(form.transaction_date || new Date())}
+                date={parseLocalDate(form.transaction_date)}
                 onConfirm={handleDateConfirm}
                 onCancel={() => setShowDatePicker(false)}
             />

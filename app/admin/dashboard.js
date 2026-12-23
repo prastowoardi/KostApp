@@ -24,12 +24,44 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GlobalAlert from "../../components/GlobalAlert";
 import LoadingScreen from "../../components/LoadingScreen";
 import SmoothModal from "../../components/SmoothModal";
-import api, { clearAuthSession, getCleanToken } from "../../helpers/api";
+import api, { clearAuthSession, getCleanToken, logoutSession } from "../../helpers/api";
 import { formatRupiah, getInitials, formatMonthYear, getStorageUrl, getFallbackStorageUrl } from "../../helpers/formatters";
 import { useAppStateResume } from "../../helpers/useAppStateResume";
 import { syncPushTokenWithBackend } from "../../helpers/notificationHelper";
 import { getAppVersionLabel, triggerOtaUpdateCheck } from "../../helpers/otaHelper";
 import styles from "../../styles/adminDashboard.styles";
+
+const getPaymentStatusMeta = (status, verbosePending = false) => {
+    const statusLower = (status || "").toLowerCase();
+    if (["paid", "lunas", "verified", "approved", "success"].includes(statusLower)) {
+        return {
+            isSuccess: true,
+            isPending: false,
+            color: "#047857",
+            bg: "#ecfdf5",
+            label: "Lunas",
+            icon: "checkmark-circle",
+        };
+    }
+    if (["pending", "waiting"].includes(statusLower)) {
+        return {
+            isSuccess: false,
+            isPending: true,
+            color: "#b45309",
+            bg: "#fffbeb",
+            label: verbosePending ? "Menunggu Verifikasi" : "Menunggu",
+            icon: "time",
+        };
+    }
+    return {
+        isSuccess: false,
+        isPending: false,
+        color: "#b91c1c",
+        bg: "#fef2f2",
+        label: "Ditolak",
+        icon: "close-circle",
+    };
+};
 
 export default function AdminDashboard() {
     const insets = useSafeAreaInsets();
@@ -213,7 +245,7 @@ export default function AdminDashboard() {
             message: "Apakah Anda yakin ingin keluar dari akun administrator?",
             type: "confirmation",
             onConfirm: async () => {
-                await clearAuthSession();
+                await logoutSession();
                 setAlertConfig((p) => ({ ...p, visible: false }));
                 router.replace("/");
             },
@@ -817,35 +849,12 @@ export default function AdminDashboard() {
 
                     {stats?.payment_history?.length > 0 ? (
                         stats.payment_history.map((pay, index) => {
-                            const statusLower = (pay.status || "").toLowerCase();
-                            const isSuccess =
-                                statusLower === "paid" ||
-                                statusLower === "success" ||
-                                statusLower === "lunas" ||
-                                statusLower === "approved";
-                            const isPending =
-                                statusLower === "pending" || statusLower === "waiting";
-
-                            const statusColor = isSuccess
-                                ? "#047857"
-                                : isPending
-                                ? "#b45309"
-                                : "#b91c1c";
-                            const statusBg = isSuccess
-                                ? "#ecfdf5"
-                                : isPending
-                                ? "#fffbeb"
-                                : "#fef2f2";
-                            const statusLabel = isSuccess
-                                ? "Lunas"
-                                : isPending
-                                ? "Menunggu"
-                                : "Ditolak";
-                            const statusIcon = isSuccess
-                                ? "checkmark-circle"
-                                : isPending
-                                ? "time"
-                                : "close-circle";
+                            const {
+                                color: statusColor,
+                                bg: statusBg,
+                                label: statusLabel,
+                                icon: statusIcon,
+                            } = getPaymentStatusMeta(pay.status_raw || pay.status, false);
 
                             const initials = getInitials(pay.name);
 
@@ -935,13 +944,13 @@ export default function AdminDashboard() {
                         >
                             {(() => {
                                 if (!selectedPayment) return null;
-                                const statusRaw = (selectedPayment.status_raw || selectedPayment.status || '').toLowerCase();
-                                const isSuccess = statusRaw === 'paid' || statusRaw === 'lunas' || statusRaw === 'verified' || statusRaw === 'approved' || statusRaw === 'success';
-                                const isPending = statusRaw === 'pending';
-                                const statusColor = isSuccess ? '#047857' : isPending ? '#b45309' : '#b91c1c';
-                                const statusBg = isSuccess ? '#ecfdf5' : isPending ? '#fffbeb' : '#fef2f2';
-                                const statusIcon = isSuccess ? 'checkmark-circle' : isPending ? 'time' : 'close-circle';
-                                const statusLabel = isSuccess ? 'Lunas' : isPending ? 'Menunggu Verifikasi' : 'Ditolak';
+                                const {
+                                    isPending,
+                                    color: statusColor,
+                                    bg: statusBg,
+                                    label: statusLabel,
+                                    icon: statusIcon,
+                                } = getPaymentStatusMeta(selectedPayment.status_raw || selectedPayment.status, true);
 
                                 const rawReceipt = selectedPayment.receipt_url || selectedPayment.receipt_file;
                                 const primaryReceiptUri = getStorageUrl(rawReceipt);

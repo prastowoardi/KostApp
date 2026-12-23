@@ -12,12 +12,14 @@ import {
 } from 'react-native';
 import GlobalAlert from './GlobalAlert';
 import SmoothModal from './SmoothModal';
+import * as FileSystem from 'expo-file-system/legacy';
 import {
     checkForApkUpdateAsync,
     createApkDownloadTask,
     formatBytes,
     getInstalledAppMeta,
     installDownloadedApkAsync,
+    isTrustedApkUrl,
 } from '../helpers/apkUpdater';
 import {
     canUseOtaUpdates,
@@ -52,6 +54,8 @@ export default function OtaUpdateManager() {
     const readyUpdateRef = useRef(null);
     const downloadTaskRef = useRef(null);
     const downloadCancelledRef = useRef(false);
+    const downloadInFlightRef = useRef(false);
+    const downloadIdRef = useRef(0);
 
     const showAlert = useCallback((title, message, type = 'info') => {
         setAlertConfig({
@@ -248,8 +252,19 @@ export default function OtaUpdateManager() {
 
     const handleDownloadAndInstallApk = async () => {
         const apkUrl = apkInfo?.release?.apk_url;
-        if (!apkUrl) return;
+        if (!apkUrl || downloadInFlightRef.current) return;
 
+        if (!isTrustedApkUrl(apkUrl)) {
+            showAlert(
+                'URL Tidak Valid',
+                'Tautan pembaruan APK tidak menggunakan HTTPS atau berasal dari sumber yang tidak tepercaya.',
+                'error'
+            );
+            return;
+        }
+
+        downloadInFlightRef.current = true;
+        const myDownloadId = ++downloadIdRef.current;
         downloadCancelledRef.current = false;
         setApkProgress({
             progress: 0,
@@ -260,6 +275,7 @@ export default function OtaUpdateManager() {
 
         try {
             const { downloadResumable } = await createApkDownloadTask(apkUrl, (prog) => {
+                if (downloadCancelledRef.current || downloadIdRef.current !== myDownloadId) return;
                 setApkProgress((prev) => ({
                     progress: prog.progress,
                     writtenBytes: prog.writtenBytes,
@@ -267,13 +283,24 @@ export default function OtaUpdateManager() {
                 }));
             });
 
+            if (downloadCancelledRef.current || downloadIdRef.current !== myDownloadId) {
+                return;
+            }
+
             downloadTaskRef.current = downloadResumable;
             const result = await downloadResumable.downloadAsync();
-            downloadTaskRef.current = null;
+            if (downloadIdRef.current === myDownloadId) {
+                downloadTaskRef.current = null;
+            }
 
-            if (downloadCancelledRef.current || !result?.uri) {
-                setPhase('idle');
+            if (downloadCancelledRef.current || downloadIdRef.current !== myDownloadId || !result?.uri) {
+                if (downloadIdRef.current === myDownloadId) setPhase('idle');
                 return;
+            }
+
+            if (typeof result.status === 'number' && (result.status < 200 || result.status >= 300)) {
+                await FileSystem.deleteAsync(result.uri, { idempotent: true }).catch(() => {});
+                throw new Error(`HTTP ${result.status}`);
             }
 
             setDownloadedApkUri(result.uri);
@@ -281,9 +308,11 @@ export default function OtaUpdateManager() {
 
             await installDownloadedApkAsync(result.uri);
         } catch (error) {
-            downloadTaskRef.current = null;
-            if (downloadCancelledRef.current) {
-                setPhase('idle');
+            if (downloadIdRef.current === myDownloadId) {
+                downloadTaskRef.current = null;
+            }
+            if (downloadCancelledRef.current || downloadIdRef.current !== myDownloadId) {
+                if (downloadIdRef.current === myDownloadId) setPhase('idle');
                 return;
             }
             console.log('APK download/install error:', error?.message || error);
@@ -293,18 +322,25 @@ export default function OtaUpdateManager() {
                 'Terjadi kendala saat mengunduh atau membuka installer APK. Anda dapat mencoba lagi atau mengunduh lewat browser.',
                 'error'
             );
+        } finally {
+            if (downloadIdRef.current === myDownloadId) {
+                downloadInFlightRef.current = false;
+            }
         }
     };
 
     const handleCancelApkDownload = async () => {
         if (apkInfo?.forceUpdate) return;
+        downloadIdRef.current += 1;
         downloadCancelledRef.current = true;
+        downloadInFlightRef.current = false;
+        const activeTask = downloadTaskRef.current;
+        downloadTaskRef.current = null;
         try {
-            await downloadTaskRef.current?.cancelAsync?.();
+            await activeTask?.cancelAsync?.();
         } catch {
             // Ignore cancel cleanup errors
         }
-        downloadTaskRef.current = null;
         setPhase('idle');
     };
 
@@ -315,7 +351,7 @@ export default function OtaUpdateManager() {
         } catch (error) {
             console.log('APK re-launch installer error:', error?.message || error);
             const fallbackUrl = apkInfo?.release?.apk_url;
-            if (fallbackUrl) {
+            if (fallbackUrl && isTrustedApkUrl(fallbackUrl)) {
                 Linking.openURL(fallbackUrl).catch(() => {});
             }
         }

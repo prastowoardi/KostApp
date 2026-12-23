@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GlobalAlert from "../../components/GlobalAlert";
-import api, { clearAuthSession } from "../../helpers/api";
+import api, { clearAuthSession, logoutSession } from "../../helpers/api";
 import { getAppVersionLabel, triggerOtaUpdateCheck } from "../../helpers/otaHelper";
 import styles from "../../styles/tenantProfile.styles";
 
@@ -42,8 +42,24 @@ export default function ProfileScreen() {
       const response = await api.get('/me');
       const userData = response.data?.user || response.data;
       if (userData) {
-        setUser(userData);
-        await AsyncStorage.setItem("userData", JSON.stringify(userData));
+        let existingUser = {};
+        try {
+          const rawExisting = await AsyncStorage.getItem("userData");
+          if (rawExisting) {
+            const parsed = JSON.parse(rawExisting);
+            if (parsed && typeof parsed === "object") existingUser = parsed;
+          }
+        } catch {
+          // Ignore corrupted cached userData
+        }
+        const mergedUser = {
+          ...existingUser,
+          ...userData,
+          uuid: userData.uuid ?? existingUser.uuid,
+          role: userData.role ?? existingUser.role,
+        };
+        setUser(mergedUser);
+        await AsyncStorage.setItem("userData", JSON.stringify(mergedUser));
       }
     } catch (error) {
       console.log("Fetch Profile Error:", error.response?.data || error.message);
@@ -88,7 +104,7 @@ export default function ProfileScreen() {
       "Apakah Anda yakin ingin keluar dari aplikasi?",
       "confirmation",
       async () => {
-        await clearAuthSession();
+        await logoutSession();
         router.replace("/");
       }
     );

@@ -227,6 +227,114 @@ export const getLocalDateString = (d = new Date()) => {
 };
 
 /**
+ * Normalize API date strings (ISO UTC, space-separated datetime, or YYYY-MM-DD)
+ * into a local 'YYYY-MM-DD' string without UTC day shift.
+ */
+export const toLocalIsoDate = (dateStr) => {
+    if (!dateStr) return '';
+    const str = String(dateStr).trim();
+    if (!str) return '';
+    if (str.includes('T') || str.endsWith('Z')) {
+        const parsed = new Date(str);
+        if (!isNaN(parsed.getTime())) {
+            return getLocalDateString(parsed);
+        }
+    }
+    const dateOnly = str.split(' ')[0];
+    return /^\d{4}-\d{2}-\d{2}$/.test(dateOnly) ? dateOnly : dateStr;
+};
+
+/**
+ * Parse a 'YYYY-MM-DD' string into a local Date without UTC midnight shift.
+ */
+export const parseLocalDate = (dateStr) => {
+    if (!dateStr) return new Date();
+    const clean = toLocalIsoDate(dateStr);
+    const parts = String(clean).split('-');
+    if (parts.length === 3) {
+        const y = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        const d = parseInt(parts[2], 10);
+        if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
+            return new Date(y, m - 1, d);
+        }
+    }
+    const parsed = new Date(dateStr);
+    return isNaN(parsed.getTime()) ? new Date() : parsed;
+};
+
+/**
+ * Derive normalized upload filename & MIME type and validate against allowed extensions & max size (default 5MB).
+ */
+export const resolveImageUpload = (
+    assetOrUri,
+    { prefix = 'upload', allowedExts = ['jpg', 'jpeg', 'png'], maxBytes = 5 * 1024 * 1024 } = {}
+) => {
+    const uri = typeof assetOrUri === 'string' ? assetOrUri : assetOrUri?.uri;
+    const rawName = typeof assetOrUri === 'object' ? assetOrUri?.fileName : null;
+    const rawMime = typeof assetOrUri === 'object' ? assetOrUri?.mimeType?.toLowerCase() : null;
+    const fileSize = typeof assetOrUri === 'object' ? Number(assetOrUri?.fileSize || 0) : 0;
+
+    if (!uri) {
+        return { error: 'File gambar tidak valid.' };
+    }
+    if (fileSize > maxBytes) {
+        const maxMb = Math.round(maxBytes / (1024 * 1024));
+        return { error: `Ukuran file melebihi batas maksimal ${maxMb}MB.` };
+    }
+
+    const sourceForExt = String(rawName || uri).split(/[?#]/)[0];
+    const extMatch = /\.([a-zA-Z0-9]+)$/.exec(sourceForExt);
+    let ext = extMatch ? extMatch[1].toLowerCase() : '';
+
+    if (!ext && rawMime) {
+        const mimeMap = {
+            'image/jpeg': 'jpg',
+            'image/jpg': 'jpg',
+            'image/png': 'png',
+            'image/webp': 'webp',
+            'image/heic': 'heic',
+            'image/heif': 'heif',
+            'image/gif': 'gif',
+            'application/pdf': 'pdf',
+        };
+        ext = mimeMap[rawMime] || '';
+    }
+
+    if (!ext && uri.startsWith('data:')) {
+        const dataMime = /^data:([^;,]+)/i.exec(uri)?.[1]?.toLowerCase();
+        if (dataMime === 'image/png') ext = 'png';
+        else if (dataMime === 'image/webp') ext = 'webp';
+        else if (dataMime === 'image/jpeg' || dataMime === 'image/jpg') ext = 'jpg';
+        else if (dataMime === 'application/pdf') ext = 'pdf';
+    }
+
+    if (!ext) ext = 'jpg';
+
+    if (!allowedExts.includes(ext)) {
+        const labels = allowedExts
+            .filter((e) => e !== 'jpeg')
+            .map((e) => e.toUpperCase())
+            .join(', ');
+        return { error: `Format file .${ext.toUpperCase()} belum didukung. Gunakan format ${labels}.` };
+    }
+
+    const normalizedExt = ext === 'jpeg' ? 'jpg' : ext;
+    const mimeType =
+        normalizedExt === 'pdf'
+            ? 'application/pdf'
+            : normalizedExt === 'jpg'
+            ? 'image/jpeg'
+            : `image/${normalizedExt}`;
+
+    return {
+        uri,
+        name: `${prefix}_${Date.now()}.${normalizedExt}`,
+        type: mimeType,
+    };
+};
+
+/**
  * Return current local time as 'HH:mm'.
  */
 export const getLocalTimeString = (d = new Date()) => {

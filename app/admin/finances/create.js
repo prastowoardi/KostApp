@@ -21,7 +21,7 @@ import GlobalAlert from '../../../components/GlobalAlert';
 import KeyboardAwareView from '../../../components/KeyboardAwareView';
 import SmoothModal from '../../../components/SmoothModal';
 import api, { clearAuthSession } from '../../../helpers/api';
-import { formatDate, getLocalDateString } from '../../../helpers/formatters';
+import { formatDate, getLocalDateString, resolveImageUpload } from '../../../helpers/formatters';
 import styles from '../../../styles/adminFinanceCreate.styles';
 
 export default function CreateTransaction() {
@@ -30,6 +30,7 @@ export default function CreateTransaction() {
 
     const [loading, setLoading] = useState(false);
     const [image, setImage] = useState(null);
+    const [imageAsset, setImageAsset] = useState(null);
     const [showCategoryModal, setShowCategoryModal] = useState(false);
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [categories, setCategories] = useState({ income: [], expense: [] });
@@ -91,6 +92,7 @@ export default function CreateTransaction() {
             });
             if (!result.canceled && result.assets?.[0]?.uri) {
                 setImage(result.assets[0].uri);
+                setImageAsset(result.assets[0]);
             }
         } catch (error) {
             console.log('Error pick image:', error);
@@ -118,16 +120,27 @@ export default function CreateTransaction() {
             formData.append('description', form.description || '');
 
             if (image) {
-                const filename = `receipt_${Date.now()}.jpg`;
+                const upload = resolveImageUpload(imageAsset || image, {
+                    prefix: 'receipt',
+                    allowedExts: ['jpg', 'jpeg', 'png', 'pdf'],
+                });
+                if (upload.error) {
+                    setLoading(false);
+                    return showAlert('File Tidak Valid', upload.error, 'warning');
+                }
                 if (Platform.OS === 'web') {
-                    const response = await fetch(image);
+                    const response = await fetch(upload.uri);
                     const blob = await response.blob();
-                    formData.append('receipt_file', blob, filename);
+                    if (blob.size > 5 * 1024 * 1024) {
+                        setLoading(false);
+                        return showAlert('File Terlalu Besar', 'Ukuran file melebihi batas maksimal 5MB.', 'warning');
+                    }
+                    formData.append('receipt_file', blob, upload.name);
                 } else {
                     formData.append('receipt_file', {
-                        uri: image,
-                        name: filename,
-                        type: 'image/jpeg',
+                        uri: upload.uri,
+                        name: upload.name,
+                        type: upload.type,
                     });
                 }
             }

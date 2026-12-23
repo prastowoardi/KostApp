@@ -108,6 +108,8 @@ export default function AdminDashboard() {
 
             const response = await api.get('/admin/stats');
             if (response.data) {
+                const activeToken = await getCleanToken();
+                if (!activeToken) return;
                 setFetchError(false);
                 setStats(response.data);
                 statsRef.current = response.data;
@@ -161,21 +163,32 @@ export default function AdminDashboard() {
             }
         });
 
-        AsyncStorage.getItem("cached_admin_stats").then((cachedStr) => {
-            if (cachedStr && isMounted) {
-                try {
-                    const parsed = JSON.parse(cachedStr);
-                    if (parsed && typeof parsed === "object") {
-                        setStats(parsed);
-                        statsRef.current = parsed;
-                        setLoading(false);
-                    }
-                } catch {}
+        getCleanToken().then((cleanToken) => {
+            if (!isMounted) return;
+            if (!cleanToken) {
+                clearAuthSession().finally(() => {
+                    if (isMounted) router.replace("/");
+                });
+                return;
             }
-            // Revalidate latest data
-            fetchAdminData({ silent: Boolean(cachedStr) });
+            AsyncStorage.getItem("cached_admin_stats").then((cachedStr) => {
+                if (cachedStr && isMounted) {
+                    try {
+                        const parsed = JSON.parse(cachedStr);
+                        if (parsed && typeof parsed === "object") {
+                            setStats(parsed);
+                            statsRef.current = parsed;
+                            setLoading(false);
+                        }
+                    } catch {}
+                }
+                // Revalidate latest data
+                if (isMounted) fetchAdminData({ silent: Boolean(cachedStr) });
+            }).catch(() => {
+                if (isMounted) fetchAdminData({ silent: false });
+            });
         }).catch(() => {
-            fetchAdminData({ silent: false });
+            if (isMounted) fetchAdminData({ silent: false });
         });
 
         // Sync push notification token in background
@@ -298,12 +311,14 @@ export default function AdminDashboard() {
             }
         } catch (error) {
             console.log("Send reminder error:", error);
+            const status = error.response?.status;
+            const isValidationErr = status >= 400 && status < 500;
             const errMsg = error.response?.data?.message || error.message || "Gagal terhubung ke WhatsApp Gateway.";
             const waUrl = error.response?.data?.wa_url || buildManualWaUrl(tenant);
 
             setAlertConfig({
                 visible: true,
-                title: "Gateway Tidak Terhubung",
+                title: isValidationErr ? "Gagal Mengirim Pengingat" : "Gateway Tidak Terhubung",
                 message: `${errMsg}\n\nIngin membuka aplikasi WhatsApp secara manual di HP Anda?`,
                 type: "warning",
                 confirmText: "Buka WA Manual",
@@ -729,10 +744,10 @@ export default function AdminDashboard() {
 
                                         {/* Direct WhatsApp Reminder Button */}
                                         <TouchableOpacity
-                                            style={[styles.remindWaBtn, sendingReminderId === t.id && { opacity: 0.7 }]}
+                                            style={[styles.remindWaBtn, Boolean(sendingReminderId) && { opacity: 0.7 }]}
                                             onPress={() => handleSendReminder(t)}
                                             activeOpacity={0.8}
-                                            disabled={sendingReminderId === t.id}
+                                            disabled={Boolean(sendingReminderId)}
                                         >
                                             {sendingReminderId === t.id ? (
                                                 <ActivityIndicator size="small" color="#ffffff" />

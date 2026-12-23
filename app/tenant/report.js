@@ -18,7 +18,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GlobalAlert from '../../components/GlobalAlert';
 import KeyboardAwareView from '../../components/KeyboardAwareView';
 import SmoothModal from '../../components/SmoothModal';
-import api from '../../helpers/api';
+import api, { clearAuthSession } from '../../helpers/api';
+import { resolveImageUpload } from '../../helpers/formatters';
 import styles from '../../styles/tenantReport.styles';
 
 const CATEGORIES = [
@@ -46,6 +47,7 @@ export default function ReportScreen() {
     const [category, setCategory] = useState('facility');
     const [priority, setPriority] = useState('medium');
     const [images, setImages] = useState([]);
+    const [imageAssets, setImageAssets] = useState([]);
 
     const [alertConfig, setAlertConfig] = useState({
         visible: false,
@@ -76,32 +78,47 @@ export default function ReportScreen() {
     };
 
     const openCamera = async () => {
-        const { status } = await ImagePicker.requestCameraPermissionsAsync();
-        if (status !== 'granted') return showAlert('Izin Ditolak', 'Aplikasi butuh akses kamera.', 'error');
+        try {
+            const { status } = await ImagePicker.requestCameraPermissionsAsync();
+            if (status !== 'granted') return showAlert('Izin Ditolak', 'Aplikasi butuh akses kamera.', 'error');
 
-        // Omit options map so Android R8 RecordTypeConverter does not crash on stripped fields.
-        const result = await ImagePicker.launchCameraAsync();
+            // Omit options map so Android R8 RecordTypeConverter does not crash on stripped fields.
+            const result = await ImagePicker.launchCameraAsync();
 
-        if (!result.canceled && result.assets?.[0]?.uri) {
-            setImages((prev) => [...prev, result.assets[0].uri]);
+            if (!result.canceled && result.assets?.[0]?.uri) {
+                const asset = result.assets[0];
+                setImages((prev) => [...prev, asset.uri].slice(0, 5));
+                setImageAssets((prev) => [...prev, asset].slice(0, 5));
+            }
+        } catch (err) {
+            console.log('Camera Error:', err?.message || err);
+            showAlert('Gagal Membuka Kamera', 'Terjadi kesalahan saat mengambil foto.', 'error');
         }
     };
 
     const openLibrary = async () => {
-        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== 'granted') return showAlert('Izin Ditolak', 'Aplikasi butuh akses galeri.', 'error');
+        try {
+            const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+            if (status !== 'granted') return showAlert('Izin Ditolak', 'Aplikasi butuh akses galeri.', 'error');
 
-        // Omit options map to avoid Android R8 RecordTypeConverter crash.
-        const result = await ImagePicker.launchImageLibraryAsync();
+            // Omit options map to avoid Android R8 RecordTypeConverter crash.
+            const result = await ImagePicker.launchImageLibraryAsync();
 
-        if (!result.canceled && result.assets) {
-            const newUris = result.assets.map((asset) => asset.uri).filter(Boolean);
-            setImages((prev) => [...prev, ...newUris].slice(0, 5));
+            if (!result.canceled && result.assets) {
+                const validAssets = result.assets.filter((asset) => Boolean(asset?.uri));
+                const newUris = validAssets.map((asset) => asset.uri);
+                setImages((prev) => [...prev, ...newUris].slice(0, 5));
+                setImageAssets((prev) => [...prev, ...validAssets].slice(0, 5));
+            }
+        } catch (err) {
+            console.log('Library Error:', err?.message || err);
+            showAlert('Gagal Membuka Galeri', 'Terjadi kesalahan saat memilih foto.', 'error');
         }
     };
 
     const removeImage = (index) => {
         setImages((prev) => prev.filter((_, i) => i !== index));
+        setImageAssets((prev) => prev.filter((_, i) => i !== index));
     };
 
     const submitComplaint = async () => {
@@ -123,17 +140,33 @@ export default function ReportScreen() {
 
             // Upload Gambar
             if (images.length > 0) {
-                images.forEach((uri, index) => {
-                    const fileName = uri.split('/').pop() || `img_${index}.jpg`;
-                    const match = /\.(\w+)$/.exec(fileName);
-                    const type = match ? `image/${match[1]}` : `image/jpeg`;
-
-                    formData.append('images[]', {
-                        uri: Platform.OS === 'ios' ? uri.replace('file://', '') : uri,
-                        name: fileName,
-                        type,
+                for (let index = 0; index < images.length; index += 1) {
+                    const uri = images[index];
+                    const asset = imageAssets[index] || uri;
+                    const upload = resolveImageUpload(asset, {
+                        prefix: `complaint_${index}`,
+                        allowedExts: ['jpg', 'jpeg', 'png', 'webp'],
                     });
-                });
+                    if (upload.error) {
+                        setLoading(false);
+                        return showAlert('File Tidak Valid', upload.error, 'warning');
+                    }
+                    if (Platform.OS === 'web') {
+                        const res = await fetch(upload.uri);
+                        const blob = await res.blob();
+                        if (blob.size > 5 * 1024 * 1024) {
+                            setLoading(false);
+                            return showAlert('File Terlalu Besar', 'Ukuran foto melebihi batas maksimal 5MB.', 'warning');
+                        }
+                        formData.append('images[]', blob, upload.name);
+                    } else {
+                        formData.append('images[]', {
+                            uri: Platform.OS === 'ios' ? upload.uri.replace('file://', '') : upload.uri,
+                            name: upload.name,
+                            type: upload.type,
+                        });
+                    }
+                }
             }
 
             await api.post('/complaints', formData, {
@@ -147,7 +180,17 @@ export default function ReportScreen() {
             });
         } catch (e) {
             console.log('Detail Error Complaint:', e.response?.data || e.message);
-            const msg = e.response?.data?.message || 'Gagal mengirim laporan keluhan.';
+            const status = e.response?.status;
+            const serverMsg = e.response?.data?.message || '';
+            if (
+                status === 401 ||
+                (status === 403 && typeof serverMsg === 'string' && serverMsg.toLowerCase().includes('dinonaktifkan'))
+            ) {
+                await clearAuthSession();
+                router.replace('/');
+                return;
+            }
+            const msg = serverMsg || 'Gagal mengirim laporan keluhan.';
             showAlert('Gagal Mengirim', msg, 'error');
         } finally {
             setLoading(false);

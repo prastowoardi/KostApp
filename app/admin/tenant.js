@@ -66,6 +66,8 @@ export default function ManageTenant() {
     const [paymentModalVisible, setPaymentModalVisible] = useState(false);
     const [paymentHistory, setPaymentHistory] = useState([]);
     const [paymentLoading, setPaymentLoading] = useState(false);
+    const [paymentError, setPaymentError] = useState(null);
+    const paymentReqIdRef = useRef(0);
 
     const [showSuccessModal, setShowSuccessModal] = useState(false);
     const [successTenantData, setSuccessTenantData] = useState(null);
@@ -105,12 +107,17 @@ export default function ManageTenant() {
             } else {
                 setLoading(true);
             }
-            const [resTenants, resRooms, resAllRooms] = await Promise.all([
+            const [token, resTenants, resRooms, resAllRooms] = await Promise.all([
+                getCleanToken(),
                 api.get('/admin/tenants'),
                 api.get('/admin/rooms/available'),
-                api.get('/admin/rooms').catch(() => null),
+                api.get('/admin/rooms').catch((err) => {
+                    console.log('Warning fetch all rooms:', err?.message || err);
+                    return null;
+                }),
             ]);
 
+            if (token) setAuthToken(token);
             setTenants(resTenants.data?.data || resTenants.data || []);
             setRooms(resRooms.data?.data || resRooms.data || []);
             if (resAllRooms) setAllRooms(resAllRooms.data?.data || resAllRooms.data || []);
@@ -130,9 +137,6 @@ export default function ManageTenant() {
 
     useEffect(() => {
         fetchData();
-        getCleanToken().then((t) => {
-            if (t) setAuthToken(t);
-        });
     }, [fetchData]);
 
     const getPhotoUri = (tenant) => {
@@ -258,8 +262,13 @@ export default function ManageTenant() {
             formData.append('id_card', form.id_card);
             formData.append('address', form.address || '');
             if (form.entry_date) formData.append('entry_date', form.entry_date);
-            if (form.emergency_contact_name) formData.append('emergency_contact_name', form.emergency_contact_name);
-            if (form.emergency_contact_phone) formData.append('emergency_contact_phone', form.emergency_contact_phone);
+            if (editMode) {
+                formData.append('emergency_contact_name', form.emergency_contact_name || '');
+                formData.append('emergency_contact_phone', form.emergency_contact_phone || '');
+            } else {
+                if (form.emergency_contact_name) formData.append('emergency_contact_name', form.emergency_contact_name);
+                if (form.emergency_contact_phone) formData.append('emergency_contact_phone', form.emergency_contact_phone);
+            }
 
             if (photo) {
                 const upload = resolveImageUpload(photoAsset || photo, {
@@ -295,6 +304,8 @@ export default function ManageTenant() {
                 formData.append('status', form.status);
                 if (form.status === 'inactive') {
                     formData.append('exit_date', form.exit_date || getLocalDateString());
+                } else {
+                    formData.append('exit_date', '');
                 }
                 if (form.password) {
                     formData.append('password', form.password);
@@ -306,7 +317,7 @@ export default function ManageTenant() {
                 showAlert('Berhasil', 'Data penghuni berhasil diperbarui.', 'success');
                 setModalVisible(false);
                 resetForm();
-                fetchData();
+                await fetchData();
             } else {
                 formData.append('password', form.password || 'password123');
                 formData.append('status', 'active');
@@ -329,7 +340,7 @@ export default function ManageTenant() {
 
                 setModalVisible(false);
                 resetForm();
-                fetchData();
+                await fetchData();
                 setShowSuccessModal(true);
             }
         } catch (e) {
@@ -370,22 +381,41 @@ export default function ManageTenant() {
 
     const fetchPayments = async (tenant) => {
         if (!tenant) return;
+        const reqId = ++paymentReqIdRef.current;
         setDetailVisible(false);
+        setPaymentError(null);
+        setPaymentHistory([]);
         setPaymentLoading(true);
         setPaymentModalVisible(true);
         try {
             const tenantId = tenant.uuid || tenant.id;
             const res = await api.get(`/admin/tenants/${tenantId}/payments`);
+            if (paymentReqIdRef.current !== reqId) return;
             setPaymentHistory(res.data?.data || []);
         } catch (e) {
+            if (paymentReqIdRef.current !== reqId) return;
             console.log('Error fetch payments:', e);
+            setPaymentError(e.response?.data?.message || 'Gagal memuat riwayat pembayaran. Periksa koneksi Anda.');
             setPaymentHistory([]);
         } finally {
-            setPaymentLoading(false);
+            if (paymentReqIdRef.current === reqId) {
+                setPaymentLoading(false);
+            }
         }
     };
 
-    const roomList = editMode ? (allRooms.length ? allRooms : rooms) : rooms;
+    const currentTenantRoom = selectedTenant?.room;
+    const roomList = (() => {
+        if (!editMode) return rooms;
+        const base = allRooms.length ? [...allRooms] : [...rooms];
+        if (currentTenantRoom) {
+            const curKey = currentTenantRoom.uuid || currentTenantRoom.id;
+            if (curKey && !base.some((r) => (r.uuid || r.id) === curKey)) {
+                base.unshift(currentTenantRoom);
+            }
+        }
+        return base;
+    })();
 
     const calculateStayDuration = (entryDate, exitDate, status) => {
         if (!entryDate) return '-';
@@ -893,6 +923,19 @@ export default function ManageTenant() {
                         <View style={{ flex: 1 }}>
                             {paymentLoading ? (
                                 <ActivityIndicator size="large" color="#1e3a8a" style={{ marginVertical: 40 }} />
+                            ) : paymentError ? (
+                                <View style={{ alignItems: 'center', marginVertical: 32, paddingHorizontal: 16 }}>
+                                    <Ionicons name="cloud-offline-outline" size={44} color="#b91c1c" />
+                                    <Text style={{ color: '#991b1b', fontWeight: '700', marginTop: 10, textAlign: 'center' }}>
+                                        {paymentError}
+                                    </Text>
+                                    <TouchableOpacity
+                                        onPress={() => fetchPayments(selectedTenant)}
+                                        style={{ marginTop: 12, paddingHorizontal: 18, paddingVertical: 10, backgroundColor: '#1e3a8a', borderRadius: 10 }}
+                                    >
+                                        <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 13 }}>Coba Lagi</Text>
+                                    </TouchableOpacity>
+                                </View>
                             ) : paymentHistory.length === 0 ? (
                                 <View style={{ alignItems: 'center', marginVertical: 40 }}>
                                     <Ionicons name="document-text-outline" size={48} color="#cbd5e1" />
@@ -1252,12 +1295,18 @@ export default function ManageTenant() {
                         <FlatList
                             data={roomList}
                             keyExtractor={(item, idx) => String(item.uuid || item.id || idx)}
-                            renderItem={({ item }) => (
+                            renderItem={({ item }) => {
+                                const itemKey = item.uuid || item.id;
+                                const currentRoomKey = selectedTenant?.room?.uuid || selectedTenant?.room_id;
+                                const isCurrentRoom = Boolean(editMode && currentRoomKey && itemKey === currentRoomKey);
+                                const isDisabled = Boolean(editMode && item.status !== 'available' && !isCurrentRoom);
+                                return (
                                 <TouchableOpacity
-                                    style={styles.roomSelectItem}
+                                    style={[styles.roomSelectItem, isDisabled && { opacity: 0.45 }]}
+                                    disabled={isDisabled}
                                     onPress={() => {
                                         // Save UUID
-                                        setForm({ ...form, room_id: item.uuid || item.id });
+                                        setForm({ ...form, room_id: itemKey });
                                         setRoomModalVisible(false);
                                     }}
                                 >
@@ -1265,13 +1314,16 @@ export default function ManageTenant() {
                                         <Ionicons name="business" size={20} color="#1e3a8a" />
                                     </View>
                                     <View style={{ marginLeft: 12, flex: 1 }}>
-                                        <Text style={styles.roomNumber}>Kamar {item.room_number}</Text>
+                                        <Text style={styles.roomNumber}>
+                                            Kamar {item.room_number}{isCurrentRoom ? ' (Saat Ini)' : ''}
+                                        </Text>
                                         <Text style={styles.roomPrice}>
                                             {formatRupiah(item.price)} • {item.status?.toUpperCase()}
                                         </Text>
                                     </View>
                                 </TouchableOpacity>
-                            )}
+                                );
+                            }}
                             ListEmptyComponent={
                                 <Text style={{ textAlign: 'center', padding: 20, color: '#94a3b8' }}>
                                     Tidak ada kamar tersedia.

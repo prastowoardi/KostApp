@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
@@ -21,7 +21,7 @@ import LoadingScreen from '../../../components/LoadingScreen';
 import SmoothModal from '../../../components/SmoothModal';
 import api, { API_URL, clearAuthSession } from '../../../helpers/api';
 import { deleteFinanceTransaction } from '../../../helpers/financeApi';
-import { formatRupiah, formatDate, getStorageUrl, getFallbackStorageUrl } from '../../../helpers/formatters';
+import { formatRupiah, formatDate, getStorageUrl, getFallbackStorageUrl, toLocalIsoDate } from '../../../helpers/formatters';
 import styles from '../../../styles/adminFinances.styles';
 
 export default function FinanceIndex() {
@@ -54,6 +54,7 @@ export default function FinanceIndex() {
     const [selectedReceipt, setSelectedReceipt] = useState(null);
     const [previewImageLoading, setPreviewImageLoading] = useState(false);
     const [deletingId, setDeletingId] = useState(null);
+    const requestIdRef = useRef(0);
     const [alertConfig, setAlertConfig] = useState({
         visible: false,
         title: '',
@@ -112,6 +113,7 @@ export default function FinanceIndex() {
     };
 
     const fetchData = useCallback(async () => {
+        const reqId = ++requestIdRef.current;
         try {
             const params = {
                 limit: 200,
@@ -125,6 +127,7 @@ export default function FinanceIndex() {
 
             setFetchError(null);
             const response = await api.get(FINANCES_URL, { params });
+            if (requestIdRef.current !== reqId) return false;
 
             const transList = Array.isArray(response.data?.data) ? response.data.data : [];
 
@@ -145,17 +148,22 @@ export default function FinanceIndex() {
                 totalIncome: response.data.income || 0,
                 totalExpense: response.data.expense || 0,
             });
+            return true;
         } catch (error) {
+            if (requestIdRef.current !== reqId) return false;
             console.log('Error fetch finances:', error.response?.data || error.message);
             if (error.response?.status === 401) {
                 await clearAuthSession();
                 router.replace('/');
-                return;
+                return false;
             }
             setFetchError(error.response?.data?.message || 'Gagal memuat laporan keuangan. Periksa koneksi Anda.');
+            return false;
         } finally {
-            setLoading(false);
-            setRefreshing(false);
+            if (requestIdRef.current === reqId) {
+                setLoading(false);
+                setRefreshing(false);
+            }
         }
     }, [FINANCES_URL, filterType, selectedCategory, startDate, endDate, searchQuery, router]);
 
@@ -191,8 +199,12 @@ export default function FinanceIndex() {
                 setDeletingId(targetId);
                 try {
                     await deleteFinanceTransaction(targetId);
-                    await fetchData();
-                    showAlert('Berhasil', 'Catatan transaksi berhasil dihapus.', 'success');
+                    const reloaded = await fetchData();
+                    if (reloaded) {
+                        showAlert('Berhasil', 'Catatan transaksi berhasil dihapus.', 'success');
+                    } else {
+                        showAlert('Terhapus', 'Transaksi sudah dihapus, namun gagal memuat ulang daftar. Tarik ke bawah untuk menyegarkan.', 'warning');
+                    }
                 } catch (error) {
                     console.log('Error delete finance:', error.response?.data || error.message);
                     if (error.response?.status === 401) {
@@ -261,15 +273,15 @@ export default function FinanceIndex() {
         if (filterType !== 'all' && item.type !== filterType) return false;
         if (selectedCategory !== 'all' && item.category !== selectedCategory) return false;
         if (startDate) {
-            const itemDate = (item.transaction_date || '').split('T')[0];
+            const itemDate = toLocalIsoDate(item.transaction_date);
             if (itemDate && itemDate < startDate) return false;
         }
         if (endDate) {
-            const itemDate = (item.transaction_date || '').split('T')[0];
+            const itemDate = toLocalIsoDate(item.transaction_date);
             if (itemDate && itemDate > endDate) return false;
         }
         if (searchQuery.trim()) {
-            const q = searchQuery.toLowerCase();
+            const q = searchQuery.trim().toLowerCase();
             const desc = (item.description || item.title || '').toLowerCase();
             const cat = (item.category || '').toLowerCase();
             if (!desc.includes(q) && !cat.includes(q)) return false;
@@ -551,6 +563,17 @@ export default function FinanceIndex() {
                             <Text style={styles.clearAllText}>Reset Filter</Text>
                         </TouchableOpacity>
                     </ScrollView>
+                </View>
+            )}
+
+            {fetchError && filteredTransactions.length > 0 && (
+                <View style={{ marginHorizontal: 16, marginTop: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <Text style={{ flex: 1, color: '#991b1b', fontSize: 12, fontWeight: '600' }} numberOfLines={2}>
+                        {fetchError}
+                    </Text>
+                    <TouchableOpacity onPress={fetchData} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Muat ulang laporan keuangan">
+                        <Text style={{ color: '#b91c1c', fontSize: 12, fontWeight: '700' }}>Muat Ulang</Text>
+                    </TouchableOpacity>
                 </View>
             )}
 
@@ -844,9 +867,12 @@ export default function FinanceIndex() {
                                     onLoadEnd={() => setPreviewImageLoading(false)}
                                     onError={() => {
                                         setPreviewImageLoading(false);
-                                        if (selectedReceipt.fallback_url && selectedReceipt.file_url !== selectedReceipt.fallback_url) {
-                                            setSelectedReceipt((prev) => ({ ...prev, file_url: prev.fallback_url }));
-                                        }
+                                        setSelectedReceipt((prev) => {
+                                            if (prev?.fallback_url && prev.file_url !== prev.fallback_url) {
+                                                return { ...prev, file_url: prev.fallback_url };
+                                            }
+                                            return prev;
+                                        });
                                     }}
                                 />
                                 {previewImageLoading && (

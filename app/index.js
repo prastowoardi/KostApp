@@ -325,7 +325,7 @@ export default function LoginScreen() {
                 }
             );
 
-            if (response.data && response.data.token) {
+            if (response.data && response.data.token && response.data.user) {
                 const { token, user } = response.data;
                 const cleanToken = token.toString().replace(/"/g, '').trim();
 
@@ -347,10 +347,12 @@ export default function LoginScreen() {
         } catch (error) {
             console.log('Login Error:', error.response?.data || error.message);
             triggerShake();
-            const msg =
-                error.response?.data?.message ||
-                error.response?.data?.error ||
-                'Email atau password yang Anda masukkan salah.';
+            const isNetworkError = !error.response;
+            const msg = isNetworkError
+                ? 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.'
+                : (error.response?.data?.message ||
+                    error.response?.data?.error ||
+                    'Email atau password yang Anda masukkan salah.');
             showAlert('Gagal Masuk', msg, 'error', null, 'Coba Lagi');
         } finally {
             setLoading(false);

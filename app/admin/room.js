@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
@@ -120,6 +120,10 @@ export default function RoomManagement() {
     const [editMode, setEditMode] = useState(true);
     const [selectedRoom, setSelectedRoom] = useState(null);
     const [zoomImageUri, setZoomImageUri] = useState(null);
+    const detailRequestIdRef = useRef(0);
+    const mutatingRoomRef = useRef(false);
+    const activeRoomIdRef = useRef(null);
+    activeRoomIdRef.current = selectedRoom?.uuid || selectedRoom?.id || null;
 
     const [form, setForm] = useState({
         room_number: '',
@@ -195,20 +199,25 @@ export default function RoomManagement() {
     };
 
     const openDetail = async (room) => {
+        if (!room) return;
+        const reqId = ++detailRequestIdRef.current;
         setSelectedRoom(room);
         setDetailVisible(true);
         try {
             const roomId = room.uuid || room.id;
             const res = await api.get(`/admin/rooms/${roomId}`);
+            if (detailRequestIdRef.current !== reqId) return;
             if (res.data?.data) {
                 setSelectedRoom(res.data.data);
             }
         } catch (e) {
+            if (detailRequestIdRef.current !== reqId) return;
             console.log('Error fetch room detail:', e.response?.data || e.message);
         }
     };
 
     const openCreate = () => {
+        detailRequestIdRef.current += 1;
         setEditMode(false);
         setSelectedRoom(null);
         setForm({
@@ -228,6 +237,8 @@ export default function RoomManagement() {
     };
 
     const openEdit = (room) => {
+        if (!room) return;
+        detailRequestIdRef.current += 1;
         setEditMode(true);
         setSelectedRoom(room);
         setForm({
@@ -419,13 +430,15 @@ export default function RoomManagement() {
                     headers: { 'Content-Type': 'multipart/form-data' },
                 });
                 setFormModalVisible(false);
-                showAlert('Berhasil', 'Data kamar berhasil diperbarui.', 'success', fetchData);
+                fetchData();
+                showAlert('Berhasil', 'Data kamar berhasil diperbarui.', 'success');
             } else {
                 await api.post('/admin/rooms', formData, {
                     headers: { 'Content-Type': 'multipart/form-data' },
                 });
                 setFormModalVisible(false);
-                showAlert('Berhasil', 'Kamar baru berhasil ditambahkan.', 'success', fetchData);
+                fetchData();
+                showAlert('Berhasil', 'Kamar baru berhasil ditambahkan.', 'success');
             }
         } catch (e) {
             console.log('Save Room Error:', e.response?.data || e.message);
@@ -440,20 +453,26 @@ export default function RoomManagement() {
     };
 
     const handleStatusChange = async (room, newStatus) => {
+        if (!room || mutatingRoomRef.current) return;
+        mutatingRoomRef.current = true;
         try {
             const roomId = room.uuid || room.id;
             await api.put(`/admin/rooms/${roomId}/status`, { status: newStatus });
 
-            showAlert('Berhasil', `Status kamar diubah ke ${STATUS_CONFIG[newStatus]?.label || newStatus}`, 'success', () => {
-                fetchData();
-                setSelectedRoom((prev) => (prev ? { ...prev, status: newStatus } : prev));
-            });
+            setSelectedRoom((prev) =>
+                prev && (prev.uuid || prev.id) === roomId ? { ...prev, status: newStatus } : prev
+            );
+            fetchData();
+            showAlert('Berhasil', `Status kamar diubah ke ${STATUS_CONFIG[newStatus]?.label || newStatus}`, 'success');
         } catch (e) {
             showAlert('Gagal', e.response?.data?.message || 'Gagal mengubah status kamar.', 'error');
+        } finally {
+            mutatingRoomRef.current = false;
         }
     };
 
     const confirmDeleteRoom = (room) => {
+        if (!room) return;
         if (room?.active_tenant) {
             showAlert(
                 'Tidak Dapat Dihapus',
@@ -468,13 +487,20 @@ export default function RoomManagement() {
             `Yakin ingin menghapus Kamar ${room?.room_number}? Data dan foto kamar akan dihapus.`,
             'confirmation',
             async () => {
+                if (mutatingRoomRef.current) return;
+                mutatingRoomRef.current = true;
                 try {
                     const roomId = room.uuid || room.id;
                     await api.delete(`/admin/rooms/${roomId}`);
-                    setDetailVisible(false);
-                    showAlert('Berhasil', `Kamar ${room.room_number} berhasil dihapus.`, 'success', fetchData);
+                    if (activeRoomIdRef.current === roomId) {
+                        setDetailVisible(false);
+                    }
+                    fetchData();
+                    showAlert('Berhasil', `Kamar ${room.room_number} berhasil dihapus.`, 'success');
                 } catch (e) {
                     showAlert('Gagal', e.response?.data?.message || 'Gagal menghapus kamar.', 'error');
+                } finally {
+                    mutatingRoomRef.current = false;
                 }
             },
             { confirmText: 'Hapus', cancelText: 'Batal' }

@@ -28,6 +28,7 @@ export default function ProfileScreen() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
 
   const [alertConfig, setAlertConfig] = useState({
     visible: false,
@@ -39,6 +40,7 @@ export default function ProfileScreen() {
 
   const fetchProfile = useCallback(async () => {
     try {
+      setFetchError(null);
       const response = await api.get('/me');
       const userData = response.data?.user || response.data;
       if (userData) {
@@ -69,7 +71,15 @@ export default function ProfileScreen() {
         return;
       }
       const localData = await AsyncStorage.getItem("userData");
-      if (localData) setUser(JSON.parse(localData));
+      if (localData) {
+        try {
+          setUser(JSON.parse(localData));
+        } catch {
+          setFetchError(error.response?.data?.message || "Gagal memuat profil. Periksa koneksi Anda.");
+        }
+      } else {
+        setFetchError(error.response?.data?.message || "Gagal memuat profil. Periksa koneksi Anda.");
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -115,6 +125,31 @@ export default function ProfileScreen() {
       <View style={styles.centered}>
         <ActivityIndicator size="large" color="#1e3a8a" />
         <Text style={styles.loadingText}>Memuat profil...</Text>
+      </View>
+    );
+  }
+
+  if (!user && fetchError) {
+    return (
+      <View style={styles.centered}>
+        <Ionicons name="cloud-offline-outline" size={52} color="#b91c1c" />
+        <Text style={[styles.loadingText, { fontWeight: "700", color: "#0f172a", marginTop: 12 }]}>
+          Gagal Memuat Profil
+        </Text>
+        <Text style={[styles.loadingText, { textAlign: "center", paddingHorizontal: 28, marginTop: 6 }]}>
+          {fetchError}
+        </Text>
+        <TouchableOpacity
+          onPress={() => {
+            setLoading(true);
+            fetchProfile();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Coba muat ulang profil"
+          style={{ marginTop: 16, minHeight: 44, paddingHorizontal: 22, backgroundColor: "#1e3a8a", borderRadius: 12, justifyContent: "center" }}
+        >
+          <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 14 }}>Coba Lagi</Text>
+        </TouchableOpacity>
       </View>
     );
   }

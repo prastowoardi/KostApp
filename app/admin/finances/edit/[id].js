@@ -37,6 +37,7 @@ export default function EditTransaction() {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const { id } = useLocalSearchParams();
+    const financeId = Array.isArray(id) ? id[0] : id;
 
     const [fetching, setFetching] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -46,6 +47,7 @@ export default function EditTransaction() {
 
     // Existing receipt from database
     const [existingReceipt, setExistingReceipt] = useState(null);
+    const [canRemoveReceipt, setCanRemoveReceipt] = useState(false);
     // Newly picked image from gallery
     const [newImage, setNewImage] = useState(null);
     const [newImageAsset, setNewImageAsset] = useState(null);
@@ -69,30 +71,47 @@ export default function EditTransaction() {
         message: '',
         type: 'success',
         onConfirm: () => {},
+        onClose: null,
     });
 
     const showAlert = (title, message, type = 'success', onConfirm = null) => {
+        const closeAndRun = () => {
+            setAlertConfig((prev) => ({ ...prev, visible: false }));
+            if (onConfirm) onConfirm();
+        };
         setAlertConfig({
             visible: true,
             title,
             message,
             type,
-            onConfirm: () => {
-                setAlertConfig((prev) => ({ ...prev, visible: false }));
-                if (onConfirm) onConfirm();
-            },
+            onConfirm: closeAndRun,
+            onClose: closeAndRun,
         });
     };
 
     useEffect(() => {
+        let cancelled = false;
         const loadInitialData = async () => {
-            if (!id || id === 'undefined') return;
+            setExistingReceipt(null);
+            setCanRemoveReceipt(false);
+            setNewImage(null);
+            setNewImageAsset(null);
+            setRemoveReceipt(false);
+
+            if (!financeId || financeId === 'undefined') {
+                setFetching(false);
+                showAlert('Error', 'ID transaksi tidak valid.', 'error', () => {
+                    router.back();
+                });
+                return;
+            }
             try {
                 setFetching(true);
                 const [financeRes, catRes] = await Promise.all([
-                    api.get(`/admin/finances/${id}`),
+                    api.get(`/admin/finances/${financeId}`),
                     api.get('/admin/categories'),
                 ]);
+                if (cancelled) return;
 
                 const data = financeRes.data?.data || financeRes.data;
                 if (data) {
@@ -118,6 +137,11 @@ export default function EditTransaction() {
                         data.payment?.receipt_url;
                     if (existingPath) {
                         setExistingReceipt(getStorageUrl(existingPath));
+                        const inheritedFromPayment = Boolean(
+                            data.payment?.receipt_path &&
+                            (!data.receipt_file || data.receipt_file === data.payment.receipt_path)
+                        );
+                        setCanRemoveReceipt(!inheritedFromPayment && Boolean(data.receipt_file));
                     }
                 }
 
@@ -126,6 +150,7 @@ export default function EditTransaction() {
                     expense: catRes.data?.expenseCategories || [],
                 });
             } catch (error) {
+                if (cancelled) return;
                 console.log('Error load finance for edit:', error.response?.data || error.message);
                 if (error.response?.status === 401) {
                     await clearAuthSession();
@@ -136,12 +161,15 @@ export default function EditTransaction() {
                     router.back();
                 });
             } finally {
-                setFetching(false);
+                if (!cancelled) setFetching(false);
             }
         };
 
         loadInitialData();
-    }, [id, router]);
+        return () => {
+            cancelled = true;
+        };
+    }, [financeId, router]);
 
     const pickImage = async () => {
         try {
@@ -176,9 +204,6 @@ export default function EditTransaction() {
         }
         if (!form.category) {
             return showAlert('Peringatan', 'Silakan pilih kategori transaksi.', 'warning');
-        }
-        if (!form.description.trim()) {
-            return showAlert('Peringatan', 'Deskripsi transaksi wajib diisi.', 'warning');
         }
 
         setSubmitting(true);
@@ -222,7 +247,7 @@ export default function EditTransaction() {
                 }
             }
 
-            await api.post(`/admin/finances/${id}`, formData, {
+            await api.post(`/admin/finances/${financeId}`, formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
                 },
@@ -474,13 +499,15 @@ export default function EditTransaction() {
                                     <Ionicons name="cloud-upload-outline" size={16} color="#2563eb" />
                                     <Text style={styles.receiptActionText}>Ganti File</Text>
                                 </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={styles.removeReceiptBtn}
-                                    onPress={() => setRemoveReceipt(true)}
-                                >
-                                    <Ionicons name="trash-outline" size={16} color="#ef4444" />
-                                    <Text style={styles.removeReceiptText}>Hapus</Text>
-                                </TouchableOpacity>
+                                {canRemoveReceipt ? (
+                                    <TouchableOpacity
+                                        style={styles.removeReceiptBtn}
+                                        onPress={() => setRemoveReceipt(true)}
+                                    >
+                                        <Ionicons name="trash-outline" size={16} color="#ef4444" />
+                                        <Text style={styles.removeReceiptText}>Hapus</Text>
+                                    </TouchableOpacity>
+                                ) : null}
                             </View>
                         </View>
                     ) : (
@@ -654,7 +681,7 @@ export default function EditTransaction() {
                 title={alertConfig.title}
                 message={alertConfig.message}
                 type={alertConfig.type}
-                onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
+                onClose={alertConfig.onClose || (() => setAlertConfig((prev) => ({ ...prev, visible: false })))}
                 onConfirm={alertConfig.onConfirm}
             />
         </View>

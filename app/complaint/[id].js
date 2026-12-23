@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Image,
@@ -22,7 +22,9 @@ import styles from '../../styles/complaintDetail.styles';
 export default function ComplaintDetailScreen() {
     const insets = useSafeAreaInsets();
     const { id } = useLocalSearchParams();
+    const complaintId = Array.isArray(id) ? id[0] : id;
     const router = useRouter();
+    const requestIdRef = useRef(0);
 
     const [complaint, setComplaint] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -31,11 +33,22 @@ export default function ComplaintDetailScreen() {
     const [selectedImg, setSelectedImg] = useState(null);
 
     const fetchDetail = useCallback(async () => {
+        const reqId = ++requestIdRef.current;
+        if (!complaintId || complaintId === 'undefined') {
+            setComplaint(null);
+            setFetchError('ID laporan tidak valid.');
+            setLoading(false);
+            return;
+        }
         try {
+            setLoading(true);
+            setComplaint(null);
             setFetchError(null);
-            const res = await api.get(`/complaints/${id}`);
+            const res = await api.get(`/complaints/${complaintId}`);
+            if (requestIdRef.current !== reqId) return;
             setComplaint(res.data?.data || res.data);
         } catch (e) {
+            if (requestIdRef.current !== reqId) return;
             console.log('Error fetch tenant complaint detail:', e.response?.data || e.message);
             if (e.response?.status === 401) {
                 await clearAuthSession();
@@ -44,9 +57,11 @@ export default function ComplaintDetailScreen() {
             }
             setFetchError(e.response?.data?.message || 'Gagal memuat detail laporan. Periksa koneksi Anda.');
         } finally {
-            setLoading(false);
+            if (requestIdRef.current === reqId) {
+                setLoading(false);
+            }
         }
-    }, [id, router]);
+    }, [complaintId, router]);
 
     useEffect(() => {
         fetchDetail();

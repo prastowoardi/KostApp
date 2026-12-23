@@ -38,8 +38,12 @@ export default function CustomSplashScreen({
     const containerFade = useRef(new Animated.Value(1)).current;
 
     const exitingRef = useRef(false);
+    const reduceMotionRef = useRef(reduceMotion);
+    const skipExitFadeRef = useRef(skipExitFade);
     const onExitStartRef = useRef(onExitStart);
     const onFinishRef = useRef(onFinish);
+    reduceMotionRef.current = reduceMotion;
+    skipExitFadeRef.current = skipExitFade;
     onExitStartRef.current = onExitStart;
     onFinishRef.current = onFinish;
 
@@ -101,7 +105,7 @@ export default function CustomSplashScreen({
         exitingRef.current = true;
         onExitStartRef.current?.();
 
-        if (reduceMotion || skipExitFade) {
+        if (reduceMotionRef.current || skipExitFadeRef.current) {
             containerFade.setValue(0);
             onFinishRef.current?.();
             return;
@@ -119,7 +123,7 @@ export default function CustomSplashScreen({
         return () => {
             exitAnim.stop();
         };
-    }, [ready, minTimeReached, reduceMotion, skipExitFade, containerFade]);
+    }, [ready, minTimeReached, containerFade]);
 
     // Use translateX instead of width so the progress fill stays on the native UI thread.
     const progressTranslateX = progressAnim.interpolate({

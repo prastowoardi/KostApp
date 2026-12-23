@@ -75,7 +75,11 @@ export default function FinanceDetail() {
     }, []);
 
     const fetchDetail = useCallback(async () => {
-        if (!financeId || financeId === 'undefined') return;
+        if (!financeId || financeId === 'undefined') {
+            setLoading(false);
+            showAlert('Error', 'ID transaksi tidak valid.', 'error', navigateBackToList);
+            return;
+        }
         try {
             setLoading(true);
             setImageError(false);

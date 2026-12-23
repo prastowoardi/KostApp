@@ -90,49 +90,56 @@ export const getStorageUrl = (path) => {
         return null;
     }
 
+    // Pass local device URIs and data URIs through untouched
+    if (/^(file|content|data|blob):/i.test(cleanPath)) {
+        return cleanPath;
+    }
+
     // If pointing to serrata.xyz/storage/ (in prod, files are hosted on files.serrata.xyz without /storage)
-    if (cleanPath.includes('serrata.xyz/storage/')) {
-        const parts = cleanPath.split('/storage/');
-        const relative = parts[parts.length - 1].replace(/^\/+/, '');
+    if (/^https?:\/\/([^/]+\.)?serrata\.xyz\/storage\//i.test(cleanPath)) {
+        const idx = cleanPath.indexOf('/storage/');
+        const relative = cleanPath.slice(idx + '/storage/'.length).replace(/^\/+/, '');
         return `${FILES_URL}/${relative}`;
     }
 
     // Already full URL on files.serrata.xyz
-    if (cleanPath.startsWith('https://files.serrata.xyz') || cleanPath.startsWith('http://files.serrata.xyz')) {
+    if (/^https?:\/\/files\.serrata\.xyz(\/|$)/i.test(cleanPath)) {
         return cleanPath;
     }
 
-    // If it contains /storage/ on another host (e.g. localhost or dev server)
-    if (cleanPath.includes('/storage/')) {
-        const parts = cleanPath.split('/storage/');
-        const relative = parts[parts.length - 1].replace(/^\/+/, '');
-        if (IS_PROD) {
-            return `${FILES_URL}/${relative}`;
+    // If it contains /storage/ on our API host or localhost/dev server
+    if (/^https?:\/\//i.test(cleanPath)) {
+        let parsedHost = '';
+        let baseHost = '';
+        try {
+            parsedHost = new URL(cleanPath).hostname.toLowerCase();
+            baseHost = new URL(BASE_URL).hostname.toLowerCase();
+        } catch {
+            return cleanPath;
         }
-        return `${STORAGE_URL}/${relative}`;
-    }
 
-    // If it's an absolute URL with localhost or 127.0.0.1
-    if (
-        cleanPath.startsWith('http://localhost') ||
-        cleanPath.startsWith('http://127.0.0.1') ||
-        cleanPath.startsWith('https://localhost') ||
-        cleanPath.startsWith('https://127.0.0.1')
-    ) {
-        if (IS_PROD) {
-            const stripped = cleanPath.replace(/^https?:\/\/[^/]+\/?(storage\/)?/, '');
-            return `${FILES_URL}/${stripped}`;
+        const isLocalHost = parsedHost === 'localhost' || parsedHost === '127.0.0.1';
+        const isAppHost = parsedHost === baseHost;
+        const storageIdx = cleanPath.indexOf('/storage/');
+
+        if ((isLocalHost || isAppHost) && storageIdx >= 0) {
+            const relative = cleanPath.slice(storageIdx + '/storage/'.length).replace(/^\/+/, '');
+            return IS_PROD ? `${FILES_URL}/${relative}` : `${STORAGE_URL}/${relative}`;
         }
-        return cleanPath.replace(/^https?:\/\/[^/]+/, BASE_URL);
-    }
 
-    // 5. If it's any other full HTTP/HTTPS URL
-    if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://')) {
+        if (isLocalHost) {
+            if (IS_PROD) {
+                const stripped = cleanPath.replace(/^https?:\/\/[^/]+\/?(storage\/)?/, '');
+                return `${FILES_URL}/${stripped}`;
+            }
+            return cleanPath.replace(/^https?:\/\/[^/]+/, BASE_URL);
+        }
+
         return cleanPath;
     }
 
-    // 6. Relative path (e.g. "receipts/xxx.jpg" or "proofs/xxx.jpg")
-    const stripped = cleanPath.replace(/^\/?storage\/?/, '').replace(/^\/+/, '');
+    // Relative path (e.g. "receipts/xxx.jpg" or "storage/proofs/xxx.jpg")
+    const stripped = cleanPath.replace(/^\/?storage\//, '').replace(/^\/+/, '');
     if (IS_PROD) {
         return `${FILES_URL}/${stripped}`;
     }
@@ -154,10 +161,13 @@ export const getFallbackStorageUrl = (path) => {
     if (!cleanPath || cleanPath === '[object Object]' || cleanPath === 'undefined' || cleanPath === 'null') {
         return null;
     }
+    if (/^(file|content|data|blob):/i.test(cleanPath)) {
+        return null;
+    }
 
     const stripped = cleanPath
         .replace(/^https?:\/\/[^/]+\/?(storage\/)?/, '')
-        .replace(/^\/?storage\/?/, '')
+        .replace(/^\/?storage\//, '')
         .replace(/^\/+/, '');
 
     if (!stripped) return null;
@@ -382,17 +392,38 @@ export const formatPaymentDateTime = (receiptOrDate, fallbackTime = null) => {
         'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
     ];
 
-    // If ISO UTC string (contains 'T' or 'Z'), convert to local Date
+    // If ISO UTC string (contains 'T' or 'Z'), format explicitly in WIB (Asia/Jakarta)
     if (str.includes('T') || str.endsWith('Z')) {
         const d = new Date(str);
         if (!isNaN(d.getTime())) {
-            const day = d.getDate();
-            const monthName = months[d.getMonth()];
-            const year = d.getFullYear();
-            const hours = String(d.getHours()).padStart(2, '0');
-            const minutes = String(d.getMinutes()).padStart(2, '0');
-            const timePart = fallbackTime || `${hours}:${minutes}`;
-            return `${day} ${monthName} ${year} jam ${timePart} WIB`;
+            try {
+                const partsMap = Object.fromEntries(
+                    new Intl.DateTimeFormat('en-GB', {
+                        timeZone: 'Asia/Jakarta',
+                        day: 'numeric',
+                        month: 'numeric',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: false,
+                    })
+                        .formatToParts(d)
+                        .map((p) => [p.type, p.value])
+                );
+                const day = parseInt(partsMap.day, 10);
+                const monthName = months[parseInt(partsMap.month, 10) - 1];
+                const year = partsMap.year;
+                const timePart = fallbackTime || `${partsMap.hour}:${partsMap.minute}`;
+                return `${day} ${monthName} ${year} jam ${timePart} WIB`;
+            } catch {
+                const day = d.getDate();
+                const monthName = months[d.getMonth()];
+                const year = d.getFullYear();
+                const hours = String(d.getHours()).padStart(2, '0');
+                const minutes = String(d.getMinutes()).padStart(2, '0');
+                const timePart = fallbackTime || `${hours}:${minutes}`;
+                return `${day} ${monthName} ${year} jam ${timePart}`;
+            }
         }
     }
 
@@ -403,8 +434,11 @@ export const formatPaymentDateTime = (receiptOrDate, fallbackTime = null) => {
         const monthIndex = parseInt(parts[1], 10) - 1;
         const day = parseInt(parts[2], 10);
         if (monthIndex >= 0 && monthIndex < 12 && !isNaN(day) && !isNaN(year)) {
-            const timePart = fallbackTime || (str.split(' ')[1] ? str.split(' ')[1].slice(0, 5) : getLocalTimeString());
-            return `${day} ${months[monthIndex]} ${year} jam ${timePart} WIB`;
+            const rawTime = fallbackTime || (str.split(' ')[1] ? str.split(' ')[1].slice(0, 5) : null);
+            if (!rawTime) {
+                return `${day} ${months[monthIndex]} ${year}`;
+            }
+            return `${day} ${months[monthIndex]} ${year} jam ${rawTime} WIB`;
         }
     }
 

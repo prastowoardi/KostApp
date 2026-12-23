@@ -58,7 +58,13 @@ if (!version && fs.existsSync(buildVersionPath)) {
 if (!version) version = '1.0.0';
 
 const EPOCH_START = 1704067200000;
-const versionCode = Number(getFlag('--version-code=') || meta.versionCode || Math.floor((Date.now() - EPOCH_START) / 1000));
+const explicitVersion = getFlag('--version=');
+const explicitVersionCode = getFlag('--version-code=');
+const versionOverridden = Boolean(apkUrlOverride || (explicitVersion && explicitVersion !== meta.version));
+const versionCode = Number(
+    explicitVersionCode ||
+    (!versionOverridden && meta.versionCode ? meta.versionCode : Math.floor((Date.now() - EPOCH_START) / 1000))
+);
 const apkPath = path.resolve(projectRoot, meta.apkPath || 'builds/SerrataKost-latest.apk');
 
 if (!apkUrlOverride && !fs.existsSync(apkPath)) {

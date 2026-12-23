@@ -21,7 +21,7 @@ import GlobalAlert from '../../../components/GlobalAlert';
 import KeyboardAwareView from '../../../components/KeyboardAwareView';
 import SmoothModal from '../../../components/SmoothModal';
 import api, { clearAuthSession } from '../../../helpers/api';
-import { formatDate, getLocalDateString, resolveImageUpload } from '../../../helpers/formatters';
+import { formatDate, getLocalDateString, parseLocalDate, resolveImageUpload } from '../../../helpers/formatters';
 import styles from '../../../styles/adminFinanceCreate.styles';
 
 export default function CreateTransaction() {
@@ -49,18 +49,21 @@ export default function CreateTransaction() {
         message: '',
         type: 'success',
         onConfirm: () => {},
+        onClose: null,
     });
 
     const showAlert = (title, message, type = 'success', onConfirm = null) => {
+        const closeAndRun = () => {
+            setAlertConfig((prev) => ({ ...prev, visible: false }));
+            if (onConfirm) onConfirm();
+        };
         setAlertConfig({
             visible: true,
             title,
             message,
             type,
-            onConfirm: () => {
-                setAlertConfig((prev) => ({ ...prev, visible: false }));
-                if (onConfirm) onConfirm();
-            },
+            onConfirm: closeAndRun,
+            onClose: closeAndRun,
         });
     };
 
@@ -363,7 +366,7 @@ export default function CreateTransaction() {
             <DateTimePickerModal
                 isVisible={showDatePicker}
                 mode="date"
-                date={new Date(form.transaction_date || new Date())}
+                date={parseLocalDate(form.transaction_date)}
                 onConfirm={(date) => {
                     setForm((prev) => ({ ...prev, transaction_date: getLocalDateString(date) }));
                     setShowDatePicker(false);
@@ -415,7 +418,7 @@ export default function CreateTransaction() {
                 title={alertConfig.title}
                 message={alertConfig.message}
                 type={alertConfig.type}
-                onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
+                onClose={alertConfig.onClose || (() => setAlertConfig((prev) => ({ ...prev, visible: false })))}
                 onConfirm={alertConfig.onConfirm}
             />
         </View>

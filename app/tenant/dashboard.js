@@ -191,6 +191,7 @@ export default function TenantDashboard() {
       title: "Konfirmasi Keluar",
       message: "Apakah Anda yakin ingin keluar dari akun penghuni?",
       type: "confirmation",
+      confirmText: "Keluar",
       onConfirm: async () => {
         await logoutSession();
         setAlertConfig((prev) => ({ ...prev, visible: false }));
@@ -208,6 +209,7 @@ export default function TenantDashboard() {
         title: "Error",
         message: "Gagal membuka aplikasi WhatsApp.",
         type: "error",
+        confirmText: "OK",
         onConfirm: () => setAlertConfig((prev) => ({ ...prev, visible: false })),
       });
     });
@@ -679,7 +681,7 @@ export default function TenantDashboard() {
         type={alertConfig.type}
         onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
         onConfirm={alertConfig.onConfirm}
-        confirmText="Keluar"
+        confirmText={alertConfig.confirmText || "OK"}
         cancelText="Batal"
       />
     </View>

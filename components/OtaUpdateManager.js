@@ -56,6 +56,9 @@ export default function OtaUpdateManager() {
     const downloadCancelledRef = useRef(false);
     const downloadInFlightRef = useRef(false);
     const downloadIdRef = useRef(0);
+    const phaseRef = useRef('idle');
+    const unmountedRef = useRef(false);
+    phaseRef.current = phase;
 
     const showAlert = useCallback((title, message, type = 'info') => {
         setAlertConfig({
@@ -68,6 +71,7 @@ export default function OtaUpdateManager() {
 
     const runUpdateFlow = useCallback(async ({ manual = false } = {}) => {
         if (isRunningRef.current) return;
+        if (['apk_downloading', 'apk_downloaded', 'reloading'].includes(phaseRef.current)) return;
 
         if (manual && readyUpdateRef.current) {
             setDownloadedManifest(readyUpdateRef.current);
@@ -213,9 +217,15 @@ export default function OtaUpdateManager() {
         });
 
         return () => {
+            unmountedRef.current = true;
             clearTimeout(initialTimer);
             appStateSub.remove();
             unsubscribeManual();
+            downloadIdRef.current += 1;
+            downloadCancelledRef.current = true;
+            downloadInFlightRef.current = false;
+            downloadTaskRef.current?.cancelAsync?.().catch(() => {});
+            downloadTaskRef.current = null;
         };
     }, [runUpdateFlow]);
 
@@ -293,8 +303,8 @@ export default function OtaUpdateManager() {
                 downloadTaskRef.current = null;
             }
 
-            if (downloadCancelledRef.current || downloadIdRef.current !== myDownloadId || !result?.uri) {
-                if (downloadIdRef.current === myDownloadId) setPhase('idle');
+            if (downloadCancelledRef.current || unmountedRef.current || downloadIdRef.current !== myDownloadId || !result?.uri) {
+                if (!unmountedRef.current && downloadIdRef.current === myDownloadId) setPhase('idle');
                 return;
             }
 
@@ -303,6 +313,7 @@ export default function OtaUpdateManager() {
                 throw new Error(`HTTP ${result.status}`);
             }
 
+            if (unmountedRef.current || downloadIdRef.current !== myDownloadId) return;
             setDownloadedApkUri(result.uri);
             setPhase('apk_downloaded');
 

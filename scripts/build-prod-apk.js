@@ -92,7 +92,8 @@ if (!fs.existsSync(localPropertiesPath)) {
 
     const foundSdk = defaultSdkPaths.find(p => fs.existsSync(p));
     if (foundSdk) {
-        fs.writeFileSync(localPropertiesPath, `sdk.dir=${foundSdk}\n`);
+        const escapedSdk = foundSdk.replace(/\\/g, '\\\\');
+        fs.writeFileSync(localPropertiesPath, `sdk.dir=${escapedSdk}\n`);
         console.log(`ℹ️  Dibuat android/local.properties dengan sdk.dir=${foundSdk}`);
     } else {
         console.warn('⚠️  Peringatan: Android SDK tidak terdeteksi otomatis. Pastikan ANDROID_HOME sudah tersetel.');
@@ -152,6 +153,7 @@ function syncAssetsIfNeeded() {
             cwd: projectRoot,
             env: process.env,
             stdio: 'inherit',
+            shell: isWindows,
         });
 
         if (buildGradleBak && fs.existsSync(buildGradlePath)) {
@@ -200,8 +202,13 @@ const result = spawnSync(gradlewCmd, gradleArgs, {
     cwd: androidDir,
     env,
     stdio: 'inherit',
+    shell: isWindows,
 });
 
+if (result.error) {
+    console.error('\n❌ Gagal menjalankan Gradle:', result.error.message || result.error);
+    process.exit(1);
+}
 if (result.status !== 0) {
     console.error('\n❌ Build gagal! Silakan periksa pesan error di atas.');
     process.exit(result.status || 1);

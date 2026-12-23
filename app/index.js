@@ -130,7 +130,7 @@ export default function LoginScreen() {
                     setAuthResult({ isLoggedIn: true, target });
                     syncPushTokenWithBackend().catch(() => {});
                     return;
-                } else if (!cleanToken && isMounted) {
+                } else if (isMounted) {
                     await clearAuthSession();
                 }
             } catch {
@@ -329,6 +329,7 @@ export default function LoginScreen() {
                 const { token, user } = response.data;
                 const cleanToken = token.toString().replace(/"/g, '').trim();
 
+                await AsyncStorage.multiRemove(['cached_admin_stats', 'cached_tenant_data']);
                 await AsyncStorage.setItem('userToken', cleanToken);
                 await AsyncStorage.setItem('userData', JSON.stringify(user));
                 if (pushToken) {

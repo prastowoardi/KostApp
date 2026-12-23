@@ -364,7 +364,8 @@ export default function FinanceIndex() {
                 {hasReceipt && (
                     <TouchableOpacity
                         style={styles.cardReceiptBtn}
-                        onPress={() => {
+                        onPress={(e) => {
+                            e?.stopPropagation?.();
                             if (receiptUri.toLowerCase().includes('.pdf')) {
                                 Linking.openURL(receiptUri).catch(() => {});
                             } else {

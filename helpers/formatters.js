@@ -16,14 +16,39 @@ export const formatRupiah = (value) => {
 };
 
 /**
+ * Parse YYYY-MM-DD, YYYY-MM, or space-separated SQL timestamps safely across Hermes/JSC and timezones.
+ */
+const parseSafeDate = (dateString) => {
+    if (!dateString) return null;
+    if (dateString instanceof Date) return isNaN(dateString.getTime()) ? null : dateString;
+    const str = String(dateString).trim();
+    if (!str) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+    }
+    if (/^\d{4}-\d{2}$/.test(str)) {
+        const [y, m] = str.split('-').map(Number);
+        return new Date(y, m - 1, 1);
+    }
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(str)) {
+        const normalized = str.replace(' ', 'T');
+        const d = new Date(normalized);
+        if (!isNaN(d.getTime())) return d;
+    }
+    const d = new Date(str);
+    return isNaN(d.getTime()) ? null : d;
+};
+
+/**
  * Format raw date string into standard Indonesian date format.
  * Example: "2026-10-30" -> "30 Okt 2026"
  */
 export const formatDate = (dateString, withTime = false) => {
     if (!dateString) return '-';
     try {
-        const date = new Date(dateString);
-        if (isNaN(date.getTime())) return '-';
+        const date = parseSafeDate(dateString);
+        if (!date) return '-';
         
         const options = {
             day: 'numeric',
@@ -44,8 +69,8 @@ export const formatDate = (dateString, withTime = false) => {
 export const formatMonthYear = (dateString) => {
     if (!dateString) return '-';
     try {
-        const date = new Date(dateString);
-        if (isNaN(date.getTime())) return '-';
+        const date = parseSafeDate(dateString);
+        if (!date) return '-';
         return date.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
     } catch {
         return '-';

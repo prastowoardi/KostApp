@@ -89,7 +89,7 @@ function ask(question, hidden = false) {
         rl.question(question, (answer) => {
             rl.close();
             if (hidden) process.stdout.write('\n');
-            resolve(answer.trim());
+            resolve(hidden ? answer : answer.trim());
         });
     });
 }

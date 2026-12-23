@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Image,
@@ -28,6 +28,7 @@ export default function FinanceDetail() {
     const financeId = Array.isArray(id) ? id[0] : id;
 
     const [loading, setLoading] = useState(true);
+    const requestIdRef = useRef(0);
     const [deleting, setDeleting] = useState(false);
     const [item, setItem] = useState(null);
     const [isImageModalVisible, setImageModalVisible] = useState(false);
@@ -80,14 +81,17 @@ export default function FinanceDetail() {
             showAlert('Error', 'ID transaksi tidak valid.', 'error', navigateBackToList);
             return;
         }
+        const reqId = ++requestIdRef.current;
         try {
             setLoading(true);
             setImageError(false);
             setUseFallbackUri(false);
             setImageLoading(false);
             const response = await api.get(`/admin/finances/${financeId}`);
+            if (requestIdRef.current !== reqId) return;
             setItem(response.data?.data || response.data);
         } catch (error) {
+            if (requestIdRef.current !== reqId) return;
             console.log('Error fetch finance detail:', error.response?.data || error.message);
             if (error.response?.status === 401) {
                 await clearAuthSession();
@@ -96,7 +100,7 @@ export default function FinanceDetail() {
             }
             showAlert('Error', 'Data transaksi tidak ditemukan.', 'error', navigateBackToList);
         } finally {
-            setLoading(false);
+            if (requestIdRef.current === reqId) setLoading(false);
         }
     }, [financeId, navigateBackToList, router, showAlert]);
 
@@ -188,7 +192,7 @@ export default function FinanceDetail() {
                 >
                     <View style={styles.headerTop}>
                         <TouchableOpacity
-                            onPress={() => router.back()}
+                            onPress={navigateBackToList}
                             style={styles.backBtn}
                             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                             activeOpacity={0.7}
@@ -363,7 +367,7 @@ export default function FinanceDetail() {
 
                     <TouchableOpacity
                         style={styles.backActionBtn}
-                        onPress={() => router.back()}
+                        onPress={navigateBackToList}
                         activeOpacity={0.8}
                     >
                         <Ionicons name="arrow-back-outline" size={18} color="#475569" />

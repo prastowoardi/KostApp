@@ -74,6 +74,18 @@ export default function OtaUpdateManager() {
         if (['apk_downloading', 'apk_downloaded', 'reloading'].includes(phaseRef.current)) return;
 
         if (manual && readyUpdateRef.current) {
+            if (Platform.OS === 'android') {
+                try {
+                    const apkCheck = await checkForApkUpdateAsync();
+                    if (apkCheck?.available && apkCheck.release) {
+                        setApkInfo(apkCheck);
+                        setPhase('apk_available');
+                        return;
+                    }
+                } catch {
+                    // Fallback to cached ready OTA modal below
+                }
+            }
             setDownloadedManifest(readyUpdateRef.current);
             setPhase('ready');
             return;

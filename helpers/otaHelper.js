@@ -52,7 +52,12 @@ export async function checkForOtaUpdateAsync() {
         };
     } catch (error) {
         const msg = String(error?.message || '').toLowerCase();
-        if (msg.includes('no channel named') || msg.includes('404')) {
+        if (
+            msg.includes('no channel named') ||
+            msg.includes('channel not found') ||
+            error?.status === 404 ||
+            error?.response?.status === 404
+        ) {
             return { status: 'no-channel' };
         }
         throw error;

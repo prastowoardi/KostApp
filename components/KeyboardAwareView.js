@@ -65,7 +65,7 @@ export default function KeyboardAwareView({
             style={[style, androidPadding > 0 && { paddingBottom: androidPadding }]}
             onLayout={(event) => {
                 const height = event.nativeEvent.layout.height;
-                if (keyboardHeightRef.current === 0 || restingWidthRef.current !== windowWidth) {
+                if (keyboardHeightRef.current === 0) {
                     restingHeightRef.current = height;
                     restingWidthRef.current = windowWidth;
                 }

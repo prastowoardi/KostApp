@@ -54,10 +54,10 @@ if (versionArg) {
     nextVersion = parts.join('.');
 }
 
-// Persist only to untracked .build_version (never touches app.json or package.json!)
-if (nextVersion !== appVersion || !fs.existsSync(buildVersionPath)) {
-    fs.writeFileSync(buildVersionPath, nextVersion + '\n', 'utf8');
-    console.log(`\n🚀 Versi aplikasi otomatis dinaikkan: v${appVersion} ➜ v${nextVersion} (Git tetap bersih!)`);
+// Defer persisting .build_version until Gradle assembleRelease succeeds
+const shouldPersistBuildVersion = nextVersion !== appVersion || !fs.existsSync(buildVersionPath);
+if (nextVersion !== appVersion) {
+    console.log(`\n🚀 Versi target build: v${appVersion} ➜ v${nextVersion} (disimpan setelah build sukses)`);
     appVersion = nextVersion;
 }
 
@@ -233,6 +233,10 @@ let sourceApk = apkFiles.find(f => f === 'serrata.apk' || f === 'app-release.apk
 const sourceApkPath = path.join(apkDir, sourceApk);
 
 // 5. Ensure builds directory exists
+if (shouldPersistBuildVersion) {
+    fs.writeFileSync(buildVersionPath, appVersion + '\n', 'utf8');
+    console.log(`✅ Versi disimpan ke .build_version: v${appVersion}`);
+}
 if (!fs.existsSync(buildsDir)) {
     fs.mkdirSync(buildsDir, { recursive: true });
 }

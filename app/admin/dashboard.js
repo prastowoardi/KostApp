@@ -25,7 +25,7 @@ import GlobalAlert from "../../components/GlobalAlert";
 import LoadingScreen from "../../components/LoadingScreen";
 import SmoothModal from "../../components/SmoothModal";
 import api, { clearAuthSession, getCleanToken, logoutSession } from "../../helpers/api";
-import { formatRupiah, getInitials, formatMonthYear, getStorageUrl, getFallbackStorageUrl } from "../../helpers/formatters";
+import { formatRupiah, getInitials, formatPeriodIndo, getStorageUrl, getFallbackStorageUrl } from "../../helpers/formatters";
 import { useAppStateResume } from "../../helpers/useAppStateResume";
 import { syncPushTokenWithBackend } from "../../helpers/notificationHelper";
 import { getAppVersionLabel, triggerOtaUpdateCheck } from "../../helpers/otaHelper";
@@ -77,6 +77,7 @@ export default function AdminDashboard() {
     const [zoomImage, setZoomImage] = useState(null);
     const [detailImgFailed, setDetailImgFailed] = useState(false);
     const statsRef = useRef(null);
+    const hasMountedFocusRef = useRef(false);
 
     // Keep ref in sync for callbacks
     useEffect(() => {
@@ -197,16 +198,20 @@ export default function AdminDashboard() {
         return () => {
             isMounted = false;
         };
-    }, [fetchAdminData]);
+    }, [fetchAdminData, router]);
 
     // Auto-refresh when app resumes from background / inactivity
     useAppStateResume(() => {
         fetchAdminData({ silent: true });
     });
 
-    // Auto-refresh when screen gains focus
+    // Auto-refresh when screen gains focus (skip initial mount already handled by useEffect)
     useFocusEffect(
         useCallback(() => {
+            if (!hasMountedFocusRef.current) {
+                hasMountedFocusRef.current = true;
+                return;
+            }
             fetchAdminData({ silent: true });
         }, [fetchAdminData])
     );
@@ -1005,7 +1010,7 @@ export default function AdminDashboard() {
                                                 <View style={styles.payModalRow}>
                                                     <Text style={styles.payModalLabel}>Periode Sewa</Text>
                                                     <Text style={styles.payModalValue}>
-                                                        {formatMonthYear(selectedPayment.period_month)}
+                                                        {formatPeriodIndo(selectedPayment.period_month)}
                                                     </Text>
                                                 </View>
                                             ) : null}
@@ -1077,7 +1082,7 @@ export default function AdminDashboard() {
                                                 <TouchableOpacity
                                                     style={styles.payModalBtnWa}
                                                     onPress={() => {
-                                                        const cleanPhone = selectedPayment.tenant_phone.replace(/\D/g, '');
+                                                        const cleanPhone = String(selectedPayment.tenant_phone).replace(/\D/g, '');
                                                         const waPhone = cleanPhone.startsWith('0') ? '62' + cleanPhone.slice(1) : cleanPhone;
                                                         Linking.openURL(`https://wa.me/${waPhone}`).catch(() => {});
                                                     }}

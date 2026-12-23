@@ -26,7 +26,7 @@ import KeyboardAwareView from '../../components/KeyboardAwareView';
 import LoadingScreen from '../../components/LoadingScreen';
 import SmoothModal from '../../components/SmoothModal';
 import api, { BASE_URL, clearAuthSession, getCleanToken } from '../../helpers/api';
-import { formatRupiah, formatDate, getLocalDateString, resolveImageUpload, toLocalIsoDate } from '../../helpers/formatters';
+import { formatRupiah, formatDate, formatPeriodIndo, getLocalDateString, resolveImageUpload, toLocalIsoDate } from '../../helpers/formatters';
 import styles from '../../styles/adminTenant.styles';
 
 export default function ManageTenant() {
@@ -308,6 +308,10 @@ export default function ManageTenant() {
                     formData.append('exit_date', '');
                 }
                 if (form.password) {
+                    if (form.password.length < 8) {
+                        setLoading(false);
+                        return showAlert('Password Terlalu Pendek', 'Password baru minimal 8 karakter.', 'warning');
+                    }
                     formData.append('password', form.password);
                 }
 
@@ -423,6 +427,7 @@ export default function ManageTenant() {
             const start = new Date(entryDate);
             const end = status === 'inactive' && exitDate ? new Date(exitDate) : new Date();
             if (isNaN(start.getTime()) || isNaN(end.getTime())) return '-';
+            if (end.getTime() < start.getTime()) return 'Belum Masuk';
 
             let months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
             let days = end.getDate() - start.getDate();
@@ -955,7 +960,7 @@ export default function ManageTenant() {
                                                 <View style={{ flex: 1 }}>
                                                     <Text style={styles.invoiceText}>#{p.invoice_number || 'INV'}</Text>
                                                     <Text style={styles.periodText}>
-                                                        Periode: {p.period_month ? formatDate(p.period_month) : '-'}
+                                                        Periode: {p.period_month ? formatPeriodIndo(p.period_month) : '-'}
                                                     </Text>
                                                     <Text style={styles.paymentAmount}>
                                                         {formatRupiah(p.total || p.amount)}

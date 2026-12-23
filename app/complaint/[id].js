@@ -215,18 +215,23 @@ export default function ComplaintDetailScreen() {
                     {/* Lampiran Foto */}
                     <Text style={styles.label}>Foto Bukti Lampiran</Text>
                     <View style={styles.imageGrid}>
-                        {complaint.images && complaint.images.length > 0 ? (
-                            complaint.images.map((img, index) => (
+                    {complaint.images && complaint.images.length > 0 ? (
+                        complaint.images.map((img, index) => {
+                            const rawKey = typeof img === 'string'
+                                ? img
+                                : (img?.uuid || img?.id || img?.image_path || img?.path || img?.url || img?.uri);
+                            return (
                                 <ComplaintTenantThumb
-                                    key={index}
+                                    key={rawKey || index}
                                     img={img}
                                     onZoom={(uri) => {
                                         setSelectedImg(uri);
                                         setModalVisible(true);
                                     }}
                                 />
-                            ))
-                        ) : (
+                            );
+                        })
+                    ) : (
                             <View style={styles.noImage}>
                                 <Ionicons name="image-outline" size={28} color="#cbd5e1" />
                                 <Text style={styles.noImageText}>Tidak ada foto lampiran</Text>
@@ -244,6 +249,10 @@ const ComplaintTenantThumb = ({ img, onZoom }) => {
     const primary = getStorageUrl(rawPath);
     const fallback = getFallbackStorageUrl(rawPath);
     const [uri, setUri] = useState(primary);
+
+    useEffect(() => {
+        setUri(primary);
+    }, [primary]);
 
     if (!uri) return null;
 

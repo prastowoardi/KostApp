@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import {
     ActivityIndicator,
     FlatList,
@@ -66,9 +66,11 @@ export default function AdminComplaints() {
     }
   }, [router]);
 
-  useEffect(() => {
-    fetchComplaints();
-  }, [fetchComplaints]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchComplaints();
+    }, [fetchComplaints])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -76,7 +78,8 @@ export default function AdminComplaints() {
   };
 
   const handleUpdateStatus = async (status) => {
-    if (!reply && status === "resolved") {
+    const trimmedReply = reply.trim();
+    if (!trimmedReply && status === "resolved") {
       showAlert(
         "Oops",
         "Berikan pesan solusi sebelum menyelesaikan laporan.",
@@ -92,7 +95,7 @@ export default function AdminComplaints() {
     try {
       await api.post(`/admin/complaints/${targetId}/respond`, {
         status: dbStatus,
-        response: reply,
+        response: trimmedReply,
       });
 
       showAlert("Berhasil", "Laporan berhasil diperbarui.", "success");
@@ -100,6 +103,11 @@ export default function AdminComplaints() {
       setReply("");
       fetchComplaints();
     } catch (e) {
+      if (e.response?.status === 401) {
+        await clearAuthSession();
+        router.replace("/");
+        return;
+      }
       showAlert(
         "Gagal",
         e.response?.data?.message || "Terjadi kesalahan sistem.",
@@ -309,7 +317,7 @@ export default function AdminComplaints() {
         </View>
 
         <Text style={styles.modalSub}>
-          {selectedItem?.title} • {selectedItem?.tenant?.name}
+          {selectedItem?.title} • {selectedItem?.tenant?.user?.name || selectedItem?.tenant?.name || "Penghuni"}
         </Text>
 
         <TextInput

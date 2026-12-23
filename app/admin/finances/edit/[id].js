@@ -25,6 +25,7 @@ import SmoothModal from '../../../../components/SmoothModal';
 import api, { clearAuthSession } from '../../../../helpers/api';
 import {
     formatDate,
+    getFallbackStorageUrl,
     getLocalDateString,
     getStorageUrl,
     parseLocalDate,
@@ -47,6 +48,8 @@ export default function EditTransaction() {
 
     // Existing receipt from database
     const [existingReceipt, setExistingReceipt] = useState(null);
+    const [existingReceiptFallback, setExistingReceiptFallback] = useState(null);
+    const [useExistingFallback, setUseExistingFallback] = useState(false);
     const [canRemoveReceipt, setCanRemoveReceipt] = useState(false);
     // Newly picked image from gallery
     const [newImage, setNewImage] = useState(null);
@@ -93,6 +96,8 @@ export default function EditTransaction() {
         let cancelled = false;
         const loadInitialData = async () => {
             setExistingReceipt(null);
+            setExistingReceiptFallback(null);
+            setUseExistingFallback(false);
             setCanRemoveReceipt(false);
             setNewImage(null);
             setNewImageAsset(null);
@@ -109,7 +114,7 @@ export default function EditTransaction() {
                 setFetching(true);
                 const [financeRes, catRes] = await Promise.all([
                     api.get(`/admin/finances/${financeId}`),
-                    api.get('/admin/categories'),
+                    api.get('/admin/categories').catch(() => null),
                 ]);
                 if (cancelled) return;
 
@@ -137,6 +142,7 @@ export default function EditTransaction() {
                         data.payment?.receipt_url;
                     if (existingPath) {
                         setExistingReceipt(getStorageUrl(existingPath));
+                        setExistingReceiptFallback(getFallbackStorageUrl(existingPath));
                         const inheritedFromPayment = Boolean(
                             data.payment?.receipt_path &&
                             (!data.receipt_file || data.receipt_file === data.payment.receipt_path)
@@ -145,10 +151,12 @@ export default function EditTransaction() {
                     }
                 }
 
-                setCategories({
-                    income: catRes.data?.incomeCategories || [],
-                    expense: catRes.data?.expenseCategories || [],
-                });
+                if (catRes) {
+                    setCategories({
+                        income: catRes.data?.incomeCategories || [],
+                        expense: catRes.data?.expenseCategories || [],
+                    });
+                }
             } catch (error) {
                 if (cancelled) return;
                 console.log('Error load finance for edit:', error.response?.data || error.message);
@@ -258,6 +266,11 @@ export default function EditTransaction() {
             });
         } catch (error) {
             console.log('Error update finance:', error.response?.data || error.message);
+            if (error.response?.status === 401) {
+                await clearAuthSession();
+                router.replace('/');
+                return;
+            }
             const msg = error.response?.data?.message || 'Gagal memperbarui transaksi.';
             showAlert('Gagal', msg, 'error');
         } finally {
@@ -266,7 +279,10 @@ export default function EditTransaction() {
     };
 
     const currentCategoryList = form.type === 'income' ? categories.income : categories.expense;
-    const activePreviewUri = newImage || (!removeReceipt ? existingReceipt : null);
+    const resolvedExistingReceipt = useExistingFallback && existingReceiptFallback
+        ? existingReceiptFallback
+        : existingReceipt;
+    const activePreviewUri = newImage || (!removeReceipt ? resolvedExistingReceipt : null);
 
     if (fetching) {
         return (
@@ -472,7 +488,15 @@ export default function EditTransaction() {
                                         </Text>
                                     </View>
                                 ) : (
-                                    <Image source={{ uri: existingReceipt }} style={styles.imagePreview} />
+                                    <Image
+                                        source={{ uri: resolvedExistingReceipt }}
+                                        style={styles.imagePreview}
+                                        onError={() => {
+                                            if (!useExistingFallback && existingReceiptFallback) {
+                                                setUseExistingFallback(true);
+                                            }
+                                        }}
+                                    />
                                 )}
                                 <View style={styles.receiptBadge}>
                                     <Text style={styles.receiptBadgeText}>File Saat Ini</Text>
@@ -649,6 +673,11 @@ export default function EditTransaction() {
                                 source={{ uri: activePreviewUri }}
                                 style={{ width: '100%', height: 350 }}
                                 resizeMode="contain"
+                                onError={() => {
+                                    if (!newImage && !useExistingFallback && existingReceiptFallback) {
+                                        setUseExistingFallback(true);
+                                    }
+                                }}
                             />
                         ) : null}
                         {activePreviewUri ? (

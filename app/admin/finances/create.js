@@ -159,6 +159,11 @@ export default function CreateTransaction() {
             });
         } catch (error) {
             console.log('Error save transaction:', error.response?.data || error.message);
+            if (error.response?.status === 401) {
+                await clearAuthSession();
+                router.replace('/');
+                return;
+            }
             const msg = error.response?.data?.message || 'Gagal menyimpan transaksi.';
             showAlert('Gagal', msg, 'error');
         } finally {

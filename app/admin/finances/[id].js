@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import FetchErrorState from '../../../components/FetchErrorState';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -28,6 +29,7 @@ export default function FinanceDetail() {
     const financeId = Array.isArray(id) ? id[0] : id;
 
     const [loading, setLoading] = useState(true);
+    const [fetchError, setFetchError] = useState(null);
     const requestIdRef = useRef(0);
     const [deleting, setDeleting] = useState(false);
     const [item, setItem] = useState(null);
@@ -77,12 +79,13 @@ export default function FinanceDetail() {
 
     const fetchDetail = useCallback(async () => {
         if (!financeId || financeId === 'undefined') {
+            setFetchError('ID transaksi tidak valid.');
             setLoading(false);
-            showAlert('Error', 'ID transaksi tidak valid.', 'error', navigateBackToList);
             return;
         }
         const reqId = ++requestIdRef.current;
         try {
+            setFetchError(null);
             setLoading(true);
             setImageError(false);
             setUseFallbackUri(false);
@@ -98,11 +101,11 @@ export default function FinanceDetail() {
                 router.replace('/');
                 return;
             }
-            showAlert('Error', 'Data transaksi tidak ditemukan.', 'error', navigateBackToList);
+            setFetchError(error.response?.data?.message || 'Gagal memuat detail transaksi. Periksa koneksi Anda.');
         } finally {
             if (requestIdRef.current === reqId) setLoading(false);
         }
-    }, [financeId, navigateBackToList, router, showAlert]);
+    }, [financeId, router]);
 
     useEffect(() => {
         setImageError(false);
@@ -162,7 +165,18 @@ export default function FinanceDetail() {
         );
     }
 
-    if (!item) return null;
+    if (!item) {
+        return (
+            <FetchErrorState
+                centered
+                title="Gagal Memuat Transaksi"
+                message={fetchError || 'Data transaksi tidak ditemukan.'}
+                onRetry={financeId && financeId !== 'undefined' ? fetchDetail : undefined}
+                onBack={navigateBackToList}
+                retryAccessibilityLabel="Coba muat ulang detail transaksi"
+            />
+        );
+    }
 
     const isIncome = item.type === 'income';
     const rawReceipt =

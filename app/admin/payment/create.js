@@ -1,6 +1,7 @@
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
+import FetchErrorState from '../../../components/FetchErrorState';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -45,6 +46,7 @@ export default function CreatePayment() {
 
     const [tenants, setTenants] = useState([]);
     const [fetchingTenants, setFetchingTenants] = useState(true);
+    const [tenantsError, setTenantsError] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [tenantPickerVisible, setTenantPickerVisible] = useState(false);
     const [selectedTenant, setSelectedTenant] = useState(null);
@@ -88,6 +90,8 @@ export default function CreatePayment() {
 
     const fetchTenants = useCallback(async () => {
         try {
+            setTenantsError(null);
+            setFetchingTenants(true);
             const res = await api.get('/admin/tenants/active');
             setTenants(res.data?.data || res.data || []);
         } catch (e) {
@@ -97,11 +101,11 @@ export default function CreatePayment() {
                 router.replace('/');
                 return;
             }
-            showAlert('Error', 'Gagal mengambil data penghuni kost.', 'error');
+            setTenantsError(e.response?.data?.message || 'Gagal memuat daftar penghuni. Periksa koneksi Anda.');
         } finally {
             setFetchingTenants(false);
         }
-    }, [router, showAlert]);
+    }, [router]);
 
     useEffect(() => {
         fetchTenants();
@@ -432,6 +436,18 @@ export default function CreatePayment() {
                         </View>
                         <Ionicons name="chevron-down" size={20} color="#94a3b8" />
                     </TouchableOpacity>
+
+                    {tenantsError && !selectedTenant ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca', gap: 8 }}>
+                            <Ionicons name="cloud-offline-outline" size={16} color="#b91c1c" />
+                            <Text style={{ flex: 1, color: '#991b1b', fontSize: 12, fontWeight: '600' }} numberOfLines={2}>
+                                {tenantsError}
+                            </Text>
+                            <TouchableOpacity onPress={fetchTenants} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Coba muat ulang daftar penghuni">
+                                <Text style={{ color: '#1e3a8a', fontSize: 12, fontWeight: '700' }}>Coba Lagi</Text>
+                            </TouchableOpacity>
+                        </View>
+                    ) : null}
 
                     {/* Tenant Payment Status Card */}
                     {selectedTenant ? (
@@ -875,7 +891,15 @@ export default function CreatePayment() {
                         </View>
 
                         <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
-                            {filteredTenants.length > 0 ? (
+                            {tenantsError && tenants.length === 0 ? (
+                                <FetchErrorState
+                                    title="Gagal Memuat Penghuni"
+                                    message={tenantsError}
+                                    onRetry={fetchTenants}
+                                    retryAccessibilityLabel="Coba muat ulang daftar penghuni"
+                                    style={{ paddingTop: 28, paddingBottom: 28 }}
+                                />
+                            ) : filteredTenants.length > 0 ? (
                                 filteredTenants.map((item, idx) => (
                                     <TouchableOpacity
                                         key={idx}

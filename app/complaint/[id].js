@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import FetchErrorState from '../../components/FetchErrorState';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -92,27 +93,31 @@ export default function ComplaintDetailScreen() {
     }
 
     if (!complaint) {
+        if (fetchError) {
+            return (
+                <FetchErrorState
+                    centered
+                    title="Gagal Memuat Laporan"
+                    message={fetchError}
+                    onRetry={() => {
+                        setLoading(true);
+                        fetchDetail();
+                    }}
+                    onBack={() => router.back()}
+                    retryAccessibilityLabel="Coba muat ulang detail laporan"
+                />
+            );
+        }
         return (
             <View style={styles.center}>
-                <Ionicons
-                    name={fetchError ? 'cloud-offline-outline' : 'alert-circle-outline'}
-                    size={56}
-                    color={fetchError ? '#b91c1c' : '#94a3b8'}
-                />
-                <Text style={styles.emptyTitle}>
-                    {fetchError ? 'Gagal Memuat Laporan' : 'Laporan Tidak Ditemukan'}
-                </Text>
-                {fetchError ? (
-                    <Text style={[styles.loadingText, { textAlign: 'center', marginTop: 6, paddingHorizontal: 24 }]}>
-                        {fetchError}
-                    </Text>
-                ) : null}
+                <Ionicons name="alert-circle-outline" size={56} color="#94a3b8" />
+                <Text style={styles.emptyTitle}>Laporan Tidak Ditemukan</Text>
                 <TouchableOpacity
-                    onPress={fetchError ? () => { setLoading(true); fetchDetail(); } : () => router.back()}
+                    onPress={() => router.back()}
                     style={styles.retryBtn}
                     accessibilityRole="button"
                 >
-                    <Text style={styles.retryBtnText}>{fetchError ? 'Coba Lagi' : 'Kembali'}</Text>
+                    <Text style={styles.retryBtnText}>Kembali</Text>
                 </TouchableOpacity>
             </View>
         );

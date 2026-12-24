@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import FetchErrorState from '../../components/FetchErrorState';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -46,6 +47,7 @@ export default function ManageTenant() {
     const [allRooms, setAllRooms] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [fetchError, setFetchError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
 
@@ -102,6 +104,7 @@ export default function ManageTenant() {
 
     const fetchData = useCallback(async ({ isRefresh = false } = {}) => {
         try {
+            setFetchError(null);
             if (isRefresh) {
                 setRefreshing(true);
             } else {
@@ -128,12 +131,12 @@ export default function ManageTenant() {
                 router.replace('/');
                 return;
             }
-            showAlert('Error', 'Gagal mengambil data dari server.', 'error');
+            setFetchError(error.response?.data?.message || 'Gagal memuat data penghuni. Periksa koneksi Anda.');
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [router, showAlert]);
+    }, [router]);
 
     useEffect(() => {
         fetchData();
@@ -658,13 +661,22 @@ export default function ManageTenant() {
                         />
                     }
                     ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <Ionicons name="people-outline" size={56} color="#cbd5e1" />
-                            <Text style={styles.emptyTitle}>Penghuni Tidak Ditemukan</Text>
-                            <Text style={styles.emptySubtitle}>
-                                {searchQuery ? 'Coba cari dengan kata kunci lain.' : 'Belum ada penghuni terdaftar.'}
-                            </Text>
-                        </View>
+                        fetchError ? (
+                            <FetchErrorState
+                                title="Gagal Memuat Penghuni"
+                                message={fetchError}
+                                onRetry={() => fetchData()}
+                                retryAccessibilityLabel="Coba muat ulang daftar penghuni"
+                            />
+                        ) : (
+                            <View style={styles.emptyContainer}>
+                                <Ionicons name="people-outline" size={56} color="#cbd5e1" />
+                                <Text style={styles.emptyTitle}>Penghuni Tidak Ditemukan</Text>
+                                <Text style={styles.emptySubtitle}>
+                                    {searchQuery ? 'Coba cari dengan kata kunci lain.' : 'Belum ada penghuni terdaftar.'}
+                                </Text>
+                            </View>
+                        )
                     }
                 />
             )}
@@ -929,18 +941,13 @@ export default function ManageTenant() {
                             {paymentLoading ? (
                                 <ActivityIndicator size="large" color="#1e3a8a" style={{ marginVertical: 40 }} />
                             ) : paymentError ? (
-                                <View style={{ alignItems: 'center', marginVertical: 32, paddingHorizontal: 16 }}>
-                                    <Ionicons name="cloud-offline-outline" size={44} color="#b91c1c" />
-                                    <Text style={{ color: '#991b1b', fontWeight: '700', marginTop: 10, textAlign: 'center' }}>
-                                        {paymentError}
-                                    </Text>
-                                    <TouchableOpacity
-                                        onPress={() => fetchPayments(selectedTenant)}
-                                        style={{ marginTop: 12, paddingHorizontal: 18, paddingVertical: 10, backgroundColor: '#1e3a8a', borderRadius: 10 }}
-                                    >
-                                        <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 13 }}>Coba Lagi</Text>
-                                    </TouchableOpacity>
-                                </View>
+                                <FetchErrorState
+                                    title="Gagal Memuat Pembayaran"
+                                    message={paymentError}
+                                    onRetry={() => fetchPayments(selectedTenant)}
+                                    retryAccessibilityLabel="Coba muat ulang riwayat pembayaran"
+                                    style={{ paddingTop: 32, paddingBottom: 32 }}
+                                />
                             ) : paymentHistory.length === 0 ? (
                                 <View style={{ alignItems: 'center', marginVertical: 40 }}>
                                     <Ionicons name="document-text-outline" size={48} color="#cbd5e1" />

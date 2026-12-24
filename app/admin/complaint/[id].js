@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import FetchErrorState from '../../../components/FetchErrorState';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -37,6 +38,7 @@ export default function AdminComplaintDetail() {
 
     const [complaint, setComplaint] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [fetchError, setFetchError] = useState(null);
     const [updating, setUpdating] = useState(false);
     const [adminResponse, setAdminResponse] = useState('');
     const [modalVisible, setModalVisible] = useState(false);
@@ -67,10 +69,12 @@ export default function AdminComplaintDetail() {
 
     const fetchDetail = useCallback(async () => {
         if (!complaintId || complaintId === 'undefined') {
+            setFetchError(null);
             setLoading(false);
             return;
         }
         try {
+            setFetchError(null);
             const res = await api.get(`/admin/complaints/${complaintId}`);
             if (res.data?.data) {
                 setComplaint(res.data.data);
@@ -83,11 +87,11 @@ export default function AdminComplaintDetail() {
                 router.replace('/');
                 return;
             }
-            showAlert('Error', e.response?.data?.message || 'Gagal memuat detail laporan.', 'error');
+            setFetchError(e.response?.data?.message || 'Gagal memuat detail laporan. Periksa koneksi Anda.');
         } finally {
             setLoading(false);
         }
-    }, [complaintId, router, showAlert]);
+    }, [complaintId, router]);
 
     useEffect(() => {
         fetchDetail();
@@ -126,6 +130,21 @@ export default function AdminComplaintDetail() {
     }
 
     if (!complaint) {
+        if (fetchError) {
+            return (
+                <FetchErrorState
+                    centered
+                    title="Gagal Memuat Laporan"
+                    message={fetchError}
+                    onRetry={() => {
+                        setLoading(true);
+                        fetchDetail();
+                    }}
+                    onBack={() => router.back()}
+                    retryAccessibilityLabel="Coba muat ulang detail laporan"
+                />
+            );
+        }
         return (
             <View style={styles.center}>
                 <Ionicons name="document-text-outline" size={50} color="#94a3b8" />

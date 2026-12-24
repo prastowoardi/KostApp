@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import FetchErrorState from '../../../components/FetchErrorState';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -93,16 +94,14 @@ export default function PaymentDetail() {
 
     if (errorMessage) {
         return (
-            <View style={styles.center}>
-                <Ionicons name="cloud-offline-outline" size={56} color="#94a3b8" />
-                <Text style={styles.emptyTitle}>{errorMessage}</Text>
-                <TouchableOpacity onPress={fetchDetail} style={styles.backButton}>
-                    <Text style={styles.backButtonText}>Coba Lagi</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={handleBack} style={[styles.backButton, { marginTop: 10, backgroundColor: '#f1f5f9' }]}>
-                    <Text style={[styles.backButtonText, { color: '#475569' }]}>Kembali</Text>
-                </TouchableOpacity>
-            </View>
+            <FetchErrorState
+                centered
+                title="Gagal Memuat Pembayaran"
+                message={errorMessage}
+                onRetry={fetchDetail}
+                onBack={handleBack}
+                retryAccessibilityLabel="Coba muat ulang detail pembayaran"
+            />
         );
     }
 

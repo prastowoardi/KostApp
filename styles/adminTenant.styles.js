@@ -156,6 +156,7 @@ export default StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         paddingTop: 80,
+        paddingHorizontal: 24,
     },
     emptyTitle: {
         fontSize: responsiveFont(17),
@@ -166,6 +167,7 @@ export default StyleSheet.create({
     emptySubtitle: {
         fontSize: responsiveFont(14),
         color: '#64748b',
+        textAlign: 'center',
         marginTop: 4,
     },
     detailHeader: {

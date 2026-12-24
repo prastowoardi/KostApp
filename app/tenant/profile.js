@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import FetchErrorState from "../../components/FetchErrorState";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -131,26 +132,16 @@ export default function ProfileScreen() {
 
   if (!user && fetchError) {
     return (
-      <View style={styles.centered}>
-        <Ionicons name="cloud-offline-outline" size={52} color="#b91c1c" />
-        <Text style={[styles.loadingText, { fontWeight: "700", color: "#0f172a", marginTop: 12 }]}>
-          Gagal Memuat Profil
-        </Text>
-        <Text style={[styles.loadingText, { textAlign: "center", paddingHorizontal: 28, marginTop: 6 }]}>
-          {fetchError}
-        </Text>
-        <TouchableOpacity
-          onPress={() => {
-            setLoading(true);
-            fetchProfile();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Coba muat ulang profil"
-          style={{ marginTop: 16, minHeight: 44, paddingHorizontal: 22, backgroundColor: "#1e3a8a", borderRadius: 12, justifyContent: "center" }}
-        >
-          <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 14 }}>Coba Lagi</Text>
-        </TouchableOpacity>
-      </View>
+      <FetchErrorState
+        centered
+        title="Gagal Memuat Profil"
+        message={fetchError}
+        onRetry={() => {
+          setLoading(true);
+          fetchProfile();
+        }}
+        retryAccessibilityLabel="Coba muat ulang profil"
+      />
     );
   }
 

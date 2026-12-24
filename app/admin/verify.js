@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import FetchErrorState from '../../components/FetchErrorState';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -247,24 +248,15 @@ export default function VerifyPayment() {
                     }
                     ListEmptyComponent={
                         fetchError ? (
-                            <View style={styles.emptyContainer}>
-                                <View style={[styles.emptyIconCircle, { backgroundColor: '#fef2f2' }]}>
-                                    <Ionicons name="cloud-offline-outline" size={44} color="#b91c1c" />
-                                </View>
-                                <Text style={styles.emptyTitle}>Gagal Memuat Data</Text>
-                                <Text style={styles.emptySubtitle}>{fetchError}</Text>
-                                <TouchableOpacity
-                                    onPress={() => {
-                                        setLoading(true);
-                                        fetchPendingPayments();
-                                    }}
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Coba muat ulang pembayaran"
-                                    style={{ marginTop: 14, minHeight: 44, paddingHorizontal: 20, backgroundColor: '#1e3a8a', borderRadius: 12, justifyContent: 'center', alignItems: 'center' }}
-                                >
-                                    <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 14 }}>Coba Lagi</Text>
-                                </TouchableOpacity>
-                            </View>
+                            <FetchErrorState
+                                title="Gagal Memuat Data"
+                                message={fetchError}
+                                onRetry={() => {
+                                    setLoading(true);
+                                    fetchPendingPayments();
+                                }}
+                                retryAccessibilityLabel="Coba muat ulang pembayaran"
+                            />
                         ) : (
                             <View style={styles.emptyContainer}>
                                 <View style={styles.emptyIconCircle}>

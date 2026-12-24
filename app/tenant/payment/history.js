@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import FetchErrorState from "../../../components/FetchErrorState";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -158,22 +159,15 @@ export default function PaymentHistory() {
           }
           ListEmptyComponent={
             fetchError ? (
-              <View style={styles.emptyContainer}>
-                <Ionicons name="cloud-offline-outline" size={52} color="#b91c1c" />
-                <Text style={styles.emptyTitle}>Gagal Memuat Riwayat</Text>
-                <Text style={styles.emptySubtitle}>{fetchError}</Text>
-                <TouchableOpacity
-                  onPress={() => {
-                    setLoading(true);
-                    fetchHistory();
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Coba muat ulang riwayat pembayaran"
-                  style={{ marginTop: 14, minHeight: 44, paddingHorizontal: 20, backgroundColor: "#1e3a8a", borderRadius: 12, justifyContent: "center", alignItems: "center" }}
-                >
-                  <Text style={{ color: "#ffffff", fontWeight: "700", fontSize: 14 }}>Coba Lagi</Text>
-                </TouchableOpacity>
-              </View>
+              <FetchErrorState
+                title="Gagal Memuat Riwayat"
+                message={fetchError}
+                onRetry={() => {
+                  setLoading(true);
+                  fetchHistory();
+                }}
+                retryAccessibilityLabel="Coba muat ulang riwayat pembayaran"
+              />
             ) : (
               <View style={styles.emptyContainer}>
                 <Ionicons name="receipt-outline" size={56} color="#94a3b8" />

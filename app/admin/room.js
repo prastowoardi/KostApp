@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import FetchErrorState from '../../components/FetchErrorState';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -112,6 +113,7 @@ export default function RoomManagement() {
     const [allFacilities, setAllFacilities] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [fetchError, setFetchError] = useState(null);
     const [saving, setSaving] = useState(false);
     const [filterStatus, setFilterStatus] = useState('all');
 
@@ -168,6 +170,7 @@ export default function RoomManagement() {
 
     const fetchData = useCallback(async () => {
         try {
+            setFetchError(null);
             const [roomsRes, facilitiesRes] = await Promise.all([
                 api.get('/admin/rooms'),
                 api.get('/admin/rooms/facilities').catch(() => ({ data: { data: [] } })),
@@ -182,12 +185,12 @@ export default function RoomManagement() {
                 router.replace('/');
                 return;
             }
-            showAlert('Error', 'Gagal mengambil data kamar.', 'error');
+            setFetchError(error.response?.data?.message || 'Gagal memuat data kamar. Periksa koneksi Anda.');
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [router, showAlert]);
+    }, [router]);
 
     useEffect(() => {
         fetchData();
@@ -621,11 +624,23 @@ export default function RoomManagement() {
                         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#2563eb']} />
                     }
                     ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <Ionicons name="bed-outline" size={56} color="#cbd5e1" />
-                            <Text style={styles.emptyTitle}>Kamar Tidak Ditemukan</Text>
-                            <Text style={styles.emptySubtitle}>Tidak ada kamar dengan status yang dipilih.</Text>
-                        </View>
+                        fetchError ? (
+                            <FetchErrorState
+                                title="Gagal Memuat Kamar"
+                                message={fetchError}
+                                onRetry={() => {
+                                    setLoading(true);
+                                    fetchData();
+                                }}
+                                retryAccessibilityLabel="Coba muat ulang data kamar"
+                            />
+                        ) : (
+                            <View style={styles.emptyContainer}>
+                                <Ionicons name="bed-outline" size={56} color="#cbd5e1" />
+                                <Text style={styles.emptyTitle}>Kamar Tidak Ditemukan</Text>
+                                <Text style={styles.emptySubtitle}>Tidak ada kamar dengan status yang dipilih.</Text>
+                            </View>
+                        )
                     }
                 />
             )}

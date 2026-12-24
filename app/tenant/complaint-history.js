@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import FetchErrorState from "../../components/FetchErrorState";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -190,23 +191,15 @@ export default function ComplaintHistoryScreen() {
           }
           ListEmptyComponent={
             fetchError ? (
-              <View style={styles.emptyContainer}>
-                <Ionicons name="cloud-offline-outline" size={52} color="#b91c1c" />
-                <Text style={styles.emptyTitle}>Gagal Memuat Laporan</Text>
-                <Text style={styles.emptySubtitle}>{fetchError}</Text>
-                <TouchableOpacity
-                  style={styles.createBtn}
-                  onPress={() => {
-                    setLoading(true);
-                    fetchComplaints();
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Coba muat ulang riwayat komplain"
-                >
-                  <Ionicons name="refresh" size={18} color="white" />
-                  <Text style={styles.createBtnText}>Coba Lagi</Text>
-                </TouchableOpacity>
-              </View>
+              <FetchErrorState
+                title="Gagal Memuat Laporan"
+                message={fetchError}
+                onRetry={() => {
+                  setLoading(true);
+                  fetchComplaints();
+                }}
+                retryAccessibilityLabel="Coba muat ulang riwayat komplain"
+              />
             ) : (
               <View style={styles.emptyContainer}>
                 <Ionicons name="chatbubbles-outline" size={56} color="#94a3b8" />

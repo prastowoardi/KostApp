@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import FetchErrorState from '../../../components/FetchErrorState';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -594,22 +595,15 @@ export default function FinanceIndex() {
                 }
                 ListEmptyComponent={
                     fetchError ? (
-                        <View style={styles.emptyContainer}>
-                            <Ionicons name="cloud-offline-outline" size={52} color="#b91c1c" />
-                            <Text style={styles.emptyTitle}>Gagal Memuat Transaksi</Text>
-                            <Text style={styles.emptySubtitle}>{fetchError}</Text>
-                            <TouchableOpacity
-                                onPress={() => {
-                                    setLoading(true);
-                                    fetchData();
-                                }}
-                                accessibilityRole="button"
-                                accessibilityLabel="Coba muat ulang laporan keuangan"
-                                style={{ marginTop: 14, minHeight: 44, paddingHorizontal: 20, backgroundColor: '#1e3a8a', borderRadius: 12, justifyContent: 'center', alignItems: 'center' }}
-                            >
-                                <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 14 }}>Coba Lagi</Text>
-                            </TouchableOpacity>
-                        </View>
+                        <FetchErrorState
+                            title="Gagal Memuat Transaksi"
+                            message={fetchError}
+                            onRetry={() => {
+                                setLoading(true);
+                                fetchData();
+                            }}
+                            retryAccessibilityLabel="Coba muat ulang laporan keuangan"
+                        />
                     ) : (
                         <View style={styles.emptyContainer}>
                             <Ionicons name="file-tray-outline" size={56} color="#94a3b8" />

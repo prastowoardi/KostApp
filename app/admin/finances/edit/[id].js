@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import FetchErrorState from '../../../../components/FetchErrorState';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -41,6 +42,8 @@ export default function EditTransaction() {
     const financeId = Array.isArray(id) ? id[0] : id;
 
     const [fetching, setFetching] = useState(true);
+    const [fetchError, setFetchError] = useState(null);
+    const [retryKey, setRetryKey] = useState(0);
     const [submitting, setSubmitting] = useState(false);
     const [showCategoryModal, setShowCategoryModal] = useState(false);
     const [showDatePicker, setShowDatePicker] = useState(false);
@@ -104,13 +107,12 @@ export default function EditTransaction() {
             setRemoveReceipt(false);
 
             if (!financeId || financeId === 'undefined') {
+                setFetchError('ID transaksi tidak valid.');
                 setFetching(false);
-                showAlert('Error', 'ID transaksi tidak valid.', 'error', () => {
-                    router.back();
-                });
                 return;
             }
             try {
+                setFetchError(null);
                 setFetching(true);
                 const [financeRes, catRes] = await Promise.all([
                     api.get(`/admin/finances/${financeId}`),
@@ -165,9 +167,7 @@ export default function EditTransaction() {
                     router.replace('/');
                     return;
                 }
-                showAlert('Error', 'Gagal memuat data transaksi.', 'error', () => {
-                    router.back();
-                });
+                setFetchError(error.response?.data?.message || 'Gagal memuat data transaksi. Periksa koneksi Anda.');
             } finally {
                 if (!cancelled) setFetching(false);
             }
@@ -177,7 +177,7 @@ export default function EditTransaction() {
         return () => {
             cancelled = true;
         };
-    }, [financeId, router]);
+    }, [financeId, router, retryKey]);
 
     const pickImage = async () => {
         try {
@@ -290,6 +290,19 @@ export default function EditTransaction() {
                 title="Edit Transaksi"
                 message="Menyiapkan data transaksi..."
                 icon="create-outline"
+            />
+        );
+    }
+
+    if (fetchError) {
+        return (
+            <FetchErrorState
+                centered
+                title="Gagal Memuat Transaksi"
+                message={fetchError}
+                onRetry={financeId && financeId !== 'undefined' ? () => setRetryKey((k) => k + 1) : undefined}
+                onBack={() => router.back()}
+                retryAccessibilityLabel="Coba muat ulang data transaksi"
             />
         );
     }
